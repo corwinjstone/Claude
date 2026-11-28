@@ -64,6 +64,8 @@ jobs:
           AI_MODEL: ${{ vars.AI_MODEL }}
           AI_PER_RUN: ${{ vars.AI_PER_RUN }}
           ANALYSIS_FILE: ${{ github.workspace }}/market-data/analysis.json
+          HOLDERS_FILE: ${{ github.workspace }}/market-data/holders.json
+          HOLDERS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/holders.json
           ANALYSIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/analysis.json
           QUOTES_DIR: ${{ github.workspace }}/market-data/quotes
           STATE_FILE: ${{ github.workspace }}/market-data/state.json

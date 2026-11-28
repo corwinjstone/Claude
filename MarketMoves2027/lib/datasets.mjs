@@ -94,7 +94,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
     if (!/^4(\/A)?$/.test(r.DOCUMENT_TYPE)) continue;
     const date = isoDate(r.FILING_DATE);
     if (!date || date < since) continue;
-    subs.set(r.ACCESSION_NUMBER, { date, cik: r.ISSUERCIK, name: r.ISSUERNAME, ticker: cleanSymbol(r.ISSUERTRADINGSYMBOL) });
+    subs.set(r.ACCESSION_NUMBER, { date, cik: r.ISSUERCIK, name: r.ISSUERNAME, ticker: cleanSymbol(r.ISSUERTRADINGSYMBOL), plan: /^(1|true|y)/i.test(r.AFF10B5ONE ?? '') });
   }
   const owners = new Map();
   for (const r of tsv(files.owner)) {
@@ -124,7 +124,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
     const tenPct = os.some((o) => o.tenPct);
     if (g.value < (tenPct ? tenPctMin : minValue)) continue;
     const lead = os[0] ?? {};
-    const tags = [tenPct && '10% owner', os.some((o) => o.director) && 'Director', os.some((o) => o.officer) && (lead.title || 'Officer')].filter(Boolean);
+    const tags = [tenPct && '10% owner', os.some((o) => o.director) && 'Director', os.some((o) => o.officer) && (lead.title || 'Officer'), s.plan && 'Planned (10b5-1)'].filter(Boolean);
     events.push({
       id: `f4:${g.acc}:${g.action}`,
       source: 'form4',
@@ -140,6 +140,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
       value: g.value,
       tags,
       tenPct,
+      plan: s.plan,
       owners: os.map((o) => ({ cik: o.cik, name: o.name, role: roleOf(o) })),
       detail: g.after != null ? `Holds ${Math.round(g.after).toLocaleString('en-US')} after` : '',
       url: filingUrls(s.cik || '0', g.acc).indexUrl,

@@ -69,3 +69,14 @@ test('only significant, unanalysed events are picked, newest first', () => {
   ];
   assert.deepEqual(pickForAnalysis(ev, { b: {} }, { limit: 5 }).map((e) => e.id), ['a']);
 });
+
+test('pre-planned sales count half; 13F moves score by kind', () => {
+  const sale = f4({ action: 'sell', value: 12_000_000, detail: 'Holds 0 after' });
+  const unplanned = scoreEvent(sale).score;
+  const planned = scoreEvent({ ...sale, plan: true });
+  assert.ok(planned.score > unplanned);
+  assert.match(planned.factors.map((x) => x.label).join('|'), /Pre-planned sale/);
+  const fund = (kind, action, value = 2e8) => ({ id: `13f:${kind}`, source: '13f', kind, action, value, time: '2026-08-14T21:00:00Z', tradeDate: '2026-06-30', ticker: 'ACME', tags: [kind] });
+  assert.ok(scoreEvent(fund('New position', 'buy')).score > 0);
+  assert.ok(scoreEvent(fund('Exited', 'sell', 9e8)).score < 0);
+});

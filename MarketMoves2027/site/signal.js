@@ -32,7 +32,9 @@ export function yearPosition(q) {
  */
 export function scoreEvent(e, ctx = {}) {
   const f = [];
-  const add = (pts, label, why) => { if (pts) f.push({ pts, label, why }); };
+  // A sale under a 10b5-1 plan was scheduled months earlier, so its negative points count half.
+  const planSell = e.source === 'form4' && e.plan && e.action === 'sell';
+  const add = (pts, label, why) => { if (pts) f.push({ pts: planSell && pts < 0 ? Math.round(pts / 2) : pts, label, why }); };
   const others = (ctx.events ?? []).filter((x) => x.id !== e.id && x.ticker && x.ticker === e.ticker);
   const near = (x, days) => Math.abs(dayOf(x) - dayOf(e)) <= days * DAY;
   const q = ctx.quote ?? null;
@@ -40,6 +42,7 @@ export function scoreEvent(e, ctx = {}) {
 
   if (e.source === 'form4') {
     const buy = e.action === 'buy';
+    if (e.plan) f.push({ pts: buy ? -5 : 4, label: buy ? 'Pre-planned purchase (10b5-1)' : 'Pre-planned sale (10b5-1)', why: 'Set up months in advance, so it says less about the insider’s view today; other negative points count half.' });
     add(buy ? 30 : -8, buy ? 'Insider bought on the open market' : 'Insider sold on the open market',
       buy ? 'Insiders buy with their own cash for one main reason: they expect the stock to rise.' : 'Insiders sell for many reasons (taxes, diversification, planned sales), so a sale is a weak signal by itself.');
     if (isExec(tags)) add(buy ? 15 : -5, 'Top executive', 'The CEO, CFO, president or chair knows the business best.');
@@ -83,6 +86,10 @@ export function scoreEvent(e, ctx = {}) {
     const kind = tags[0];
     add({ 'New position': 12, Added: 8, Trimmed: -6, Exited: -10 }[kind] ?? 0, `ARK ${String(kind ?? '').toLowerCase()}`, 'An active manager changed its position; it reports every day, so this is current.');
     if ((e.value ?? 0) >= 10e6) add(e.action === 'buy' ? 4 : -3, `Large (${usd(e.value)})`, 'Size shows conviction.');
+  } else if (e.source === '13f') {
+    const kind = e.kind ?? tags[0];
+    add({ 'New position': 10, Added: 6, Trimmed: -4, Exited: -8 }[kind] ?? 0, `Fund ${String(kind ?? '').toLowerCase()} (13F)`, 'A large manager changed its holding last quarter. The data is up to 45 days old when filed.');
+    if ((e.value ?? 0) >= 500e6) add(e.action === 'buy' ? 5 : -4, `Very large (${usd(e.value)})`, 'Size shows conviction.');
   } else if (e.source === 'offex') {
     add(0, '', '');
     if (e.shortPct != null && e.shortPct >= 0.6) add(-6, `${Math.round(e.shortPct * 100)}% of the volume was short`, 'A short share well above half leans toward selling pressure.');

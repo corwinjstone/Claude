@@ -27,6 +27,8 @@ Things that matter when weighing a disclosure:
 - Several insiders trading the same way, senior executives, and trades that are large relative to the person's existing holding all carry more weight.
 - A new 13D is an investor who may push for change; a 13G is passive. A stake reported below 5% usually means the holder has been selling.
 - Off-exchange volume spikes show institutions are active but not which way.
+- A trade marked pre_planned_10b5_1 was scheduled months in advance under a trading plan; it says little about the insider's current view.
+- 13F fund moves are quarter-end snapshots filed up to 45 days later; one fund's change is weak evidence, many funds moving the same way is stronger.
 - Valuation and price trend are context: a purchase after a steep fall reads differently from one near a high, and a sale after a big run-up is often profit-taking.
 - You may disagree with the rule-based score when the facts warrant it; say why.
 
@@ -54,11 +56,12 @@ export function buildFacts(e, { events = [], quote = null, full = null, profile 
   const pos = yearPosition(quote);
   return {
     event: {
-      type: { form4: 'Form 4 insider trade', sched13: e.activist ? 'Schedule 13D (activist stake)' : 'Schedule 13G (passive stake)', etf: 'Active ETF daily holdings change', offex: 'FINRA off-exchange volume spike', darkpool: 'Dark pool print', options: 'Options flow' }[e.source] ?? e.source,
+      type: { form4: 'Form 4 insider trade', sched13: e.activist ? 'Schedule 13D (activist stake)' : 'Schedule 13G (passive stake)', etf: 'Active ETF daily holdings change', offex: 'FINRA off-exchange volume spike', '13f': 'Form 13F quarterly fund holdings change', darkpool: 'Dark pool print', options: 'Options flow' }[e.source] ?? e.source,
       ticker: e.ticker, company: e.company, who: e.actor, roles: e.tags, action: e.action,
       trade_date: e.tradeDate ?? null, disclosed: String(e.time).slice(0, 10),
       shares: e.shares ?? null, price: e.price ?? null, value_usd: e.value != null ? Math.round(e.value) : null,
       stake_pct: e.pct ?? null, amended: e.amendment ?? null, holding_note: e.detail || null,
+      pre_planned_10b5_1: e.source === 'form4' ? !!e.plan : null, fund_move: e.source === '13f' ? e.kind ?? null : null,
       volume_vs_20d_avg: e.ratio ?? null, short_share: e.shortPct ?? null,
     },
     rule_based_signal: { score: signal.score, stance: signal.stance, factors: signal.factors.map((x) => `${x.pts > 0 ? '+' : ''}${x.pts} ${x.label}`) },

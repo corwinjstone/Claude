@@ -10,6 +10,7 @@ events into `data.json`, and publishes the page to GitHub Pages at `/marketmoves
 | Form 4 (insiders, 10% owners) | 2 business days | Yes | SEC EDGAR current-filings feed + each filing's XML | Needs `SEC_USER_AGENT` |
 | Schedule 13D / 13G | 5 to 10 days | Yes | SEC EDGAR current-filings feed | Needs `SEC_USER_AGENT` |
 | Off-exchange volume spikes | Next morning | No (totals only) | FINRA daily short-sale volume files | Works out of the box |
+| 13F fund holdings | Quarterly, up to 45 days | Yes (funds with $100M+) | SEC Form 13F data sets | Needs `SEC_USER_AGENT` |
 | Dark pool prints and options flow (optional) | Minutes | No | Unusual Whales API (paid) | Needs `UW_API_TOKEN` |
 
 ## Setup
@@ -71,6 +72,29 @@ picks the Magnificent 7; **Sector** lists the sectors on the tape with counts.
 Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
+
+## 13F fund holdings and pre-planned sales
+
+**13F.** Every manager with $100M or more in US stocks reports its holdings
+each quarter, within 45 days of quarter end. When the SEC publishes a new
+quarterly data set (checked twice a day; about 100 MB, read as a stream), the
+run compares it with the previous quarter for every tracked stock:
+
+- **Tape:** the biggest fund buyers and sellers per stock, as 13F rows (new
+  position, added, trimmed, exited), $25M or more, five each way per stock
+  (`F13_MIN_VALUE`, `F13_PER_SIDE`). Fund names open filer profiles.
+- **Stock drawer:** a "Funds (13F)" section with how many managers hold the
+  stock, how many added or cut, and the 10 largest holders with their change.
+
+13F has no tickers, so issuer names are matched to the SEC company list, and a
+match is kept only if its value per share is within 3 times the stock's price.
+Share classes with one company name (Alphabet A and C) are combined.
+
+**Pre-planned sales.** Form 4 filings flag trades made under a Rule 10b5-1
+trading plan, set up months ahead. These rows are tagged "Planned (10b5-1)",
+the summary explains it, and the signal score counts their negative points
+half. Insider quarters loaded before this change are read again so older rows
+get the tag too.
 
 ## Buy/sell signal and AI analysis
 

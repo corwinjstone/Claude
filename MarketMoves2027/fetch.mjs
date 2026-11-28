@@ -32,6 +32,7 @@ import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildFacts, analyze, pickForAnalysis } from './lib/ai.mjs';
+import { f13Windows, f13Urls, read13F, compare13F, quarterLabel } from './lib/f13.mjs';
 import { shoUrl, parseSho, ingestDay, pruneVol, weekdaysBetween, spikeEvent } from './lib/offex.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
@@ -42,6 +43,7 @@ const HISTORY = resolve(process.env.HISTORY_FILE ?? `${HERE}/site/history.json`)
 const PEOPLE = resolve(process.env.PEOPLE_DIR ?? `${HERE}/site/people`);
 const PRICES = resolve(process.env.PRICES_FILE ?? `${HERE}/site/prices.json`);
 const ANALYSIS = resolve(process.env.ANALYSIS_FILE ?? `${HERE}/site/analysis.json`);
+const HOLDERS = resolve(process.env.HOLDERS_FILE ?? `${HERE}/site/holders.json`);
 const TICKERS = resolve(process.env.TICKERS_FILE ?? `${HERE}/site/tickers.json`);
 
 const CFG = {
@@ -53,6 +55,9 @@ const CFG = {
   aiPerRun: Number(process.env.AI_PER_RUN || 15), // analyses written per run (each is one API call)
   aiMinValue: Number(process.env.AI_MIN_VALUE || 1_000_000),
   analysisUrl: process.env.ANALYSIS_URL ?? 'analysis.json',
+  holdersUrl: process.env.HOLDERS_URL ?? 'holders.json',
+  f13MinValue: Number(process.env.F13_MIN_VALUE || 25_000_000), // smallest fund move shown on the tape
+  f13PerSide: Number(process.env.F13_PER_SIDE || 5), // biggest buyers and sellers per stock per quarter
   form4Pages: Number(process.env.FORM4_PAGES ?? 6), // 100 feed entries per page
   form4MinValue: Number(process.env.FORM4_MIN_VALUE ?? 100_000), // 10% owners are always kept
   keepDays: Number(process.env.KEEP_DAYS ?? 45),
@@ -560,6 +565,59 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
   console.log(`offex: read ${read} daily file(s)${newest ? ` through ${newest}` : ''}, ${found.length} raw spikes, ${added} added to the tape`);
 }
 
+// 13F: when the SEC publishes a new quarterly data set, compare it with the one
+// before for every tracked stock. The two ZIPs are about 100 MB each, so this
+// only runs when a newer quarter appears (checked twice a day).
+if (CFG.secUserAgent && index) {
+  const f13 = state.f13 ?? {};
+  const windows = f13Windows(now, 6);
+  if (now - Date.parse(f13.checked ?? 0) > 12 * 36e5) {
+    f13.checked = now.toISOString();
+    const getZip = async (name) => {
+      let last = null;
+      for (const url of f13Urls(name)) { try { return await sec(url, 'buffer'); } catch (e) { last = e; } }
+      throw last;
+    };
+    // The newest window that exists, and the one before it.
+    let newest = null, newestZip = null;
+    for (const w of windows.slice(0, 3)) {
+      if (w.name === f13.done) break; // nothing newer than what we have
+      try { newestZip = await getZip(w.name); newest = w; break; } catch (e) { if (!/^40[34]/.test(e.message)) console.warn(`  13F ${w.name}: ${e.message}`); }
+    }
+    if (newest) {
+      try {
+        const prevWin = windows[windows.indexOf(windows.find((w) => w.name === newest.name)) + 1];
+        const priceFile = await readFile(PRICES, 'utf8').then(JSON.parse).catch(() => ({}));
+        const histPrev = await readFile(HISTORY, 'utf8').then(JSON.parse).catch(() => []);
+        const tracked = new Set([...data.events.map((e) => e.ticker), ...WATCHLIST, ...historyTickers(histPrev, new Set())].filter(Boolean));
+        const tickerOf = (name) => index.lookup({ company: name });
+        const nowQ = await read13F(newestZip, { tickerOf, tracked });
+        newestZip = null;
+        const prevQ = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
+        const { events, holders } = compare13F(nowQ, prevQ, {
+          priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,
+        });
+        const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
+        for (const e of events) { e.company = names.get(e.ticker) ?? null; if (!ids.has(e.id)) { ids.add(e.id); data.events.push(e); } }
+        await mkdir(dirname(HOLDERS), { recursive: true });
+        await writeFile(HOLDERS, JSON.stringify(holders));
+        Object.assign(f13, { done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
+        console.log(`13F: ${quarterLabel(nowQ.period)} vs ${quarterLabel(prevQ.period)}: ${nowQ.filers.size} managers, ${Object.keys(holders).length} tracked stocks, ${events.length} fund moves`);
+      } catch (e) {
+        console.warn(`  13F: ${e.message}`);
+        f13.error = e.message;
+      }
+    }
+  }
+  state.f13 = f13;
+  data.holdersUrl = CFG.holdersUrl;
+  data.sources.f13 = f13.period
+    ? { status: 'ok', note: `${quarterLabel(f13.period)} holdings vs ${quarterLabel(f13.prevPeriod)}, from ${f13.filers?.toLocaleString('en-US')} managers. Shows fund moves of $${CFG.f13MinValue / 1e6}M or more. The next quarter appears after the SEC publishes it.`, lastSuccess: f13.checked }
+    : { status: f13.error ? 'error' : 'off', note: f13.error ? `13F data set could not be read: ${f13.error}` : 'Waiting for the first SEC 13F data set (checked twice a day).' };
+} else {
+  data.sources.f13 = { status: 'off', note: 'Set the SEC_USER_AGENT repository variable to turn this on.' };
+}
+
 // Quarterly data sets feed both the year of history (trades of $1M+) and five
 // years of filer profiles (trades of $500K+). A couple of quarters per run,
 // newest first, until all are in; one not published yet is retried later.
@@ -573,7 +631,8 @@ for (let i = 0; i < 100; i++) shards[i] = await readFile(`${PEOPLE}/${i}.json`, 
 const peopleOpts = { minValue: CFG.peopleMin, tenPctMin: CFG.historyTenPctMin, since: sincePeople };
 if (CFG.secUserAgent) {
   const due = quartersBack(now, CFG.peopleYears * 365.25)
-    .filter((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 6 * 36e5)
+    // v2: also reads the 10b5-1 (pre-planned trade) flag, so quarters loaded before it are read again.
+    .filter((q) => (!datasets[q]?.done || datasets[q].v !== 2) && now - Date.parse(datasets[q]?.tried ?? 0) > 6 * 36e5)
     .slice(0, CFG.datasetsPerRun);
   for (const q of due) {
     try {
@@ -586,9 +645,13 @@ if (CFG.secUserAgent) {
       const ev = datasetEvents({ submission: files.get('SUBMISSION.TSV').toString(), owner: files.get('REPORTINGOWNER.TSV').toString(), trans: files.get('NONDERIV_TRANS.TSV').toString() },
         { minValue: Math.min(CFG.peopleMin, CFG.historyMin), tenPctMin: CFG.historyTenPctMin, since: sincePeople });
       let toHistory = 0;
-      for (const e of ev) if (keepInHistory(e) && e.time.slice(0, 10) >= sinceHist && !hist.has(e.id)) { hist.set(e.id, e); toHistory++; }
+      for (const e of ev) {
+        const old = hist.get(e.id);
+        if (old) { old.plan = e.plan; old.tags = e.tags; continue; } // earlier copy: add the 10b5-1 flag
+        if (keepInHistory(e) && e.time.slice(0, 10) >= sinceHist) { hist.set(e.id, e); toHistory++; }
+      }
       const toPeople = addToPeople(shards, ev, peopleOpts);
-      datasets[q] = { done: true, events: ev.length, at: now.toISOString() };
+      datasets[q] = { done: true, v: 2, events: ev.length, at: now.toISOString() };
       console.log(`datasets: loaded ${q}: ${toHistory} trades into the year of history, ${toPeople} into filer profiles`);
     } catch (e) {
       datasets[q] = { tried: now.toISOString(), error: e.message };

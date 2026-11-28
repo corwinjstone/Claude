@@ -114,7 +114,11 @@ export function parseForm4(text) {
       after: num(val(t, 'sharesOwnedFollowingTransaction')),
     });
   }
+  // Rule 10b5-1: trades under a plan set up in advance. Filings since April 2023 carry
+  // the aff10b5One flag; older ones (and some newer) say so in a footnote.
+  const plan = truthy(val(doc, 'aff10b5One')) || tags(doc, 'footnote').some((t) => /10b5-1/i.test(t));
   return {
+    plan,
     issuer: val(doc, 'issuerName'),
     issuerCik: val(doc, 'issuerCik') ? String(Number(val(doc, 'issuerCik'))) : null,
     ticker: cleanSymbol(val(doc, 'issuerTradingSymbol')),
@@ -133,6 +137,7 @@ export function form4Events(filing, parsed, { minValue = 0 } = {}) {
     parsed.owners.some((o) => o.director) && 'Director',
     parsed.owners.some((o) => o.officer) && (owner.title || 'Officer'),
   ].filter(Boolean);
+  if (parsed.plan) roles.push('Planned (10b5-1)');
   const out = [];
   for (const action of ['buy', 'sell']) {
     const fills = parsed.trades.filter((t) => t.action === action);
@@ -156,6 +161,7 @@ export function form4Events(filing, parsed, { minValue = 0 } = {}) {
       value,
       tags: roles,
       tenPct,
+      plan: !!parsed.plan,
       owners: parsed.owners.map((o) => ({ cik: o.cik, name: o.name, role: roleOf(o) })),
       detail: fills.at(-1).after != null ? `Holds ${Math.round(fills.at(-1).after).toLocaleString('en-US')} after` : '',
       url: filing.indexUrl,

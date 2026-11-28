@@ -42,8 +42,8 @@ test('dates and tables', () => {
   assert.deepEqual([...tsv('a\tb\r\n1\t\n\n3\t4')], [{ A: '1', B: '' }, { A: '3', B: '4' }]);
 });
 
-const SUB = ['ACCESSION_NUMBER\tFILING_DATE\tDOCUMENT_TYPE\tISSUERCIK\tISSUERNAME\tISSUERTRADINGSYMBOL',
-  '0001-26-1\t02-SEP-2026\t4\t1045810\tNVIDIA CORP\tNVDA',
+const SUB = ['ACCESSION_NUMBER\tFILING_DATE\tDOCUMENT_TYPE\tISSUERCIK\tISSUERNAME\tISSUERTRADINGSYMBOL\tAFF10B5ONE',
+  '0001-26-1\t02-SEP-2026\t4\t1045810\tNVIDIA CORP\tNVDA\t1',
   '0001-26-2\t03-SEP-2026\t4\t320193\tApple Inc.\tAAPL',
   '0001-26-3\t04-SEP-2026\t3\t320193\tApple Inc.\tAAPL',
   '0001-26-4\t05-SEP-2026\t4\t999\tTiny Co\tTINY'].join('\n');
@@ -68,7 +68,9 @@ test('data set rows become tape events with live-path ids', () => {
   assert.equal(by.NVDA.value, 100000 * 180 + 50000 * 182);
   assert.equal(by.NVDA.tradeDate, '2026-08-30');
   assert.equal(by.NVDA.time, '2026-09-02T21:00:00Z');
-  assert.deepEqual(by.NVDA.tags, ['Director', 'President and CEO']);
+  assert.deepEqual(by.NVDA.tags, ['Director', 'President and CEO', 'Planned (10b5-1)']);
+  assert.equal(by.NVDA.plan, true);
+  assert.equal(by.TINY.plan, false);
   assert.equal(by.NVDA.detail, 'Holds 69,950,000 after');
   assert.match(by.NVDA.url, /edgar\/data\/1045810\/0001261\/0001-26-1-index\.htm$/);
   assert.deepEqual(by.NVDA.owners, [{ cik: '1', name: 'Huang Jen Hsun', role: 'Director, President and CEO' }]);
