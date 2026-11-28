@@ -147,7 +147,17 @@ test('a stock split between quarters is not read as every fund buying', async ()
   const q1 = mk('31-MAR-2026', '14-MAY-2026', [['A1', '1', 1000, 2_000_000], ['B1', '2', 1000, 2_000_000]]);
   const q2 = mk('30-JUN-2026', '14-AUG-2026', [['A2', '1', 10000, 2_000_000], ['B2', '2', 11000, 2_200_000]]);
   const tickerOf = () => 'NVDA', tracked = new Set(['NVDA']);
-  const { events, holders } = compare13F(await read13F(q2, { tickerOf, tracked }), await read13F(q1, { tickerOf, tracked }), { priceOf: () => 200, minValue: 1 });
+  // Split-adjusted closes are flat (the stock didn't really move), so the 10x drop in value per share is a split.
+  const flat = () => 200;
+  const { events, holders } = compare13F(await read13F(q2, { tickerOf, tracked }), await read13F(q1, { tickerOf, tracked }), { priceOf: () => 200, closeAt: flat, minValue: 1 });
   assert.deepEqual(events.map((e) => [e.actor, e.shares]), [['FUND 2', 1000]]);
   assert.deepEqual([holders.NVDA.buyers, holders.NVDA.sellers], [1, 0]);
+
+  // A real tripling of the price is not a split: share counts stay as reported.
+  const up1 = mk('31-MAR-2026', '14-MAY-2026', [['A1', '1', 1000, 200_000], ['B1', '2', 1000, 200_000]]);
+  const up2 = mk('30-JUN-2026', '14-AUG-2026', [['A2', '1', 1000, 600_000], ['B2', '2', 1100, 660_000]]);
+  const real = compare13F(await read13F(up2, { tickerOf, tracked }), await read13F(up1, { tickerOf, tracked }), {
+    priceOf: () => 600, closeAt: (t, d) => (d === '2026-03-31' ? 200 : 600), minValue: 1,
+  });
+  assert.deepEqual(real.events.map((e) => [e.actor, e.shares]), [['FUND 2', 100]]);
 });

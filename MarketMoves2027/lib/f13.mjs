@@ -172,7 +172,7 @@ export function mergeLate(q, extra) {
  * A manager's holding counts only if its value per share is within 3x of the
  * stock's recent price, which catches units errors and name-matching mistakes.
  */
-export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide = 5, topHolders = 10 }) {
+export function compare13F(now, prev, { priceOf, closeAt = null, minValue = 25_000_000, perSide = 5, topHolders = 10 }) {
   const byTicker = new Map();
   const add = (side, q) => {
     for (const [cusip, h] of q.holdings) {
@@ -199,11 +199,15 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     }
   };
   add('now', now); add('prev', prev);
-  // Stock splits: if the typical value per share changed by roughly a whole factor between the
-  // quarters, put the earlier quarter's share counts on the new basis (a 10-for-1 split x10).
-  for (const t of byTicker.values()) {
-    const r = t.med.prev && t.med.now ? t.med.prev / t.med.now : 1;
-    const f = r >= 1.8 ? Math.round(r) : r <= 1 / 1.8 ? 1 / Math.round(1 / r) : 1;
+  // Stock splits. The real price move between the quarter ends comes from split-adjusted
+  // closes; the reported value per share moves by that much divided by any split. Prices can
+  // double in a quarter, so only a gap between the two, of about a whole factor, is a split:
+  // then the earlier quarter's share counts go on the new basis (a 10-for-1 split: x10).
+  for (const [ticker, t] of byTicker) {
+    const cp = closeAt?.(ticker, prev.period), cn = closeAt?.(ticker, now.period);
+    if (!cp || !cn || !t.med.prev || !t.med.now) continue;
+    const k = (cn / cp) / (t.med.now / t.med.prev);
+    const f = k >= 1.8 ? Math.round(k) : k <= 1 / 1.8 ? 1 / Math.round(1 / k) : 1;
     if (f !== 1) { t.split = f; for (const y of t.prev.values()) y.sh *= f; }
   }
   const events = [], holders = {}, diag = [];
