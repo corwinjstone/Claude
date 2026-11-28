@@ -82,7 +82,7 @@ points: purchase versus sale, the filer's role, size, change in their holding,
 other insiders trading the same way within 30 days, a new 13D, where the price
 sits now, and so on. The weights are heuristics, documented in the file.
 
-**AI analysis** (optional, paid). With an `ANTHROPIC_API_KEY` repository
+**AI analysis** (optional, paid). With a `MONEYMOVES2027_API_KEY` repository
 secret, each run asks Claude for a short structured analysis of the newest
 significant rows that don't have one: insider trades of $1M or more and all
 insider purchases, activist 13Ds, ETF trades of $1M or more, and volume spikes
@@ -94,7 +94,7 @@ what to check.
 
 | Setting | Where | Default |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | repository secret | none (AI off) |
+| `MONEYMOVES2027_API_KEY` | repository secret (an Anthropic API key) | none (AI off) |
 | `AI_MODEL` | repository variable | `claude-opus-5-5` |
 | `AI_PER_RUN` | repository variable | `15` analyses per run |
 
