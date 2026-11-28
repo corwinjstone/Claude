@@ -37,11 +37,49 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); font-variant-numeric: tabular-nums; }
-.app { display: grid; grid-template-columns: 236px minmax(0, 1fr) 300px; grid-template-areas: "nav main side"; gap: 24px; align-items: start; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding-block: 24px 48px; }
-.nav, .side { position: sticky; top: env(safe-area-inset-top, 0px); max-height: 100vh; overflow-y: auto; overscroll-behavior: contain; padding-block: 24px; }
-.nav { grid-area: nav; }
-.side { grid-area: side; }
+/* Global header (75px), then three columns: filters | tape | right rail. The rail stacks the
+   source cards (under 250px), the dollar chart (250px) and the summary, which fills the rest.
+   The column dividers drag to resize; widths are remembered in this browser. */
+:root { --gh: 75px; --top: calc(var(--gh) + env(safe-area-inset-top, 0px)); }
+.gh { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 22; height: var(--gh); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 580px) minmax(0, 1fr); align-items: center; gap: 20px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 23; background: var(--surface); }
+.gh-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gh-logo { width: 34px; height: 34px; border-radius: 8px; background: var(--ink); color: var(--surface); display: grid; place-items: center; flex: none; }
+.gh-logo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gh-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-title small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+.gh-c { min-width: 0; }
+.gh-c .lookup { width: 100%; }
+.gh-r { display: flex; justify-content: flex-end; align-items: center; gap: 6px; position: relative; min-width: 0; }
+.gh-upd { font-size: 12px; color: var(--ink-2); white-space: nowrap; margin-right: 6px; overflow: hidden; text-overflow: ellipsis; }
+.gh-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); position: relative; flex: none; }
+.gh-btn:hover, .gh-btn[aria-expanded="true"] { background: var(--chip); color: var(--ink); }
+.gh-btn:focus-visible { outline: 2px solid var(--focus); }
+.gh-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gh-btn .badge { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; box-sizing: border-box; border-radius: 9px; background: var(--heart); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--surface); }
+.gh-btn.avatar { background: var(--chip); color: var(--ink); }
+.pop { position: absolute; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 16px 40px rgba(12, 18, 26, 0.18); padding: 12px; z-index: 30; display: flex; flex-direction: column; gap: 10px; }
+.pop h3 { margin: 0; font-size: 14px; }
+.pop p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+.pop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pop li button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 6px; border-radius: 6px; font-size: 13px; }
+.pop li button:hover, .pop li button:focus-visible { background: var(--hover); outline: none; }
+.pop li .when { font-size: 11px; }
+.pop li.new button { background: var(--sel); }
+.pop .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pop .seg button { padding: 5px 10px; }
+.pop .linkish { all: unset; cursor: pointer; color: var(--focus); font-size: 13px; text-decoration: underline; }
+.app { display: grid; grid-template-columns: var(--navw, 236px) 12px minmax(0, 1fr) 12px var(--sidew, 340px); grid-template-areas: "nav g1 main g2 side"; align-items: start; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding-block: 16px 48px; }
+.nav, .side { position: sticky; top: var(--top); height: calc(100vh - var(--top)); box-sizing: border-box; overscroll-behavior: contain; padding-block: 16px; }
+.nav { grid-area: nav; overflow-y: auto; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.gut { position: sticky; top: var(--top); height: calc(100vh - var(--top)); cursor: col-resize; display: flex; justify-content: center; touch-action: none; }
+.gut::before { content: ""; width: 1px; height: 100%; background: var(--line); transition: background 0.15s, width 0.15s; }
+.gut:hover::before, .gut.drag::before, .gut:focus-visible::before { width: 3px; background: var(--focus); }
+.gut:focus-visible { outline: none; }
+.gut[data-col="nav"] { grid-area: g1; } .gut[data-col="side"] { grid-area: g2; }
+body.resizing { cursor: col-resize; user-select: none; }
 
 /* filters (left column) */
 .nav-box > summary { display: none; }
@@ -70,8 +108,6 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(
 .lookup li i { font-style: normal; font-size: 11px; color: var(--ink-2); background: var(--chip); border-radius: 9px; padding: 0 6px; }
 .lookup li.none { display: block; color: var(--ink-2); cursor: default; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-@media (max-width: 860px) { .top-right { align-items: stretch; width: 100%; } .lookup { width: 100%; } }
 
 /* hearts, watchlist, recently viewed */
 .fav { all: unset; cursor: pointer; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--ink-2); vertical-align: -5px; flex: none; }
@@ -144,13 +180,18 @@ h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .sub { color: var(--ink-2); margin: 0; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-header.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }
 .banner { border: 1px dashed var(--line-2); border-radius: 6px; padding: 10px 12px; background: var(--surface); }
 .banner b { font-weight: 600; }
 
 /* sources */
-.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.src { all: unset; box-sizing: border-box; cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.sources { flex: none; max-height: 248px; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.rail-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.src { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 12px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: center; border-top: 1px solid var(--line); min-width: 0; }
+.src .dot { grid-row: 1 / 3; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--ink-2); }
+.src .dot.ok { background: var(--ok); border-color: var(--ok); } .src .dot.error { background: var(--bad); border-color: var(--bad); } .src .dot.stale { background: var(--warn); border-color: var(--warn); }
+.src .sname { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .sn { font-weight: 700; font-size: 14px; text-align: right; }
+.src .smeta { grid-column: 2 / 4; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hold { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 0; }
 .hold th { position: static; padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: none; text-align: right; }
 .hold th:first-child, .hold td:first-child { text-align: left; }
@@ -159,11 +200,14 @@ header.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baselin
 .src:hover { background: var(--chip); }
 .src:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .src[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
-.src .delay { font: 500 12px var(--sans); color: var(--ink-2); }
-.src .name { font-weight: 600; }
-.src .count { font: 600 24px/1.1 var(--sans); }
-.src .count small { font: 400 12px var(--sans); color: var(--ink-2); margin-left: 4px; }
-.src .note { color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
+.rail-chart { flex: none; height: 250px; box-sizing: border-box; padding: 10px 12px; gap: 6px; }
+.rail-chart h2 { font-size: 14px; }
+.rail-chart .panel-head { flex-wrap: nowrap; }
+.rail-chart .bars { flex: 1; min-height: 0; overflow-y: auto; grid-template-columns: 50px minmax(0, 1fr); row-gap: 5px; align-content: start; }
+.rail-chart .bars .tk { font-size: 12px; }
+.rail-chart .half span { font-size: 11px; }
+.rail-chart .empty-note { color: var(--ink-2); font-size: 12px; grid-column: 1 / -1; margin: 8px 0 0; }
+.side .side-box { flex: 1; min-height: 0; overflow-y: auto; }
 .status { font-size: 12px; font-weight: 600; }
 .status.ok { color: var(--ok); } .status.off { color: var(--ink-2); } .status.error { color: var(--bad); } .status.stale { color: var(--warn); }
 
@@ -319,18 +363,17 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 .d-foot { color: var(--ink-2); font-size: 11px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer.open, .scrim { transition: none; } }
 @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .d-px .px { font-size: 28px; } }
-@media (min-width: 1500px) { .sources { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .sources { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1279px) {
-  .app { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "nav main"; }
-  /* The summary becomes a floating card that appears when a row is selected. */
-  .side { position: fixed; top: auto; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); padding: 0; z-index: 25; border-radius: 8px; box-shadow: 0 12px 40px rgba(12, 18, 26, 0.22); }
-  .side:not(.has-sel) { display: none; }
-}
-@media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "main"; gap: 0; }
-  .nav { z-index: 15; background: var(--bg); padding-block: 10px; max-height: 80vh; border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
-  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 16; background: var(--bg); }
+@media (max-width: 1099px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "main" "side"; gap: 0; }
+  /* Selecting a row pops the summary up as a card over the page. */
+  .side.has-sel .side-box { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 560px); z-index: 25; box-shadow: 0 12px 40px rgba(12, 18, 26, 0.22); }
+  .gut { display: none; }
+  .side { position: static; height: auto; overflow: visible; padding-block: 12px 0; }
+  .side .side-box { max-height: 60vh; }
+  .sources { max-height: none; }
+  .nav { z-index: 15; top: var(--top); height: auto; background: var(--bg); padding-block: 10px; max-height: 80vh; border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+  .gh { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .gh-upd, .gh-title small { display: none; }
   .nav-box > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; padding: 4px 0; list-style: none; }
   .nav-box > summary::-webkit-details-marker { display: none; }
   .nav-box > summary::after { content: "Show ▾"; font-weight: 400; color: var(--ink-2); font-size: 13px; }
@@ -339,13 +382,43 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
   .filters h2 { display: none; }
   .main { padding-top: 16px; }
 }
+@media (max-width: 640px) {
+  .gh-title { display: none; }
+  .gh { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); gap: 8px; }
+}
 @media (max-width: 440px) {
   .half span { font-size: 11px; }
 }
 </style>
 </head>
 <body>
-<div class="app">
+<header class="gh">
+  <div class="gh-l">
+    <span class="gh-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span>
+    <div class="gh-title">Market Moves 2027<small>Institutional buying and selling, from the fastest public disclosures</small></div>
+  </div>
+  <div class="gh-c">
+    <div class="lookup" role="search">
+      <label for="look" class="sr">Look up any stock</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="look" type="search" placeholder="Look up any stock by ticker or name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="lookList" aria-autocomplete="list">
+      <ul id="lookList" role="listbox" aria-label="Matching stocks" hidden></ul>
+    </div>
+  </div>
+  <div class="gh-r">
+    <span class="gh-upd mono" id="updated">Loading…</span>
+    <button type="button" class="gh-btn" id="bellBtn" aria-label="Alerts for your watchlist" aria-expanded="false" aria-controls="bellPop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
+    <button type="button" class="gh-btn avatar" id="meBtn" aria-label="Your settings" aria-expanded="false" aria-controls="mePop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <div class="pop" id="bellPop" hidden></div>
+    <div class="pop" id="mePop" hidden>
+      <h3>Your settings</h3>
+      <p>Your watchlist, recently viewed stocks and these settings are saved in this browser only.</p>
+      <div><p style="margin-bottom:6px">Theme</p><div class="seg" id="themeSeg" role="group" aria-label="Theme"><button type="button" data-theme="">System</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div></div>
+      <div class="row"><button type="button" class="linkish" id="resetCols">Reset column widths</button><button type="button" class="linkish" id="clearSaved">Clear watchlist and recently viewed</button></div>
+    </div>
+  </div>
+</header>
+<div class="app" id="app">
 <nav class="nav" aria-label="Filters">
   <details class="nav-box" id="navBox" open>
     <summary>Filters <span class="dim" id="fcountMobile"></span></summary>
@@ -384,35 +457,13 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
     </div>
   </details>
 </nav>
+<div class="gut" data-col="nav" role="separator" aria-orientation="vertical" aria-label="Resize the filters column" tabindex="0"></div>
 <div class="main">
-  <header class="top">
-    <div>
-      <h1>Market Moves 2027</h1>
-      <p class="sub">Institutional buying and selling, from the fastest public disclosures available.</p>
-    </div>
-    <div class="top-right">
-      <div class="lookup" role="search">
-        <label for="look" class="sr">Look up any stock</label>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="look" type="search" placeholder="Look up any stock by ticker or name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="lookList" aria-autocomplete="list">
-        <ul id="lookList" role="listbox" aria-label="Matching stocks" hidden></ul>
-      </div>
-      <p class="sub mono" id="updated">Loading…</p>
-    </div>
-  </header>
 
   <div class="banner" id="sample" hidden><b>Sample rows, not real trades.</b> No real events have been collected yet, so the page is showing made-up companies to demonstrate the layout. They disappear as soon as the first real event arrives.</div>
 
-  <section class="sources" id="sources" aria-label="Data sources"></section>
 
 
-  <section class="panel" id="chartPanel">
-    <div class="panel-head">
-      <div><h2>Where the dollars went</h2><p class="sub">Disclosed dollar value by ticker, largest first. ETF trades and Form 4 only.</p></div>
-      <div class="legend"><span><i style="background:var(--sell)"></i>Sold</span><span><i style="background:var(--buy)"></i>Bought</span></div>
-    </div>
-    <div class="bars" id="bars"></div>
-  </section>
 
   <section class="panel">
     <div class="panel-head"><h2>The tape</h2><p class="sub" id="tapeCount"></p></div>
@@ -441,7 +492,18 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
     Hedge funds only have to reveal full portfolios quarterly (13F), so nothing here shows a private fund's live order book. These are the faster windows: daily active-ETF holdings, Form 4 filings from insiders and 10% owners, and 13D/13G filings when someone crosses 5% of a company. Dark-pool and options prints show size but never who traded. Not investment advice.
   </footer>
 </div>
-<aside class="side" id="side" aria-label="Transaction summary" aria-live="polite"><div class="side-box" id="summary"></div></aside>
+<div class="gut" data-col="side" role="separator" aria-orientation="vertical" aria-label="Resize the right column" tabindex="0"></div>
+<aside class="side" id="side" aria-label="Sources, dollar flows and summary">
+  <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
+  <section class="panel rail-chart" id="chartPanel">
+    <div class="panel-head">
+      <h2 title="Disclosed dollar value by ticker, largest first. ETF trades, Form 4 and 13F.">Where the dollars went</h2>
+      <div class="legend"><span><i style="background:var(--sell)"></i>Sold</span><span><i style="background:var(--buy)"></i>Bought</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+  </section>
+  <div class="side-box" id="summary" aria-live="polite"></div>
+</aside>
 </div>
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="dSym" inert>
@@ -512,6 +574,8 @@ function sampleEvents() {
   ];
 }
 
+// Form 4s with a mistyped price or share count can claim absurd values; set those aside.
+const implausible = (e) => e.source === 'form4' && (e.value ?? 0) > 2e10;
 const isFund = (e) => e.source === 'etf' || e.source === 'sched13' || e.source === '13f' || e.tenPct;
 const WIN_LABEL = { 1: '24 hours', 7: '7 days', 30: '30 days', 90: '90 days', 182: '6 months', 365: '1 year' };
 
@@ -554,6 +618,7 @@ function visible() {
     (!group || group.includes(e.source)) &&
     (!f.dir || e.action === f.dir || (f.dir === 'buy' && e.action === 'call') || (f.dir === 'sell' && e.action === 'put')) &&
     (!f.min || (e.value ?? 0) >= f.min) &&
+    !implausible(e) &&
     (!f.who || isFund(e)) &&
     (!f.grp || (f.grp === 'watch' ? favs.includes(e.ticker) : MAG7.has(e.ticker))) &&
     (!f.sector || sectorFor(e.ticker) === f.sector) &&
@@ -566,14 +631,15 @@ function renderSources() {
     const meta = data.sources[s.key] ?? { status: 'off', note: 'No data yet.' };
     const n = data.events.filter((e) => s.ev.includes(e.source) && Date.parse(e.time) >= cut).length;
     const status = meta.status;
-    return `<button type="button" class="src" data-src="${s.key}" aria-pressed="${f.src === s.key}">
-      <span class="delay">${s.delay} · ${s.named}</span>
-      <span class="name">${s.name}</span>
-      <span class="count">${n}<small>in ${WIN_LABEL[f.days] ?? f.days + ' days'}</small></span>
-      <span class="status ${status}">${STATUS[status] ?? status}</span>
-      <span class="note">${esc(meta.note ?? '')}</span>
+    const label = { ok: 'Live', off: 'Not connected', error: 'Failing', stale: 'Stale' }[status] ?? status;
+    return `<button type="button" class="src" data-src="${s.key}" aria-pressed="${f.src === s.key}" title="${esc(`${s.name}. ${s.delay}; ${s.named.toLowerCase()}. ${meta.note ?? ''}`)}">
+      <span class="dot ${status}" aria-hidden="true"></span>
+      <span class="sname">${s.name}</span>
+      <span class="sn">${n.toLocaleString('en-US')}</span>
+      <span class="smeta">${label} · ${s.delay}</span>
     </button>`;
   }).join('');
+  $('srcWin').textContent = `in ${WIN_LABEL[f.days] ?? f.days + ' days'}`;
 }
 
 function firmLines(map, side, label) {
@@ -593,7 +659,7 @@ function tipHtml(r) {
 function renderBars(list) {
   const by = new Map();
   for (const e of list) {
-    if (!e.ticker || !e.value || !['etf', 'form4'].includes(e.source) || !['buy', 'sell'].includes(e.action)) continue;
+    if (!e.ticker || !e.value || !['etf', 'form4', '13f'].includes(e.source) || !['buy', 'sell'].includes(e.action)) continue;
     const r = by.get(e.ticker) ?? { ticker: e.ticker, company: e.company, buy: 0, sell: 0, n: 0, firms: { buy: new Map(), sell: new Map() } };
     r[e.action] += e.value; r.n++;
     const who = e.actor || 'Undisclosed';
@@ -601,7 +667,7 @@ function renderBars(list) {
     by.set(e.ticker, r);
   }
   const rows = [...by.values()].sort((a, b) => (b.buy + b.sell) - (a.buy + a.sell)).slice(0, 12);
-  $('chartPanel').hidden = rows.length === 0;
+  if (!rows.length) { $('bars').innerHTML = '<p class="empty-note">No disclosed buying or selling in this view.</p>'; return; }
   const max = Math.max(1, ...rows.flatMap((r) => [r.buy, r.sell]));
   // Each half reserves ~64px for its value label, so a full-scale bar is calc(100% - 64px).
   const w = (v) => `calc((100% - 64px) * ${(v / max).toFixed(4)})`;
@@ -664,7 +730,7 @@ function render() {
   if (f.days > keepDays()) ensureHistory();
   tapeNote();
   const list = visible();
-  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists();
+  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell();
 }
 
 $('sources').addEventListener('click', (ev) => { const b = ev.target.closest('.src'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
@@ -1298,7 +1364,7 @@ function toggleFav(t) {
     b.setAttribute('aria-label', `${on ? 'Remove' : 'Add'} ${t} ${on ? 'from' : 'to'} watchlist`);
     b.title = `${on ? 'Remove from' : 'Add to'} watchlist`;
   });
-  if (f.grp === 'watch') render(); else renderMyLists();
+  if (f.grp === 'watch') render(); else { renderMyLists(); renderBell(); }
 }
 function addRecent(t) {
   recent = [t, ...recent.filter((x) => x !== t)].slice(0, 10);
@@ -1418,7 +1484,7 @@ function aboutHtml(t, name) {
 }
 
 // Filters live in a collapsible box: always open beside the page, collapsed on phones.
-const narrow = matchMedia('(max-width: 860px)');
+const narrow = matchMedia('(max-width: 1099px)');
 const syncNav = () => { $('navBox').open = !narrow.matches; };
 syncNav();
 narrow.addEventListener('change', syncNav);
@@ -1675,6 +1741,114 @@ function sinceHtml(e) {
     <path class="spark" d="${path}"/><circle class="spark-dot" cx="${x(t.line.at(-1)[0]).toFixed(1)}" cy="${y(t.now).toFixed(1)}" r="2.2"/>
   </svg><b>${pct(t.chg, 1)}</b></span>`;
 }
+
+// ------------------------------------------------ header: alerts, settings, theme
+// Alerts are new disclosures for stocks on your watchlist since you last opened the bell.
+const BELL_DAYS = 14;
+function watchAlerts() {
+  const cut = Date.now() - BELL_DAYS * 864e5;
+  return data.events.filter((e) => e.ticker && favs.includes(e.ticker) && Date.parse(e.time) >= cut)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+}
+function renderBell() {
+  const seen = Date.parse(store.get('mm-bell-seen', '1970-01-01T00:00:00Z'));
+  const list = watchAlerts();
+  const fresh = list.filter((e) => Date.parse(e.time) > seen).length;
+  $('bellN').hidden = !fresh;
+  $('bellN').textContent = fresh > 9 ? '9+' : String(fresh);
+  $('bellBtn').setAttribute('aria-label', fresh ? `${fresh} new alert${fresh > 1 ? 's' : ''} for your watchlist` : 'Alerts for your watchlist');
+  if ($('bellPop').hidden) return;
+  $('bellPop').innerHTML = `<h3>Watchlist alerts</h3>` + (!favs.length
+    ? '<p>Heart a stock to get alerts here when new filings, fund moves or volume spikes arrive for it.</p>'
+    : !list.length ? `<p>No new disclosures for your ${favs.length} watchlist stock${favs.length > 1 ? 's' : ''} in the last ${BELL_DAYS} days.</p>`
+    : `<ul>${list.slice(0, 20).map((e) => `<li class="${Date.parse(e.time) > seen ? 'new' : ''}"><button type="button" data-alert="${esc(e.id)}"><b>${esc(e.ticker)}</b><span>${esc(nice(e.actor))} <span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span></span><span class="when">${ago(e.time)}</span></button></li>`).join('')}</ul>`);
+}
+function togglePop(btn, pop, open = pop.hidden) {
+  for (const [b, p] of [[$('bellBtn'), $('bellPop')], [$('meBtn'), $('mePop')]]) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+  if (!open) return;
+  pop.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+}
+$('bellBtn').addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  togglePop($('bellBtn'), $('bellPop'));
+  renderBell();
+  if (!$('bellPop').hidden) store.set('mm-bell-seen', new Date().toISOString());
+  setTimeout(() => { $('bellN').hidden = true; }, 0);
+});
+$('bellPop').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-alert]');
+  if (!b) return;
+  togglePop(null, $('bellPop'), false);
+  const e = data.events.find((x) => x.id === b.dataset.alert);
+  if (!e) return;
+  if (f.days < 365 && Date.parse(e.time) < Date.now() - f.days * 864e5) { f.days = 30; render(); }
+  if (!visible().some((x) => x.id === e.id)) { Object.assign(f, { src: '', dir: '', min: 0, who: '', q: '', grp: '', sector: '' }); render(); }
+  selId = null; selectRow(e.id);
+  document.querySelector(`#rows tr[data-id="${CSS.escape(e.id)}"]`)?.scrollIntoView({ block: 'center' });
+});
+$('meBtn').addEventListener('click', (ev) => { ev.stopPropagation(); togglePop($('meBtn'), $('mePop')); syncThemeSeg(); });
+document.addEventListener('click', (ev) => { if (!ev.target.closest('.pop, .gh-btn')) togglePop(null, $('bellPop'), false); });
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape') togglePop(null, $('bellPop'), false); });
+
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+}
+function syncThemeSeg() {
+  const t = store.get('mm-theme', '');
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+}
+applyTheme(store.get('mm-theme', ''));
+$('themeSeg').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-theme]');
+  if (!b) return;
+  store.set('mm-theme', b.dataset.theme);
+  applyTheme(b.dataset.theme);
+  syncThemeSeg();
+  if (drawer.quote) renderDrawer();
+});
+$('clearSaved').addEventListener('click', () => {
+  favs = []; recent = [];
+  store.set('mm-favs', favs); store.set('mm-recent', recent);
+  render();
+  $('clearSaved').textContent = 'Cleared';
+});
+
+// ------------------------------------------------ draggable column dividers
+const COLS = { nav: { v: '--navw', min: 180, max: 460, def: 236, dir: 1 }, side: { v: '--sidew', min: 280, max: 720, def: 340, dir: -1 } };
+function setCol(key, w, save = true) {
+  const c = COLS[key];
+  const px = Math.round(Math.max(c.min, Math.min(c.max, w)));
+  $('app').style.setProperty(c.v, `${px}px`);
+  if (save) { const all = store.get('mm-cols', {}); all[key] = px; store.set('mm-cols', all); }
+  if (drawer.quote) renderDrawer();
+}
+const colWidth = (key) => parseFloat(getComputedStyle($('app')).getPropertyValue(COLS[key].v)) || COLS[key].def;
+for (const [k, w] of Object.entries(store.get('mm-cols', {}))) if (COLS[k]) setCol(k, w, false);
+document.querySelectorAll('.gut').forEach((g) => {
+  const key = g.dataset.col, c = COLS[key];
+  g.setAttribute('aria-valuemin', c.min); g.setAttribute('aria-valuemax', c.max);
+  g.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    g.setPointerCapture(ev.pointerId);
+    const x0 = ev.clientX, w0 = colWidth(key);
+    g.classList.add('drag'); document.body.classList.add('resizing');
+    const move = (e) => setCol(key, w0 + c.dir * (e.clientX - x0), false);
+    const up = (e) => {
+      g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      g.classList.remove('drag'); document.body.classList.remove('resizing');
+      setCol(key, w0 + c.dir * (e.clientX - x0));
+    };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+  g.addEventListener('dblclick', () => setCol(key, c.def));
+  g.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    setCol(key, colWidth(key) + (ev.key === 'ArrowRight' ? 16 : -16) * c.dir);
+  });
+});
+$('resetCols').addEventListener('click', () => { store.set('mm-cols', {}); for (const k of Object.keys(COLS)) setCol(k, COLS[k].def, false); });
 
 async function load() {
   try {
