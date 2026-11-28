@@ -6,6 +6,7 @@
 import { inflateRawSync } from 'node:zlib';
 import { cleanSymbol } from './parse.mjs';
 import { filingUrls } from './sec.mjs';
+import { roleOf } from './people.mjs';
 
 // The SEC publishes the newest quarters under one folder and moves older ones to the archive folder.
 export const datasetUrls = (q) => [
@@ -100,7 +101,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
     if (!subs.has(r.ACCESSION_NUMBER)) continue;
     const list = owners.get(r.ACCESSION_NUMBER) ?? [];
     const rel = String(r.RPTOWNER_RELATIONSHIP ?? '');
-    list.push({ name: r.RPTOWNERNAME, tenPct: /TenPercent/i.test(rel), director: /Director/i.test(rel), officer: /Officer/i.test(rel), title: r.RPTOWNER_TITLE || null });
+    list.push({ cik: r.RPTOWNERCIK ? String(Number(r.RPTOWNERCIK)) : null, name: r.RPTOWNERNAME, tenPct: /TenPercent/i.test(rel), director: /Director/i.test(rel), officer: /Officer/i.test(rel), title: r.RPTOWNER_TITLE || null });
     owners.set(r.ACCESSION_NUMBER, list);
   }
   const groups = new Map();
@@ -139,6 +140,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
       value: g.value,
       tags,
       tenPct,
+      owners: os.map((o) => ({ cik: o.cik, name: o.name, role: roleOf(o) })),
       detail: g.after != null ? `Holds ${Math.round(g.after).toLocaleString('en-US')} after` : '',
       url: filingUrls(s.cik || '0', g.acc).indexUrl,
     });

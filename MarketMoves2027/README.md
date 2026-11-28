@@ -71,6 +71,26 @@ Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
 
+## Filer profiles
+
+Click a name in the tape's **Who** column (or "profile" in the summary column)
+to open that person's or fund's profile in the drawer:
+
+- **Who they are:** their latest role at each company (Director, CEO, 10%
+  owner...).
+- **Five-year activity:** totals bought and sold, a by-year buy/sell chart,
+  a table of companies, and every significant trade or 5%-stake filing, each
+  linked to its SEC filing. Clicking a ticker opens that stock.
+
+Filers are matched by their SEC ID (CIK), so the same person is recognised
+across companies and spellings. Profiles hold Form 4 trades of $500K or more
+($250K for 10% owners, `PEOPLE_MIN_VALUE`) from the SEC's quarterly data sets
+back five years (`PEOPLE_YEARS`), plus this dashboard's own 13D/13G and live
+filings. They are stored as 100 shard files under `people/` on the data
+branch, so opening a profile loads one small file. The data sets load two
+quarters per run (`DATASETS_PER_RUN`), so the full five years take about ten
+runs.
+
 ## A year of history and stock look-up
 
 - **Time windows** go from 24 hours to 1 year. `data.json` carries every

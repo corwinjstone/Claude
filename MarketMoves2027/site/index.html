@@ -208,6 +208,10 @@ a { color: inherit; text-underline-offset: 2px; }
 footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 /* ---- stock drawer: slides in from the right; the scrim dims the page but never blocks it */
 .tk-btn { all: unset; cursor: pointer; font: inherit; color: inherit; border-bottom: 1px dotted var(--line-2); }
+.who-btn { all: unset; cursor: pointer; font: inherit; color: inherit; border-bottom: 1px dotted var(--line-2); overflow-wrap: anywhere; }
+.who-btn:hover { color: var(--focus); border-bottom-color: var(--focus); }
+.who-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.d-body .legend { margin-top: -4px; }
 .tk-btn:hover { color: var(--focus); border-bottom-color: var(--focus); }
 .tk-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
@@ -587,7 +591,7 @@ function renderRows(list) {
       <td class="tick">${e.ticker ? `${heart(e.ticker)}<button type="button" class="tk-btn" data-ticker="${esc(e.ticker)}">${esc(e.ticker)}</button>` : '<span class="dim">–</span>'}</td>
       <td class="n">${e.price ? '$' + e.price.toFixed(2) : '–'}</td>
       <td class="clip">${esc(nice(e.company))}${sectorFor(e.ticker) ? `<div class="dim">${esc(sectorFor(e.ticker))}</div>` : ''}</td>
-      <td class="clip">${esc(nice(e.actor))}<br>${tags}</td>
+      <td class="clip">${whoHtml(e)}<br>${tags}</td>
       <td><span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span>${size || e.detail ? `<div class="dim">${esc(size || e.detail)}</div>` : ''}</td>
       <td>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${SRC_LABEL[e.source]}</a>` : SRC_LABEL[e.source]}</td>
       <td class="n">${count(e.shares)}</td>
@@ -687,12 +691,14 @@ function openStock(ticker, trigger) {
   else location.hash = hashFor(ticker);
 }
 function closeStock() {
-  if (location.hash.startsWith('#stock-')) location.hash = 'tape';
+  if (location.hash.startsWith('#stock-') || location.hash.startsWith('#person-')) location.hash = 'tape';
   else hideDrawer();
 }
 function syncHash() {
+  const pm = /^#person-(\d+)$/.exec(location.hash);
+  if (pm) { showPerson(pm[1], drawer.personName); drawer.personName = null; return; }
   const m = /^#stock-([A-Za-z0-9-]+)$/.exec(location.hash);
-  if (!m) { hideDrawer(); return; }
+  if (!m) { if (!drawer.ticker?.startsWith('person:null')) hideDrawer(); return; }
   const want = m[1].toUpperCase();
   const known = data.events.find((e) => e.ticker && hashFor(e.ticker).slice(6) === want)?.ticker;
   showDrawer(known ?? want);
@@ -963,6 +969,8 @@ function drawQuarters(box, quarters) {
 document.addEventListener('click', (ev) => {
   const fb = ev.target.closest('.fav');
   if (fb) { ev.preventDefault(); ev.stopPropagation(); toggleFav(fb.dataset.fav); return; }
+  const wb = ev.target.closest('.who-btn');
+  if (wb) { ev.preventDefault(); openPerson(wb.dataset.cik || null, wb.dataset.name, wb); return; }
   const b = ev.target.closest('.tk-btn, .open-tk, .ml-open');
   if (b) { ev.preventDefault(); openStock(b.dataset.ticker, b); }
 });
@@ -1117,6 +1125,7 @@ function renderSummary(list) {
     <div class="sum-links">
       ${e.ticker ? `<button type="button" class="open-tk" data-ticker="${esc(e.ticker)}">Open ${esc(e.ticker)} details</button>` : ''}
       ${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">View filing ↗</a>` : ''}
+      ${e.owners?.[0] ? `<button type="button" class="who-btn" data-cik="${esc(e.owners[0].cik ?? '')}" data-name="${esc(e.owners[0].name)}">${esc(nice(e.owners[0].name))}’s profile</button>` : ''}
     </div>`;
 }
 
@@ -1285,12 +1294,177 @@ const syncNav = () => { $('navBox').open = !narrow.matches; };
 syncNav();
 narrow.addEventListener('change', syncNav);
 
+// ------------------------------------------------------------ filer profiles
+// Clicking a name in the Who column opens that person's or fund's profile in
+// the drawer: their roles, and every significant trade over five years. Filers
+// are matched by their SEC ID (CIK); profiles are stored in 100 shard files.
+const shardCache = new Map();
+function loadShard(cik) {
+  const base = data.people?.base;
+  if (!base) return Promise.resolve({});
+  const n = Number(cik) % 100;
+  if (!shardCache.has(n)) {
+    shardCache.set(n, fetch(`${base}${n}.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => { shardCache.delete(n); return {}; }));
+  }
+  return shardCache.get(n);
+}
+function personBtn(cik, name) {
+  return `<button type="button" class="who-btn" data-cik="${esc(cik ?? '')}" data-name="${esc(name ?? '')}" title="Open ${esc(nice(name))}’s profile">${esc(nice(name))}</button>`;
+}
+function whoHtml(e) {
+  if (!e.owners?.length) return e.actor && e.source !== 'etf' ? personBtn(null, e.actor) : esc(nice(e.actor));
+  const shown = e.owners.slice(0, 3).map((o) => personBtn(o.cik, o.name)).join(', ');
+  return shown + (e.owners.length > 3 ? ` +${e.owners.length - 3}` : '');
+}
+function openPerson(cik, name, trigger) {
+  drawer.trigger = trigger ?? document.activeElement;
+  if (cik) {
+    if (location.hash === `#person-${cik}`) showPerson(cik, name);
+    else { drawer.personName = name; location.hash = `person-${cik}`; }
+  } else {
+    if (location.hash.startsWith('#stock-') || location.hash.startsWith('#person-')) history.replaceState?.(null, '', location.pathname + location.search);
+    showPerson(null, name);
+  }
+}
+
+/** Profile rows: five years from the shard, plus this page's tape (which also has smaller recent trades). */
+function personTrades(cik, name, p) {
+  const rows = (p?.t ?? []).map(([date, ticker, company, action, shares, price, value, acc, pct]) => ({ date, ticker, company, action, shares, price, value, acc, pct, url: cik ? `https://www.sec.gov/Archives/edgar/data/${cik}/${acc.replace(/-/g, '')}/${acc}-index.htm` : null }));
+  const have = new Set(rows.map((r) => `${r.acc}:${r.action}`));
+  for (const e of data.events) {
+    const mine = cik ? e.owners?.some((o) => String(o.cik) === String(cik)) : e.actor === name;
+    if (!mine) continue;
+    const action = e.source === 'sched13' ? (e.activist ? '13D' : '13G') : e.action;
+    const acc = String(e.id).split(':')[1] ?? e.id;
+    if (have.has(`${acc}:${action}`)) continue;
+    have.add(`${acc}:${action}`);
+    rows.push({ date: String(e.tradeDate || e.time).slice(0, 10), ticker: e.ticker, company: e.company, action, shares: e.shares, price: e.price, value: e.value, acc, pct: e.pct ?? null, url: e.url, role: e.owners?.find((o) => String(o.cik) === String(cik))?.role });
+  }
+  return rows.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+async function showPerson(cik, name) {
+  const first = !drawer.ticker;
+  drawer.ticker = `person:${cik ?? name}`;
+  drawer.quote = null;
+  name = name || drawer.personName || data.events.find((e) => e.owners?.some((o) => String(o.cik) === String(cik)))?.owners.find((o) => String(o.cik) === String(cik))?.name || '';
+  $('dSym').textContent = nice(name) || 'Filer profile';
+  $('dFav').innerHTML = '';
+  $('dName').textContent = 'Loading profile…';
+  $('dBody').innerHTML = '<p class="d-msg">Loading five years of trades…</p>';
+  $('dBody').scrollTop = 0;
+  $('drawer').inert = false;
+  $('drawer').classList.add('open');
+  $('scrim').classList.add('on');
+  if (first) $('dClose').focus({ preventScroll: true });
+  const p = cik ? (await loadShard(cik))[String(Number(cik))] : null;
+  if (drawer.ticker !== `person:${cik ?? name}`) return;
+  if (p?.n) { name = p.n; $('dSym').textContent = nice(name); }
+  renderPerson(cik, name, p);
+}
+
+function renderPerson(cik, name, p) {
+  const rows = personTrades(cik, name, p);
+  const trades = rows.filter((r) => r.action === 'buy' || r.action === 'sell');
+  const bought = trades.filter((r) => r.action === 'buy').reduce((s, r) => s + (r.value ?? 0), 0);
+  const sold = trades.filter((r) => r.action === 'sell').reduce((s, r) => s + (r.value ?? 0), 0);
+  // Roles: latest per company from the profile, else from tape rows.
+  const roles = { ...(p?.r ?? {}) };
+  for (const r of rows) if (r.ticker && r.role && !roles[r.ticker]) roles[r.ticker] = r.role;
+  const byCo = new Map();
+  for (const r of rows) {
+    const k = r.ticker ?? r.company;
+    const c = byCo.get(k) ?? { ticker: r.ticker, company: r.company, buy: 0, sell: 0, stakes: 0, last: r.date, n: 0 };
+    if (r.action === 'buy') c.buy += r.value ?? 0; else if (r.action === 'sell') c.sell += r.value ?? 0; else c.stakes++;
+    c.n++;
+    byCo.set(k, c);
+  }
+  const cos = [...byCo.values()].sort((a, b) => (b.buy + b.sell) - (a.buy + a.sell) || b.n - a.n);
+  const roleLine = cos.filter((c) => c.ticker && roles[c.ticker]).slice(0, 3).map((c) => `${roles[c.ticker]} at ${nice(c.company) || c.ticker}`);
+  $('dName').textContent = roleLine.length ? roleLine.join(' · ') + (cos.length > 3 ? ` · ${cos.length} companies` : '')
+    : rows.some((r) => /13[DG]/.test(r.action)) ? 'Investor reporting stakes of 5% or more' : 'SEC filer';
+
+  const years = new Map();
+  for (const r of trades) {
+    const y = r.date.slice(0, 4);
+    const v = years.get(y) ?? { buy: 0, sell: 0 };
+    v[r.action] += r.value ?? 0;
+    years.set(y, v);
+  }
+  const yRows = [...years].sort((a, b) => b[0].localeCompare(a[0]));
+  const max = Math.max(1, ...yRows.flatMap(([, v]) => [v.buy, v.sell]));
+  const w = (v) => `calc((100% - 64px) * ${(v / max).toFixed(4)})`;
+  const cov = data.people ?? {};
+  const fromTxt = cov.from ? new Date(cov.from + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
+  const coverage = cov.quartersLoaded >= cov.quartersWanted
+    ? `Covers Form 4 trades of $${(cov.minValue ?? 5e5) / 1e3}K or more ($${(cov.tenPctMin ?? 2.5e5) / 1e3}K for 10% owners) back to ${fromTxt}.`
+    : `Still loading: ${cov.quartersLoaded ?? 0} of ${cov.quartersWanted ?? 20} quarters of SEC data are in${fromTxt ? `, reaching back to ${fromTxt}` : ''}. The full five years fill in over the next several updates.`;
+  const stat = (k, v) => `<div class="stat"><span>${k}</span><span>${v}</span></div>`;
+  const act = (a) => `<span class="act ${a === 'buy' ? 'buy' : a === 'sell' ? 'sell' : 'stake'}">${a === 'buy' ? 'Buy' : a === 'sell' ? 'Sell' : a}</span>`;
+
+  if (!rows.length) {
+    $('dBody').innerHTML = `<p class="d-msg">No significant trades on record for ${esc(nice(name))} in the last five years.</p><p class="d-foot">${esc(coverage)}</p>`;
+    return;
+  }
+  $('dBody').innerHTML = `
+    <section class="d-sec">
+      <h3>Five-year activity</h3>
+      <div class="stats">
+        ${stat('Bought', bought ? money(bought) : '–')}
+        ${stat('Sold', sold ? money(sold) : '–')}
+        ${stat('Net', bought || sold ? `${bought - sold >= 0 ? '+' : '−'}${money(Math.abs(bought - sold))}` : '–')}
+        ${stat('Significant trades', trades.length.toLocaleString('en-US'))}
+        ${stat('Companies', byCo.size)}
+        ${stat('5% stake filings', rows.length - trades.length)}
+      </div>
+      ${!cik ? '<p class="note">This filer has no SEC ID on the tape, so the profile only covers what is on the tape right now.</p>' : ''}
+    </section>
+    ${yRows.length ? `<section class="d-sec">
+      <h3>By year</h3>
+      <div class="legend"><span><i style="background:var(--sell)"></i>Sold</span><span><i style="background:var(--buy)"></i>Bought</span></div>
+      <div class="bars">${yRows.map(([y, v]) => `<span class="tk">${y}</span>
+        <div class="bar-row" title="${y}: bought ${money(v.buy)}, sold ${money(v.sell)}">
+          <div class="half l">${v.sell ? `<i class="b" style="width:${w(v.sell)}"></i><span>${money(v.sell)}</span>` : ''}</div>
+          <div class="half r">${v.buy ? `<i class="b" style="width:${w(v.buy)}"></i><span>${money(v.buy)}</span>` : ''}</div>
+        </div>`).join('')}</div>
+    </section>` : ''}
+    <section class="d-sec">
+      <h3>Companies</h3>
+      <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="qtable">
+        <thead><tr><th>Stock</th><th>Role</th><th>Bought</th><th>Sold</th><th>Last</th></tr></thead>
+        <tbody>${cos.map((c) => `<tr>
+          <td>${c.ticker ? `<button type="button" class="tk-btn" data-ticker="${esc(c.ticker)}">${esc(c.ticker)}</button> ` : ''}<span class="dim">${esc(nice(c.company))}</span></td>
+          <td class="dim">${esc(roles[c.ticker] ?? (c.stakes ? '5%+ holder' : ''))}</td>
+          <td>${c.buy ? money(c.buy) : '–'}</td><td>${c.sell ? money(c.sell) : '–'}</td><td>${new Date(c.last + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="d-sec">
+      <h3>Trades and filings</h3>
+      <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="qtable">
+        <thead><tr><th>Date</th><th>Stock</th><th>Action</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr>
+          <td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${new Date(r.date + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</a>` : r.date}</td>
+          <td>${r.ticker ? `<button type="button" class="tk-btn" data-ticker="${esc(r.ticker)}">${esc(r.ticker)}</button>` : esc(nice(r.company))}</td>
+          <td>${act(r.action)}</td>
+          <td>${count(r.shares)}</td>
+          <td>${r.price ? '$' + px(r.price) : r.pct != null ? `${r.pct}%` : '–'}</td>
+          <td>${r.value != null ? money(r.value) : '–'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="d-sec">
+      <div class="d-links">${cik ? `<a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${esc(cik)}&owner=include&count=100" target="_blank" rel="noopener">All SEC filings by this filer ↗</a>` : ''}</div>
+      <p class="d-foot">${esc(coverage)} Smaller trades from the last ${data.history?.keepDays ?? 45} days come from the tape. Dates are trade dates; each links to the filing.</p>
+    </section>`;
+}
+
 async function load() {
   try {
     const res = await fetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null };
+    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null };
     mergeHistory();
     $('updated').textContent = d.updatedAt ? `Updated ${stamp(d.updatedAt)} (${ago(d.updatedAt)})` : '';
   } catch {

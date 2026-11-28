@@ -1,5 +1,7 @@
 // Pure parsers and transforms. No network here, so everything is unit-testable.
 
+import { roleOf } from './people.mjs';
+
 const decode = (s) =>
   String(s ?? '')
     .replace(/&lt;/g, '<')
@@ -89,6 +91,7 @@ export function parseForm4(text) {
   const doc = tag(text, 'ownershipDocument');
   if (!doc) return null;
   const owners = tags(doc, 'reportingOwner').map((o) => ({
+    cik: val(o, 'rptOwnerCik') ? String(Number(val(o, 'rptOwnerCik'))) : null,
     name: val(o, 'rptOwnerName'),
     tenPct: truthy(val(o, 'isTenPercentOwner')),
     director: truthy(val(o, 'isDirector')),
@@ -153,6 +156,7 @@ export function form4Events(filing, parsed, { minValue = 0 } = {}) {
       value,
       tags: roles,
       tenPct,
+      owners: parsed.owners.map((o) => ({ cik: o.cik, name: o.name, role: roleOf(o) })),
       detail: fills.at(-1).after != null ? `Holds ${Math.round(fills.at(-1).after).toLocaleString('en-US')} after` : '',
       url: filing.indexUrl,
     });
@@ -200,6 +204,7 @@ export function schedule13Event(filing, text = '') {
     value: null,
     tags: [activist ? '13D activist' : '13G passive', amendment ? 'Amended' : 'New filing'],
     activist,
+    owners: filers.map((f) => ({ cik: String(Number(f.cik)), name: f.name, role: null })),
     amendment,
     detail: '',
     url: filing.indexUrl,

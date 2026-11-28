@@ -71,6 +71,7 @@ test('data set rows become tape events with live-path ids', () => {
   assert.deepEqual(by.NVDA.tags, ['Director', 'President and CEO']);
   assert.equal(by.NVDA.detail, 'Holds 69,950,000 after');
   assert.match(by.NVDA.url, /edgar\/data\/1045810\/0001261\/0001-26-1-index\.htm$/);
+  assert.deepEqual(by.NVDA.owners, [{ cik: '1', name: 'Huang Jen Hsun', role: 'Director, President and CEO' }]);
   assert.equal(by.TINY.tenPct, true); // $300K buy kept because the buyer owns 10%+
   assert.equal(datasetEvents({ submission: SUB, owner: OWN, trans: TRANS }, { since: '2026-09-06' }).length, 0); // every filing predates the cutoff
 });
