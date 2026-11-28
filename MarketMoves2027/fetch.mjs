@@ -711,7 +711,7 @@ console.log(`profiles: ${Object.values(data.profiles).filter((p) => p.sector).le
   const live = new Set([...data.events.map((e) => e.id), ...history.map((e) => e.id)]);
   for (const id of Object.keys(analyses)) if (!live.has(id)) delete analyses[id];
   if (!CFG.aiKey) {
-    data.sources.ai = { status: 'off', note: 'Add an Anthropic API key as the MONEYMOVES2027_API_KEY repository secret to turn on AI analysis.' };
+    data.sources.ai = { status: 'off', note: 'Add an Anthropic API key as the ANTHROPIC_API_KEY (or MONEYMOVES2027_API_KEY) repository secret to turn on AI analysis.' };
   } else {
     const client = new Anthropic({ apiKey: CFG.aiKey });
     const prices = await readFile(PRICES, 'utf8').then(JSON.parse).catch(() => ({}));
