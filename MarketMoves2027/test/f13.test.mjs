@@ -41,8 +41,8 @@ test('read two quarters and report the biggest fund moves', async () => {
   ]);
   const q2 = makeZip([
     ['SUBMISSION.tsv', SUB('', [['A2', '14-AUG-2026', '13F-HR', '0000001', '30-JUN-2026'], ['B2', '13-AUG-2026', '13F-HR', '0000002', '30-JUN-2026'], ['D2', '12-AUG-2026', '13F-HR', '0000004', '30-JUN-2026'], ['C2', '12-AUG-2026', '13F-HR', '0000003', '30-JUN-2026'],
-      ['L1', '20-JUN-2026', '13F-HR', '0000006', '31-MAR-2026'], ['L2', '13-AUG-2026', '13F-HR', '0000006', '30-JUN-2026'], ['G2', '13-AUG-2026', '13F-HR', '0000007', '30-JUN-2026'], ['E2', '15-AUG-2026', '13F-HR/A', '0000005', '30-JUN-2026']])],
-    ['COVERPAGE.tsv', COV([['A2', '', 'N', 'BIG FUND'], ['B2', '', 'N', 'OTHER FUND'], ['D2', '', 'N', 'NEW FUND'], ['C2', '', 'N', 'LEAVING FUND'], ['L1', '', 'N', 'LATE FUND'], ['L2', '', 'N', 'LATE FUND'], ['G2', '', 'N', 'GHOST FUND'], ['E2', '', 'Y', 'AMENDER']])],
+      ['L1', '20-JUN-2026', '13F-HR', '0000006', '31-MAR-2026'], ['L2', '13-AUG-2026', '13F-HR', '0000006', '30-JUN-2026'], ['G2', '13-AUG-2026', '13F-HR', '0000007', '30-JUN-2026'], ['M2', '13-AUG-2026', '13F-HR', '0000008', '30-JUN-2026'], ['N2', '14-AUG-2026', '13F-HR', '0000008', '30-JUN-2026'], ['U2', '14-AUG-2026', '13F-HR', '0000009', '30-JUN-2026'], ['E2', '15-AUG-2026', '13F-HR/A', '0000005', '30-JUN-2026']])],
+    ['COVERPAGE.tsv', COV([['A2', '', 'N', 'BIG FUND'], ['B2', '', 'N', 'OTHER FUND'], ['D2', '', 'N', 'NEW FUND'], ['C2', '', 'N', 'LEAVING FUND'], ['L1', '', 'N', 'LATE FUND'], ['L2', '', 'N', 'LATE FUND'], ['G2', '', 'N', 'GHOST FUND'], ['M2', '', 'N', 'TWO PART FUND'], ['N2', '', 'N', 'TWO PART FUND'], ['U2', '', 'N', 'UNITS FUND'], ['E2', '', 'Y', 'AMENDER']])],
     ['INFOTABLE.tsv', INFO([
       ['A2', '1', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '1400000000', '7000000', 'SH', ''],
       ['B2', '2', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '300000000', '1500000', 'SH', ''],
@@ -50,7 +50,10 @@ test('read two quarters and report the biggest fund moves', async () => {
       ['C2', '7', 'APPLE INC', 'COM', '037833100', '', '2000', '10', 'SH', ''],
       ['L1', '8', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '800000000', '4000000', 'SH', ''],
       ['L2', '9', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '800000000', '4000000', 'SH', ''],
-      ['G2', '10', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '9', '9000000', 'SH', ''],
+      ['G2', '10', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '1800000000', '9000000', 'SH', ''],
+      ['M2', '11', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '100000000', '500000', 'SH', ''],
+      ['N2', '12', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '100000000', '500000', 'SH', ''],
+      ['U2', '13', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '1000000000', '5000000000', 'SH', ''],
       ['A2', '4', 'NVIDIA CORPORATION', 'CALL', '67066G104', '', '999', '9', 'SH', 'Call'], // options are skipped
       ['A2', '5', 'WRONG CO', 'COM', '999999999', '', '1000', '1000', 'SH', ''], // implied $1 vs $200: rejected
       ['A2', '6', 'APPLE INC', 'COM', '037833100', '', '100', '1', 'PRN', ''], // bonds skipped
@@ -60,7 +63,8 @@ test('read two quarters and report the biggest fund moves', async () => {
   const prev = mergeLate(await read13F(q1, { tickerOf, tracked }), await read13F(q2, { tickerOf, tracked, period: '2026-03-31' }));
   const now = await read13F(q2, { tickerOf, tracked });
   assert.equal(now.period, '2026-06-30');
-  assert.equal(now.filers.size, 6); // the late Q1 filing and the partial amendment are left out
+  assert.equal(now.filers.size, 8); // the late Q1 filing and the partial amendment are left out
+  assert.deepEqual(now.holdings.get('67066G104').holders.get('0000008'), { sh: 500000, val: 100000000 }); // repeated filing counted once
   assert.ok(prev.filers.has('0000006')); // LATE FUND's Q1 filing came in the Q2 data set
   const { events, holders } = compare13F(now, prev, { priceOf: () => 200, minValue: 50_000_000 });
   const by = Object.fromEntries(events.map((e) => [e.actor, e]));
@@ -77,13 +81,14 @@ test('read two quarters and report the biggest fund moves', async () => {
   assert.equal(by['LEAVING FUND'].acc, 'C1'); // an exit links to the last filing that showed the stake
   assert.equal(by['LEAVING FUND'].value, 1_000_000 * 200); // valued at market price
   const h = holders.NVDA;
-  assert.equal(h.funds, 5);
+  assert.equal(h.funds, 6); // UNITS FUND (5 billion shares at $0.20 each) is left out
   assert.deepEqual([h.buyers, h.sellers, h.opened, h.closed, h.netShares], [1, 2, 0, 1, 500_000]); // +2M -0.5M -1M
   assert.deepEqual(h.top[0], ['GHOST FUND', '7', 9000000, 1800000000, null]); // no Q1 report: change unknown
+  assert.ok(!h.top.some((r) => r[0] === 'UNITS FUND'));
   assert.deepEqual(h.top[1], ['BIG FUND', '1', 7000000, 1400000000, 2000000]);
   assert.equal(holders.AAPL.funds, 1); // LEAVING FUND's new small Apple holding
 
   const lines = [];
   for await (const l of zipLines(q2, 'COVERPAGE.TSV')) lines.push(l);
-  assert.equal(lines.length, 9); // header + 8 cover pages
+  assert.equal(lines.length, 12); // header + 11 cover pages
 });

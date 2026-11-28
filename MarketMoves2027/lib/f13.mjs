@@ -81,15 +81,23 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
   // The quarter most filings cover, unless a specific (earlier) quarter is asked for:
   // late filings for the previous quarter land in the next data set.
   const period = wanted ?? [...periods].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  // One filing per manager for the quarter: the latest filed.
+  // A manager's report for the quarter: all of its original filings (large firms can file
+  // more than one), or, if it filed a full restatement, the latest restatement alone.
   const byCik = new Map();
   for (const r of subs) {
     if (isoDate(r.PERIODOFREPORT) !== period) continue;
-    const filed = isoDate(r.FILING_DATE);
-    const was = byCik.get(r.CIK);
-    if (!was || filed > was.filed) byCik.set(r.CIK, { acc: r.ACCESSION_NUMBER, filed, name: cover.get(r.ACCESSION_NUMBER)?.FILINGMANAGER_NAME ?? r.CIK });
+    const filed = isoDate(r.FILING_DATE), acc = r.ACCESSION_NUMBER;
+    const f = byCik.get(r.CIK) ?? { accs: new Set(), acc: null, filed: '', restated: false, name: cover.get(acc)?.FILINGMANAGER_NAME ?? r.CIK };
+    if (r.SUBMISSIONTYPE === '13F-HR/A') {
+      if (!f.restated || filed > f.filed) Object.assign(f, { accs: new Set([acc]), acc, filed, restated: true });
+    } else if (!f.restated) {
+      f.accs.add(acc);
+      if (filed >= f.filed) Object.assign(f, { acc, filed });
+    }
+    byCik.set(r.CIK, f);
   }
-  const accToCik = new Map([...byCik].map(([cik, f]) => [f.acc, cik]));
+  const accToCik = new Map();
+  for (const [cik, f] of byCik) for (const acc of f.accs) accToCik.set(acc, cik);
   const cusipTicker = new Map();
   const holdings = new Map();
   let head = null;
@@ -106,10 +114,21 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
     const sh = Number(c[head.SSHPRNAMT]), val = Number(c[head.VALUE]);
     if (!(sh > 0)) continue;
     const h = holdings.get(cusip) ?? { ticker: t, name: c[head.NAMEOFISSUER], holders: new Map() };
-    const x = h.holders.get(cik) ?? { sh: 0, val: 0 };
-    x.sh += sh; x.val += Number.isFinite(val) ? val : 0;
+    const x = h.holders.get(cik) ?? { sh: 0, val: 0, byAcc: new Map() };
+    const acc = c[head.ACCESSION_NUMBER];
+    const y = x.byAcc.get(acc) ?? { sh: 0, val: 0 };
+    y.sh += sh; y.val += Number.isFinite(val) ? val : 0;
+    x.byAcc.set(acc, y);
     h.holders.set(cik, x);
     holdings.set(cusip, h);
+  }
+  // Add up a manager's filings, but count a filing that repeats another's numbers only once.
+  for (const h of holdings.values()) {
+    for (const x of h.holders.values()) {
+      const seen = new Set();
+      for (const y of x.byAcc.values()) { const k = `${y.sh}:${y.val}`; if (seen.has(k)) continue; seen.add(k); x.sh += y.sh; x.val += y.val; }
+      delete x.byAcc;
+    }
   }
   return { period, filers: byCik, holdings };
 }
@@ -129,20 +148,24 @@ export function mergeLate(q, extra) {
 
 /**
  * Two quarters -> per-ticker summaries and the biggest fund moves.
- * A CUSIP is trusted only if its implied price (value / shares) is within 3x
- * of the stock's recent price, which catches name-matching mistakes.
+ * A manager's holding counts only if its value per share is within 3x of the
+ * stock's recent price, which catches units errors and name-matching mistakes.
  */
 export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide = 5, topHolders = 10 }) {
   const byTicker = new Map();
   const add = (side, q) => {
     for (const [cusip, h] of q.holdings) {
-      let sh = 0, val = 0;
-      for (const x of h.holders.values()) { sh += x.sh; val += x.val; }
-      const implied = sh ? val / sh : null;
       const px = priceOf(h.ticker);
-      if (!px || !implied || implied / px > 3 || px / implied > 3) continue;
-      const t = byTicker.get(h.ticker) ?? { now: new Map(), prev: new Map(), price: px };
+      if (!px) continue;
+      const off = (x) => { const ip = x.sh && x.val ? x.val / x.sh : null; return ip && (ip / px > 3 || px / ip > 3); };
+      // If most managers' value per share is far from the price, the name match is wrong: skip it.
+      const vals = [...h.holders.values()];
+      if (vals.filter(off).length * 2 > vals.length) continue;
+      const t = byTicker.get(h.ticker) ?? { now: new Map(), prev: new Map(), price: px, bad: new Set() };
       for (const [cik, x] of h.holders) {
+        // A filing whose value per share is far from the price has a units error (for
+        // example shares reported 1,000x too high): leave that manager out for this stock.
+        if (off(x)) { t.bad.add(cik); continue; }
         const m = t[side];
         const y = m.get(cik) ?? { sh: 0, val: 0 };
         y.sh += x.sh; y.val += x.val;
@@ -152,7 +175,7 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     }
   };
   add('now', now); add('prev', prev);
-  const events = [], holders = {};
+  const events = [], holders = {}, diag = [];
   const fmtSh = (n) => Math.round(n).toLocaleString('en-US');
   for (const [ticker, t] of byTicker) {
     const ciks = new Set([...t.now.keys(), ...t.prev.keys()]);
@@ -160,7 +183,7 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     let buyers = 0, sellers = 0, opened = 0, closed = 0, netSh = 0;
     for (const cik of ciks) {
       // Only managers that filed for both quarters: a missing or late filing is not a trade.
-      if (!now.filers.has(cik) || !prev.filers.has(cik)) continue;
+      if (!now.filers.has(cik) || !prev.filers.has(cik) || t.bad.has(cik)) continue;
       const a = t.prev.get(cik)?.sh ?? 0, b = t.now.get(cik)?.sh ?? 0;
       const d = b - a;
       if (!d) continue;
@@ -198,10 +221,13 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
         url: acc ? `https://www.sec.gov/Archives/edgar/data/${Number(m.cik)}/${acc.replace(/-/g, '')}/${acc}-index.htm` : null,
       });
     }
-    const top = [...t.now].sort((x, y) => y[1].sh - x[1].sh).slice(0, topHolders)
+    const top = [...t.now].filter(([cik]) => !t.bad.has(cik)).sort((x, y) => y[1].sh - x[1].sh).slice(0, topHolders)
       .map(([cik, x]) => [filerOf(cik)?.name ?? cik, String(Number(cik)), Math.round(x.sh), Math.round(x.sh * t.price),
         prev.filers.has(cik) ? Math.round(x.sh - (t.prev.get(cik)?.sh ?? 0)) : null]);
-    holders[ticker] = { period: now.period, prev: prev.period, funds: t.now.size, buyers, sellers, opened, closed, netShares: Math.round(netSh), top };
+    for (const m of moves.filter((x) => !x.a).sort((x, y) => y.value - x.value).slice(0, 2)) {
+      if (m.value >= 5e9) diag.push(`${ticker} new position $${(m.value / 1e9).toFixed(1)}B by ${filerOf(m.cik)?.name} (cik ${m.cik}): ${prev.filers.get(m.cik)?.accs?.size ?? 0} prior-quarter filing(s), ${now.filers.get(m.cik)?.accs?.size ?? 0} this quarter`);
+    }
+    holders[ticker] = { period: now.period, prev: prev.period, funds: t.now.size - [...t.bad].filter((c) => t.now.has(c)).length, buyers, sellers, opened, closed, netShares: Math.round(netSh), top };
   }
-  return { events, holders };
+  return { events, holders, diag };
 }

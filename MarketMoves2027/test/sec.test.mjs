@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDailyIndex, nyToIso, acceptanceTime, recentFilings, filingUrls, sectorOf, MAG7 } from '../lib/sec.mjs';
+import { headerParties, parseDailyIndex, nyToIso, acceptanceTime, recentFilings, filingUrls, sectorOf, MAG7 } from '../lib/sec.mjs';
 
 const IDX = `Description:           Daily Index of EDGAR Dissemination Feed by Form Type
 Last Data Received:    November 24, 2026
@@ -58,4 +58,28 @@ test('sectors come from SIC codes, with semiconductors split out', () => {
   assert.equal(sectorOf(6770, 'SSAC'), 'SPACs and shells');
   assert.equal(sectorOf(null, 'XYZ'), null);
   assert.equal(MAG7.length, 8); // Alphabet has two share classes
+});
+
+test('SEC header parties: subject company and filer with IDs', () => {
+  const text = `<SEC-HEADER>0001493152-26-054322.hdr.sgml : 20261125
+ACCESSION NUMBER:\t\t0001493152-26-054322
+CONFORMED SUBMISSION TYPE:\tSCHEDULE 13D
+SUBJECT COMPANY:\t
+
+\tCOMPANY DATA:\t
+\t\tCOMPANY CONFORMED NAME:\t\t\tCrypto Co
+\t\tCENTRAL INDEX KEY:\t\t\t0001709739
+
+FILED BY:\t\t
+
+\tCOMPANY DATA:\t
+\t\tCOMPANY CONFORMED NAME:\t\t\tFurst Rafael
+\t\tCENTRAL INDEX KEY:\t\t\t0002091234
+</SEC-HEADER>
+<DOCUMENT>CENTRAL INDEX KEY: 999 inside the document is ignored</DOCUMENT>`;
+  assert.deepEqual(headerParties(text), [
+    { name: 'Crypto Co', cik: '0001709739', role: 'Subject' },
+    { name: 'Furst Rafael', cik: '0002091234', role: 'Filed by' },
+  ]);
+  assert.deepEqual(headerParties('no header'), []);
 });

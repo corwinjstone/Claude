@@ -200,6 +200,16 @@ runs.
     to Yahoo Finance and SEC filings. Browsers can't load Yahoo prices
     directly, so prices are only collected by the workflow.
 
+## How far back each source goes
+
+| Source | History | How it fills in |
+|---|---|---|
+| Form 4 insiders | 1 year on the tape (trades of $1M+ beyond 45 days), 5 years in profiles | SEC quarterly data sets, plus the daily index for recent months |
+| 13D / 13G stakes | 1 year | SEC daily index, newest day first, 400 filings per run (`SCHED13_BACKFILL_*`) |
+| Off-exchange spikes | 1 year | FINRA daily files, read forward 60 a run (`OFFEX_BACKFILL_*`) |
+| 13F fund holdings | Latest quarter vs the one before | SEC 13F data sets |
+| ARK ETF trades | From when this dashboard started | ARK publishes only the current day's holdings |
+
 ## Watchlist, recently viewed and company overviews
 
 - **Watchlist:** the heart next to a ticker (in the tape, the summary column

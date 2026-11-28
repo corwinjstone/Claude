@@ -543,7 +543,7 @@ function tapeNote() {
   const scope = /^Trades/.test(h.note ?? '')
     ? `Beyond the last ${keepDays()} days, the tape shows only ${h.note.charAt(0).toLowerCase()}${h.note.slice(1)}`
     : `The year of history is still being collected${fromTxt ? `; for now the tape reaches back to ${fromTxt}` : ''}. Beyond the last ${keepDays()} days it shows insider trades of $${(h.minValue ?? 1e6) / 1e6}M or more.`;
-  n.textContent = !histEvents ? 'Loading a year of history…' : `${scope} 13D/13G stakes and ETF trades go back to when this dashboard started collecting them.`;
+  n.textContent = !histEvents ? 'Loading a year of history…' : `${scope} Older 13D/13G stakes and off-exchange spikes are still being filled in, a few hundred per update; the source cards show progress. ARK ETF trades start from when this dashboard began, because ARK publishes no history.`;
 }
 function visible() {
   const cut = Date.now() - f.days * 864e5;

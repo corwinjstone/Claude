@@ -38,6 +38,22 @@ export function acceptanceTime(text) {
   return m ? nyToIso(...m.slice(1).map(Number)) : null;
 }
 
+/**
+ * The parties in a filing's SEC header: the subject company and who filed it, with SEC IDs.
+ * Used for 13D/13G filings found through the daily index, which carries no roles.
+ */
+export function headerParties(text) {
+  const head = String(text).slice(0, 20000).split(/<\/SEC-HEADER>/i)[0];
+  const out = [];
+  const re = /^(SUBJECT COMPANY|FILED BY|FILER):\s*$([\s\S]*?)(?=^(?:SUBJECT COMPANY|FILED BY|FILER):\s*$|$(?![\s\S]))/gim;
+  for (const m of head.matchAll(re)) {
+    const name = /CONFORMED NAME:\s*(.+)/i.exec(m[2])?.[1]?.trim();
+    const cik = /CENTRAL INDEX KEY:\s*(\d+)/i.exec(m[2])?.[1];
+    if (name && cik) out.push({ name, cik, role: /SUBJECT/i.test(m[1]) ? 'Subject' : 'Filed by' });
+  }
+  return out;
+}
+
 /** data.sec.gov/submissions JSON -> recent filings of the given forms filed on or after `since` (YYYY-MM-DD). */
 export function recentFilings(json, forms, since) {
   const r = json?.filings?.recent ?? {};
