@@ -26,7 +26,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEdgarFeed, parseForm4, form4Events, schedule13Event, parseArkHoldings, diffHoldings, tickerIndex, fillTickers } from './lib/parse.mjs';
 import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/market.mjs';
-import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
+import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf, headerParties } from './lib/sec.mjs';
 import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
 import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
@@ -70,6 +70,10 @@ const CFG = {
   // data sets, so this reaches back to the end of the newest data set loaded (at most 120 days).
   backfillDays: Number(process.env.FORM4_BACKFILL_DAYS ?? 14),
   backfillPerRun: Number(process.env.FORM4_BACKFILL_PER_RUN ?? 1000), // filings read per run while catching up
+  sched13Days: Number(process.env.SCHED13_BACKFILL_DAYS ?? 365), // 13D/13G filings caught up from the daily index
+  sched13PerRun: Number(process.env.SCHED13_BACKFILL_PER_RUN ?? 400),
+  offexBackfillDays: Number(process.env.OFFEX_BACKFILL_DAYS ?? 365), // FINRA daily files caught up
+  offexBackfillPerRun: Number(process.env.OFFEX_BACKFILL_PER_RUN ?? 60),
   historyDays: Number(process.env.HISTORY_DAYS ?? 365),
   historyMin: Number(process.env.HISTORY_MIN_VALUE ?? 1_000_000), // trades older than KEEP_DAYS are kept from this size
   historyTenPctMin: Number(process.env.HISTORY_TEN_PCT_MIN ?? 250_000), // ...or this size for 10% owners
@@ -139,6 +143,24 @@ const submissions = (cik) => {
   if (!submissionsCache.has(cik)) submissionsCache.set(cik, sec(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10, '0')}.json`).then(JSON.parse));
   return submissionsCache.get(cik);
 };
+// The SEC's daily list of every filing; shared by the Form 4 and 13D/13G catch-ups in a run.
+const idxCache = new Map();
+function dailyIndex(d) {
+  if (!idxCache.has(d)) {
+    const [y, m, dd] = d.split('-');
+    idxCache.set(d, sec(`https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${Math.ceil(Number(m) / 3)}/form.${y}${m}${dd}.idx`).then(parseDailyIndex));
+  }
+  return idxCache.get(d);
+}
+const weekdaysBack = (n) => {
+  const out = [];
+  for (let k = 1; k <= n; k++) {
+    const d = nyDate(new Date(now - k * 864e5));
+    const wd = new Date(d + 'T12:00Z').getUTCDay();
+    if (wd !== 0 && wd !== 6) out.push(d);
+  }
+  return out;
+};
 const nyDate = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // YYYY-MM-DD
 
 /**
@@ -193,10 +215,8 @@ async function form4(state, ctx) {
   let budget = CFG.backfillPerRun;
   for (const d of days) {
     if (done.has(d) || budget <= 0) continue;
-    const [y, m, dd] = d.split('-');
-    const url = `https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${Math.ceil(Number(m) / 3)}/form.${y}${m}${dd}.idx`;
     let rows;
-    try { rows = parseDailyIndex(await sec(url)); } catch (e) {
+    try { rows = await dailyIndex(d); } catch (e) {
       if (/^40[34]/.test(e.message)) { done.add(d); continue; } // market holiday, or not published yet
       console.warn(`  backfill ${d}: ${e.message}`); break;
     }
@@ -224,6 +244,7 @@ async function form4(state, ctx) {
 async function sched13(state) {
   const seen = new Set(state.seen ?? []);
   const events = [];
+  let caught = 0;
   // "SCHEDULE 13D/13G" are the form names since Dec 2024; "SC 13" covers stragglers.
   for (const type of ['SCHEDULE 13', 'SC 13']) {
     const filings = parseEdgarFeed(await sec(feedUrl(type))).filter((f) => /13[DG]/i.test(f.form));
@@ -236,7 +257,41 @@ async function sched13(state) {
       if (ev) events.push(ev);
     }
   }
-  return { events, state: { seen: [...seen].slice(-3000) }, note: `${events.length} new filings` };
+  // Catch up on the past year from the daily index, newest day first. The index has no
+  // roles, so the subject company and the filer come from each filing's SEC header.
+  const done = new Set(state.backfillDone ?? []);
+  const days = weekdaysBack(CFG.sched13Days);
+  let budget = CFG.sched13PerRun;
+  for (const d of days) {
+    if (done.has(d) || budget <= 0) continue;
+    let rows;
+    try { rows = await dailyIndex(d); } catch (e) {
+      if (/^40[34]/.test(e.message)) { done.add(d); continue; }
+      console.warn(`  13D/G backfill ${d}: ${e.message}`); break;
+    }
+    const todo = new Map();
+    for (const r of rows) if (/^(SC 13[DG]|SCHEDULE 13[DG])(\/A)?$/.test(r.form) && !seen.has(r.accession) && !todo.has(r.accession)) todo.set(r.accession, r);
+    const batch = [...todo.values()].slice(0, budget);
+    for (const r of batch) {
+      seen.add(r.accession);
+      try {
+        const urls = filingUrls(r.cik, r.accession);
+        const text = await sec(urls.textUrl);
+        const filing = { accession: r.accession, form: r.form.replace(/^SC /, 'SCHEDULE '), updated: acceptanceTime(text) ?? `${d}T21:00:00Z`, indexUrl: urls.indexUrl, parties: headerParties(text) };
+        const ev = schedule13Event(filing, text);
+        if (ev) { events.push(ev); caught++; }
+      } catch (e) { console.warn(`  13D/G ${r.accession}: ${e.message}`); }
+    }
+    budget -= batch.length;
+    if (batch.length === todo.size) done.add(d);
+  }
+  const covered = days.filter((d) => done.has(d)).length;
+  const fmt = (d) => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return {
+    events,
+    state: { seen: [...seen].slice(-90000), backfillDone: [...done].filter((d) => days.includes(d)) },
+    note: `${events.length - caught} new filings. ` + (covered < days.length ? `Catching up on the past year: ${covered} of ${days.length} trading days done (${caught} older filings this run).` : `Complete back to ${fmt(days.at(-1))}.`),
+  };
 }
 
 async function etf(state) {
@@ -262,7 +317,7 @@ async function etf(state) {
   return {
     events,
     state: { snapshots },
-    note: (firstRun ? `Baseline holdings saved for ${asOf}; trades appear once the next daily file is published` : `Holdings as of ${asOf}`) +
+    note: (firstRun ? `Baseline holdings saved for ${asOf}; trades appear once the next daily file is published` : `Holdings as of ${asOf}. ARK publishes only the current day's holdings, so trades start from when this dashboard began`) +
       (failed.length ? `. Unavailable: ${failed.join('; ')}` : ''),
   };
 }
@@ -436,7 +491,7 @@ async function quotes(events, index, history = []) {
 const SOURCES = [
   { key: 'etf', run: etf },
   { key: 'form4', run: form4, needs: () => (CFG.secUserAgent ? null : 'Set the SEC_USER_AGENT repository variable (a name and contact email) to turn this on.') },
-  { key: 'sched13', run: sched13, needs: () => (CFG.secUserAgent ? null : 'Set the SEC_USER_AGENT repository variable (a name and contact email) to turn this on.') },
+  { key: 'sched13', run: (st) => sched13(st), needs: () => (CFG.secUserAgent ? null : 'Set the SEC_USER_AGENT repository variable (a name and contact email) to turn this on.') },
   { key: 'flow', run: flow, needs: () => (CFG.uwToken ? null : 'Needs a paid data feed. Add an Unusual Whales API key as the UW_API_TOKEN repository secret to turn this on.') },
 ];
 
@@ -528,6 +583,23 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
     }
   }
   pruneVol(ox.vol, nyDate(new Date(now - 45 * 864e5)));
+  // Catch up on the past year: a separate pass reads FINRA's older files forward (the 20-day
+  // averages need the days in order) until it reaches where the live pass began.
+  ox.bf ??= { vol: {}, cursor: nyDate(new Date(now - (CFG.offexBackfillDays + 30) * 864e5)), until: nyDate(new Date(now - 43 * 864e5)) };
+  let bfRead = 0;
+  if (ox.bf.cursor < ox.bf.until) {
+    for (const d of weekdaysBetween(ox.bf.cursor, ox.bf.until).slice(0, CFG.offexBackfillPerRun)) {
+      try {
+        const { date, rows } = parseSho(await get(shoUrl(d)));
+        found.push(...ingestDay(ox.bf.vol, date ?? d, rows, { ratio: CFG.offexRatio }));
+        bfRead++;
+      } catch (e) {
+        if (!/^40[34]/.test(e.message)) { console.warn(`  offex backfill ${d}: ${e.message}`); break; }
+      }
+      ox.bf.cursor = d;
+    }
+    if (ox.bf.cursor >= ox.bf.until) ox.bf.vol = {}; // finished: the live pass carries on
+  }
   // Price each candidate: this dashboard's own price file if there is one, else a quick Yahoo look-up.
   const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
   let lookups = CFG.offexPricePerRun;
@@ -560,8 +632,9 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
   state.offex = ox;
   const fmtD = (d) => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   data.sources.offex = ox.last
-    ? { status: 'ok', note: `Latest FINRA file: ${fmtD(ox.last)}. Flags days at ${CFG.offexRatio}× a stock's 20-day average and $${CFG.offexMinValue / 1e6}M or more.`, lastSuccess: now.toISOString() }
+    ? { status: 'ok', note: `Latest FINRA file: ${fmtD(ox.last)}.${ox.bf.cursor < ox.bf.until ? ` Catching up on the past year: through ${fmtD(ox.bf.cursor)}.` : ''} Flags days at ${CFG.offexRatio}× a stock's 20-day average and $${CFG.offexMinValue / 1e6}M or more.`, lastSuccess: now.toISOString() }
     : { status: 'error', note: 'No FINRA file could be read yet.', lastSuccess: null };
+  console.log(`offex: backfill read ${bfRead} older file(s) through ${ox.bf.cursor}`);
   console.log(`offex: read ${read} daily file(s)${newest ? ` through ${newest}` : ''}, ${found.length} raw spikes, ${added} added to the tape`);
 }
 
@@ -570,7 +643,7 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // only runs when a newer quarter appears (checked twice a day).
 // When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
 let f13Replace = null;
-const F13_VERSION = 3;
+const F13_VERSION = 4;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
@@ -600,7 +673,7 @@ if (CFG.secUserAgent && index) {
         newestZip = null;
         const prevRaw = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
         const prevQ = lateQ?.period === prevRaw.period ? mergeLate(prevRaw, lateQ) : prevRaw;
-        const { events, holders } = compare13F(nowQ, prevQ, {
+        const { events, holders, diag } = compare13F(nowQ, prevQ, {
           priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,
         });
         const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
@@ -612,6 +685,7 @@ if (CFG.secUserAgent && index) {
         await mkdir(dirname(HOLDERS), { recursive: true });
         await writeFile(HOLDERS, JSON.stringify(holders));
         Object.assign(f13, { v: F13_VERSION, done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
+        for (const line of diag.slice(0, 8)) console.log(`  13F check: ${line}`);
         console.log(`13F: ${quarterLabel(nowQ.period)} vs ${quarterLabel(prevQ.period)}: ${nowQ.filers.size} managers, ${Object.keys(holders).length} tracked stocks, ${events.length} fund moves`);
       } catch (e) {
         console.warn(`  13F: ${e.message}`);
