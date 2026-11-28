@@ -11,6 +11,9 @@
 //   HISTORY_URL     where the page loads it from (default "history.json")
 //   PEOPLE_DIR      filer profiles: 5 years of significant trades, 100 shard files
 //   PEOPLE_BASE     URL the page loads those shards from (default "people/")
+//   ANTHROPIC_API_KEY  optional, turns on AI analysis of the newest significant events
+//   AI_MODEL / AI_PER_RUN / AI_EFFORT / AI_MIN_VALUE  tune it (defaults: claude-opus-5-5, 15, low, $1M)
+//   ANALYSIS_FILE / ANALYSIS_URL  where analyses are stored and loaded from
 //   PRICES_FILE     today's price and a year of closes for every tracked stock (tape trendlines)
 //   PRICES_URL      where the page loads it from (default "prices.json")
 //   TICKERS_FILE    every SEC-listed ticker, for the page's stock look-up
@@ -27,6 +30,8 @@ import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, 
 import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
 import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
+import Anthropic from '@anthropic-ai/sdk';
+import { buildFacts, analyze, pickForAnalysis } from './lib/ai.mjs';
 import { shoUrl, parseSho, ingestDay, pruneVol, weekdaysBetween, spikeEvent } from './lib/offex.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
@@ -36,11 +41,18 @@ const STATE = resolve(process.env.STATE_FILE ?? `${HERE}/.state.json`);
 const HISTORY = resolve(process.env.HISTORY_FILE ?? `${HERE}/site/history.json`);
 const PEOPLE = resolve(process.env.PEOPLE_DIR ?? `${HERE}/site/people`);
 const PRICES = resolve(process.env.PRICES_FILE ?? `${HERE}/site/prices.json`);
+const ANALYSIS = resolve(process.env.ANALYSIS_FILE ?? `${HERE}/site/analysis.json`);
 const TICKERS = resolve(process.env.TICKERS_FILE ?? `${HERE}/site/tickers.json`);
 
 const CFG = {
   secUserAgent: process.env.SEC_USER_AGENT?.trim(),
   uwToken: process.env.UW_API_TOKEN?.trim(),
+  aiKey: process.env.ANTHROPIC_API_KEY?.trim(),
+  aiModel: process.env.AI_MODEL?.trim() || 'claude-opus-5-5',
+  aiEffort: process.env.AI_EFFORT?.trim() || 'low',
+  aiPerRun: Number(process.env.AI_PER_RUN || 15), // analyses written per run (each is one API call)
+  aiMinValue: Number(process.env.AI_MIN_VALUE || 1_000_000),
+  analysisUrl: process.env.ANALYSIS_URL ?? 'analysis.json',
   form4Pages: Number(process.env.FORM4_PAGES ?? 6), // 100 feed entries per page
   form4MinValue: Number(process.env.FORM4_MIN_VALUE ?? 100_000), // 10% owners are always kept
   keepDays: Number(process.env.KEEP_DAYS ?? 45),
@@ -692,6 +704,50 @@ data.profiles = Object.fromEntries(tracked.map((t) => {
   })];
 }).filter(Boolean));
 console.log(`profiles: ${Object.values(data.profiles).filter((p) => p.sector).length} of ${tracked.length} tickers have a sector, ${Object.values(data.profiles).filter((p) => p.aboutSource === 'Wikipedia').length} a Wikipedia overview`);
+
+// AI analysis: the newest significant events without one, a capped number per run.
+{
+  const analyses = await readFile(ANALYSIS, 'utf8').then(JSON.parse).catch(() => ({}));
+  const live = new Set([...data.events.map((e) => e.id), ...history.map((e) => e.id)]);
+  for (const id of Object.keys(analyses)) if (!live.has(id)) delete analyses[id];
+  if (!CFG.aiKey) {
+    data.sources.ai = { status: 'off', note: 'Add an Anthropic API key as the ANTHROPIC_API_KEY repository secret to turn on AI analysis.' };
+  } else {
+    const client = new Anthropic({ apiKey: CFG.aiKey });
+    const prices = await readFile(PRICES, 'utf8').then(JSON.parse).catch(() => ({}));
+    const todo = pickForAnalysis(data.events, analyses, { limit: CFG.aiPerRun, minValue: CFG.aiMinValue });
+    let wrote = 0, skipped = 0, tin = 0, tout = 0, stop = null;
+    for (const e of todo) {
+      const full = await readFile(`${CFG.quotesDir}/${e.ticker}.json`, 'utf8').then(JSON.parse).catch(() => null);
+      const facts = buildFacts(e, { events: data.events, quote: prices[e.ticker] ?? null, full, profile: data.profiles?.[e.ticker] ?? null });
+      try {
+        const a = await analyze(client, facts, { model: CFG.aiModel, effort: CFG.aiEffort });
+        if (!a) { skipped++; analyses[e.id] = { skipped: true, at: now.toISOString() }; continue; }
+        const { usage, ...rest } = a;
+        tin += usage.in; tout += usage.out;
+        analyses[e.id] = { ...rest, at: now.toISOString() };
+        wrote++;
+      } catch (err) {
+        if (err instanceof Anthropic.AuthenticationError) stop = 'the API key was rejected';
+        else if (err instanceof Anthropic.PermissionDeniedError) stop = 'the API key is not allowed to use this model';
+        else if (err instanceof Anthropic.RateLimitError) stop = 'rate limited; continuing next run';
+        else if (err instanceof Anthropic.BadRequestError) stop = `the request was rejected (${err.message})`;
+        else if (err instanceof Anthropic.APIError) stop = `API error ${err.status}`;
+        else stop = err.message;
+        break;
+      }
+    }
+    const total = Object.values(analyses).filter((a) => !a.skipped).length;
+    data.sources.ai = stop && !wrote
+      ? { status: 'error', note: `AI analysis stopped: ${stop}.`, lastSuccess: prev.sources?.ai?.lastSuccess ?? null }
+      : { status: 'ok', note: `${total} analyses on file (${CFG.aiModel}).`, lastSuccess: now.toISOString() };
+    console.log(`ai: wrote ${wrote}, skipped ${skipped}, ${total} on file; tokens in ${tin} out ${tout}${stop ? `; stopped: ${stop}` : ''}`);
+  }
+  data.analysisUrl = CFG.analysisUrl;
+  data.ai = { on: !!CFG.aiKey, model: CFG.aiModel };
+  await mkdir(dirname(ANALYSIS), { recursive: true });
+  await writeFile(ANALYSIS, JSON.stringify(analyses));
+}
 
 await mkdir(dirname(DATA), { recursive: true });
 await mkdir(dirname(STATE), { recursive: true });

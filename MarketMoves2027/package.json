@@ -6,5 +6,9 @@
     "fetch": "node fetch.mjs",
     "test": "node --test test/*.test.mjs",
     "serve": "python3 -m http.server 8080 -d site"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7"
   }
 }

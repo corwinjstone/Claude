@@ -33,6 +33,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dependencies
+        working-directory: MarketMoves2027
+        run: npm ci
+
       - name: Run tests
         working-directory: MarketMoves2027
         run: npm test
@@ -56,6 +60,11 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
           UW_API_TOKEN: ${{ secrets.UW_API_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_PER_RUN: ${{ vars.AI_PER_RUN }}
+          ANALYSIS_FILE: ${{ github.workspace }}/market-data/analysis.json
+          ANALYSIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/analysis.json
           QUOTES_DIR: ${{ github.workspace }}/market-data/quotes
           STATE_FILE: ${{ github.workspace }}/market-data/state.json
           HISTORY_FILE: ${{ github.workspace }}/market-data/history.json
