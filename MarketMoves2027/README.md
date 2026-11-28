@@ -72,6 +72,36 @@ Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
 
+## Buy/sell signal and AI analysis
+
+Selecting a tape row shows two things at the top of the summary column.
+
+**Signal score** (always on, free). `site/signal.js` scores every row from
+-100 (sell) to +100 (buy) in the browser and lists the factors with their
+points: purchase versus sale, the filer's role, size, change in their holding,
+other insiders trading the same way within 30 days, a new 13D, where the price
+sits now, and so on. The weights are heuristics, documented in the file.
+
+**AI analysis** (optional, paid). With a `MONEYMOVES2027_API_KEY` repository
+secret, each run asks Claude for a short structured analysis of the newest
+significant rows that don't have one: insider trades of $1M or more and all
+insider purchases, activist 13Ds, ETF trades of $1M or more, and volume spikes
+of 5x or more. The model sees only this dashboard's facts for the event (the
+filing, the signal score, other disclosures on the stock, price trend and
+financials); it has no news access. Results are stored in `analysis.json` on
+the data branch and shown with stance, confidence, points for and against, and
+what to check.
+
+| Setting | Where | Default |
+|---|---|---|
+| `MONEYMOVES2027_API_KEY` | repository secret (an Anthropic API key) | none (AI off) |
+| `AI_MODEL` | repository variable | `claude-opus-5-5` |
+| `AI_PER_RUN` | repository variable | `15` analyses per run |
+
+Each analysis is one API call (roughly 2,000 tokens in, under 1,500 out at low
+effort). `AI_MODEL=claude-haiku-5-5` costs a small fraction of the default.
+Neither the score nor the analysis is investment advice.
+
 ## Off-exchange volume spikes (FINRA)
 
 FINRA publishes, every morning, each stock's volume from the previous trading
