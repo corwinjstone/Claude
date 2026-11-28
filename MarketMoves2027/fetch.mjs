@@ -643,7 +643,7 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // only runs when a newer quarter appears (checked twice a day).
 // When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
 let f13Replace = null;
-const F13_VERSION = 6;
+const F13_VERSION = 7;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
