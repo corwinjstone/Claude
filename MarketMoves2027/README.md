@@ -9,7 +9,8 @@ events into `data.json`, and publishes the page to GitHub Pages at `/marketmoves
 | Active ETF trades | Same day, after close | Yes | ARK daily holdings CSVs, diffed day over day | Works out of the box |
 | Form 4 (insiders, 10% owners) | 2 business days | Yes | SEC EDGAR current-filings feed + each filing's XML | Needs `SEC_USER_AGENT` |
 | Schedule 13D / 13G | 5 to 10 days | Yes | SEC EDGAR current-filings feed | Needs `SEC_USER_AGENT` |
-| Dark pool and options flow | Minutes | No | Unusual Whales API (paid) | Needs `UW_API_TOKEN` |
+| Off-exchange volume spikes | Next morning | No (totals only) | FINRA daily short-sale volume files | Works out of the box |
+| Dark pool prints and options flow (optional) | Minutes | No | Unusual Whales API (paid) | Needs `UW_API_TOKEN` |
 
 ## Setup
 
@@ -70,6 +71,24 @@ picks the Magnificent 7; **Sector** lists the sectors on the tape with counts.
 Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
+
+## Off-exchange volume spikes (FINRA)
+
+FINRA publishes, every morning, each stock's volume from the previous trading
+day that was reported to its off-exchange facilities (dark pools and brokers
+filling orders internally), and how much of it was short. The files are free
+and need no key: `cdn.finra.org/equity/regsho/daily/CNMSshvolYYYYMMDD.txt`.
+
+Each run adds any new day to a 20-trading-day history per stock (kept in
+`state.json`) and puts a **Spike** row on the tape when a stock's off-exchange
+volume is at least 3 times its 20-day average and worth $10M or more at a
+recent price (`OFFEX_SPIKE_RATIO`, `OFFEX_MIN_VALUE`); at most 30 per day
+(`OFFEX_PER_DAY`). ETFs and other funds are left out. The summary column
+explains the day, and the stock drawer charts the last 20 days with spike days
+highlighted.
+
+FINRA doesn't say who traded or whether they bought or sold. The short share
+includes market makers' routine short sales, so around half is normal.
 
 ## Today's price and the trend since each trade
 
