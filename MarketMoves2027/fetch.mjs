@@ -568,10 +568,14 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // 13F: when the SEC publishes a new quarterly data set, compare it with the one
 // before for every tracked stock. The two ZIPs are about 100 MB each, so this
 // only runs when a newer quarter appears (checked twice a day).
+// When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
+let f13Replace = null;
+const F13_VERSION = 3;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
-  if (now - Date.parse(f13.checked ?? 0) > 12 * 36e5) {
+  // Twice a day, or straight away when the comparison method has changed.
+  if (f13.v !== F13_VERSION || now - Date.parse(f13.checked ?? 0) > 12 * 36e5) {
     f13.checked = now.toISOString();
     const getZip = async (name) => {
       let last = null;
@@ -581,7 +585,7 @@ if (CFG.secUserAgent && index) {
     // The newest window that exists, and the one before it.
     let newest = null, newestZip = null;
     for (const w of windows.slice(0, 3)) {
-      if (w.name === f13.done && f13.v === 2) break; // nothing newer than what we have (v2: late filings, both-quarter check)
+      if (w.name === f13.done && f13.v === F13_VERSION) break; // nothing newer than what we have
       try { newestZip = await getZip(w.name); newest = w; break; } catch (e) { if (!/^40[34]/.test(e.message)) console.warn(`  13F ${w.name}: ${e.message}`); }
     }
     if (newest) {
@@ -600,12 +604,14 @@ if (CFG.secUserAgent && index) {
           priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,
         });
         const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
-        for (const e of events) { e.company = names.get(e.ticker) ?? null; if (!ids.has(e.id)) { ids.add(e.id); data.events.push(e); } }
+        const fresh = new Set(events.map((e) => e.id));
+        const prefix = `13f:${nowQ.period}:`;
+        data.events = data.events.filter((e) => !e.id.startsWith(prefix));
+        for (const e of events) { e.company = names.get(e.ticker) ?? null; ids.add(e.id); data.events.push(e); }
+        f13Replace = { prefix, fresh, period: nowQ.period, accs: new Set([...nowQ.filers.values(), ...prevQ.filers.values()].map((f) => f.acc)) };
         await mkdir(dirname(HOLDERS), { recursive: true });
         await writeFile(HOLDERS, JSON.stringify(holders));
-        // Replace the previous comparison's rows (same quarter) with this one's.
-        data.events = data.events.filter((e) => e.source !== '13f' || !e.id.startsWith(`13f:${nowQ.period}:`) || ids.has(e.id));
-        Object.assign(f13, { v: 2, done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
+        Object.assign(f13, { v: F13_VERSION, done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
         console.log(`13F: ${quarterLabel(nowQ.period)} vs ${quarterLabel(prevQ.period)}: ${nowQ.filers.size} managers, ${Object.keys(holders).length} tracked stocks, ${events.length} fund moves`);
       } catch (e) {
         console.warn(`  13F: ${e.message}`);
@@ -626,12 +632,16 @@ if (CFG.secUserAgent && index) {
 // years of filer profiles (trades of $500K+). A couple of quarters per run,
 // newest first, until all are in; one not published yet is retried later.
 const historyPrev = await readFile(HISTORY, 'utf8').then(JSON.parse).catch(() => []);
-const hist = new Map(historyPrev.map((e) => [e.id, e]));
+const hist = new Map(historyPrev.filter((e) => !(f13Replace && e.id.startsWith(f13Replace.prefix) && !f13Replace.fresh.has(e.id))).map((e) => [e.id, e]));
 const sinceHist = new Date(now - CFG.historyDays * 864e5).toISOString().slice(0, 10);
 const sincePeople = new Date(now - CFG.peopleYears * 365.25 * 864e5).toISOString().slice(0, 10);
 const keepInHistory = (e) => e.source !== 'form4' || (e.value ?? 0) >= (e.tenPct ? CFG.historyTenPctMin : CFG.historyMin);
 const shards = {};
 for (let i = 0; i < 100; i++) shards[i] = await readFile(`${PEOPLE}/${i}.json`, 'utf8').then(JSON.parse).catch(() => ({}));
+if (f13Replace) {
+  // Drop profile rows from the replaced 13F comparison; this run's rows are added back below.
+  for (const shard of Object.values(shards)) for (const p of Object.values(shard)) p.t = p.t.filter((r) => !(r[0] === f13Replace.period && f13Replace.accs.has(r[7])));
+}
 const peopleOpts = { minValue: CFG.peopleMin, tenPctMin: CFG.historyTenPctMin, since: sincePeople };
 if (CFG.secUserAgent) {
   const due = quartersBack(now, CFG.peopleYears * 365.25)
