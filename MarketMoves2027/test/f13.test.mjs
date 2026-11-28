@@ -85,5 +85,5 @@ test('read two quarters and report the biggest fund moves', async () => {
 
   const lines = [];
   for await (const l of zipLines(q2, 'COVERPAGE.TSV')) lines.push(l);
-  assert.equal(lines.length, 6);
+  assert.equal(lines.length, 9); // header + 8 cover pages
 });
