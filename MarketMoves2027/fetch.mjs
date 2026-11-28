@@ -11,6 +11,8 @@
 //   HISTORY_URL     where the page loads it from (default "history.json")
 //   PEOPLE_DIR      filer profiles: 5 years of significant trades, 100 shard files
 //   PEOPLE_BASE     URL the page loads those shards from (default "people/")
+//   PRICES_FILE     today's price and a year of closes for every tracked stock (tape trendlines)
+//   PRICES_URL      where the page loads it from (default "prices.json")
 //   TICKERS_FILE    every SEC-listed ticker, for the page's stock look-up
 //   TICKERS_URL     where the page loads it from (default "tickers.json")
 //   STATE_FILE      fetcher bookkeeping (seen filings, ETF snapshots, backfill progress),
@@ -24,6 +26,7 @@ import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/
 import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
 import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
 import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
+import { compactPrices } from './lib/prices.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -31,6 +34,7 @@ const DATA = resolve(process.env.DATA_FILE ?? `${HERE}/site/data.json`);
 const STATE = resolve(process.env.STATE_FILE ?? `${HERE}/.state.json`);
 const HISTORY = resolve(process.env.HISTORY_FILE ?? `${HERE}/site/history.json`);
 const PEOPLE = resolve(process.env.PEOPLE_DIR ?? `${HERE}/site/people`);
+const PRICES = resolve(process.env.PRICES_FILE ?? `${HERE}/site/prices.json`);
 const TICKERS = resolve(process.env.TICKERS_FILE ?? `${HERE}/site/tickers.json`);
 
 const CFG = {
@@ -56,6 +60,7 @@ const CFG = {
   peopleYears: Number(process.env.PEOPLE_YEARS ?? 5), // how far back filer profiles reach
   peopleMin: Number(process.env.PEOPLE_MIN_VALUE ?? 500_000), // smallest trade kept in a profile
   peopleBase: process.env.PEOPLE_BASE ?? 'people/',
+  pricesUrl: process.env.PRICES_URL ?? 'prices.json',
   datasetsPerRun: Number(process.env.DATASETS_PER_RUN ?? 2), // quarterly ZIPs loaded per run
   historyQuotes: Number(process.env.HISTORY_QUOTES ?? 400), // most active history-only tickers that get price files
   historyQuotesPerRun: Number(process.env.HISTORY_QUOTES_PER_RUN ?? 150),
@@ -560,6 +565,16 @@ data.events = data.events
 data.quotesBase = CFG.quotesBase;
 try {
   const note = await quotes(data.events, index, history);
+  // Compact price file for the tape's Today and Since columns.
+  const prices = {};
+  for (const f of await readdir(CFG.quotesDir)) {
+    if (!f.endsWith('.json')) continue;
+    const c = compactPrices(await readFile(`${CFG.quotesDir}/${f}`, 'utf8').then(JSON.parse).catch(() => null));
+    if (c) prices[f.slice(0, -5)] = c;
+  }
+  await mkdir(dirname(PRICES), { recursive: true });
+  await writeFile(PRICES, JSON.stringify(prices));
+  data.pricesUrl = CFG.pricesUrl;
   data.sources.quotes = { status: 'ok', note, lastSuccess: now.toISOString() };
   console.log(`quotes: ${note}`);
 } catch (e) {
