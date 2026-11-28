@@ -27,6 +27,7 @@ import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, 
 import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
 import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
+import { shoUrl, parseSho, ingestDay, pruneVol, weekdaysBetween, spikeEvent } from './lib/offex.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +47,7 @@ const CFG = {
   flowMinPremium: Number(process.env.FLOW_MIN_PREMIUM ?? 1_000_000),
   quotesDir: resolve(process.env.QUOTES_DIR ?? `${HERE}/site/quotes`),
   quotesBase: process.env.QUOTES_BASE ?? 'quotes/',
-  maxQuotes: Number(process.env.MAX_QUOTES ?? 300),
+  maxQuotes: Number(process.env.MAX_QUOTES ?? 450), // tape tickers that get price files (spike days add many)
   fundamentalsPerRun: Number(process.env.FUNDAMENTALS_PER_RUN ?? 60),
   // Calendar days of Form 4s to catch up on one by one. Older history comes from the quarterly
   // data sets, so this reaches back to the end of the newest data set loaded (at most 120 days).
@@ -61,6 +62,10 @@ const CFG = {
   peopleMin: Number(process.env.PEOPLE_MIN_VALUE ?? 500_000), // smallest trade kept in a profile
   peopleBase: process.env.PEOPLE_BASE ?? 'people/',
   pricesUrl: process.env.PRICES_URL ?? 'prices.json',
+  offexRatio: Number(process.env.OFFEX_SPIKE_RATIO ?? 3), // off-exchange volume vs its 20-day average
+  offexMinValue: Number(process.env.OFFEX_MIN_VALUE ?? 10_000_000), // smallest spike shown, in dollars
+  offexPerDay: Number(process.env.OFFEX_PER_DAY ?? 30), // largest spikes kept per day
+  offexPricePerRun: Number(process.env.OFFEX_PRICE_LOOKUPS ?? 120), // Yahoo look-ups for unpriced spikes
   datasetsPerRun: Number(process.env.DATASETS_PER_RUN ?? 2), // quarterly ZIPs loaded per run
   historyQuotes: Number(process.env.HISTORY_QUOTES ?? 400), // most active history-only tickers that get price files
   historyQuotesPerRun: Number(process.env.HISTORY_QUOTES_PER_RUN ?? 150),
@@ -481,6 +486,68 @@ for (const { key, run, needs } of SOURCES) {
 // "NONE". Fill both from the SEC's CIK-to-ticker list (also backfills old rows).
 if (index) console.log(`tickers: filled ${fillTickers(data.events, index)} from ${index.size} companies`);
 
+// Common exchange-traded funds, in case the SEC name list is unavailable.
+const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', 'TQQQ', 'SQQQ', 'SOXL', 'SOXS', 'SPXL', 'SPXS', 'UVXY', 'VXX', 'TLT', 'HYG', 'LQD', 'GLD', 'SLV', 'XLF', 'XLE', 'XLK', 'SMH', 'ARKK', 'TSLL', 'NVDL', 'SH', 'PSQ', 'EEM', 'EFA', 'FXI', 'KWEB', 'XBI', 'IBIT', 'GDX', 'USO']);
+
+// FINRA daily off-exchange volume: add each new trading day to a 20-day rolling
+// history per stock and turn unusual days (3x normal, $10M+) into tape events.
+{
+  const ox = state.offex ?? { vol: {}, last: null, px: {} };
+  ox.px ??= {};
+  const today = nyDate(now);
+  const days = weekdaysBetween(ox.last ?? nyDate(new Date(now - 42 * 864e5)), today);
+  const found = [];
+  let read = 0, newest = null;
+  for (const d of days) {
+    try {
+      const { date, rows } = parseSho(await get(shoUrl(d)));
+      found.push(...ingestDay(ox.vol, date ?? d, rows, { ratio: CFG.offexRatio }));
+      ox.last = d; newest = d; read++;
+    } catch (e) {
+      // A market holiday has no file; a recent day may simply not be published yet.
+      if (/^40[34]/.test(e.message) && d < nyDate(new Date(now - 3 * 864e5))) { ox.last = d; continue; }
+      if (!/^40[34]/.test(e.message)) console.warn(`  offex ${d}: ${e.message}`);
+      break;
+    }
+  }
+  pruneVol(ox.vol, nyDate(new Date(now - 45 * 864e5)));
+  // Price each candidate: this dashboard's own price file if there is one, else a quick Yahoo look-up.
+  const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
+  let lookups = CFG.offexPricePerRun;
+  const priceOf = async (t) => {
+    const q = await readFile(`${CFG.quotesDir}/${t}.json`, 'utf8').then(JSON.parse).catch(() => null);
+    if (q?.price) return q.price;
+    const c = ox.px[t];
+    if (c && now - Date.parse(c[1]) < 3 * 864e5) return c[0];
+    if (lookups-- <= 0) return null;
+    try { const p = (await yahooChart(t, '5d', '1d')).meta.regularMarketPrice ?? null; ox.px[t] = [p, now.toISOString()]; return p; } catch { ox.px[t] = [null, now.toISOString()]; return null; }
+  };
+  const byDay = new Map();
+  for (const s of found.sort((a, b) => b.total - a.total)) {
+    if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(s.sym) || FUND_TICKERS.has(s.sym)) continue;
+    const nm = names.get(s.sym);
+    if (tickerList && !nm) continue; // not an SEC-registered operating company (mostly ETFs)
+    if (nm && /\b(ETF|ETN|ETP|Fund|Trust|Portfolio)\b|ProShares|Direxion|iShares|SPDR|Invesco QQQ|Vanguard|GraniteShares|Leverage Shares|Tradr|Defiance/i.test(nm)) continue;
+    const list = byDay.get(s.date) ?? [];
+    if (list.length >= CFG.offexPerDay * 3) continue; // only price the biggest few per day
+    const price = await priceOf(s.sym);
+    if (!price || s.total * price < CFG.offexMinValue) continue;
+    list.push(spikeEvent(s, { name: names.get(s.sym) ?? null, price }));
+    byDay.set(s.date, list);
+  }
+  for (const px of Object.keys(ox.px)) if (now - Date.parse(ox.px[px][1]) > 7 * 864e5) delete ox.px[px];
+  let added = 0;
+  for (const list of byDay.values()) {
+    for (const e of list.sort((a, b) => b.value - a.value).slice(0, CFG.offexPerDay)) if (!ids.has(e.id)) { ids.add(e.id); data.events.push(e); added++; }
+  }
+  state.offex = ox;
+  const fmtD = (d) => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  data.sources.offex = ox.last
+    ? { status: 'ok', note: `Latest FINRA file: ${fmtD(ox.last)}. Flags days at ${CFG.offexRatio}× a stock's 20-day average and $${CFG.offexMinValue / 1e6}M or more.`, lastSuccess: now.toISOString() }
+    : { status: 'error', note: 'No FINRA file could be read yet.', lastSuccess: null };
+  console.log(`offex: read ${read} daily file(s)${newest ? ` through ${newest}` : ''}, ${found.length} raw spikes, ${added} added to the tape`);
+}
+
 // Quarterly data sets feed both the year of history (trades of $1M+) and five
 // years of filer profiles (trades of $500K+). A couple of quarters per run,
 // newest first, until all are in; one not published yet is retried later.
@@ -570,7 +637,13 @@ try {
   for (const f of await readdir(CFG.quotesDir)) {
     if (!f.endsWith('.json')) continue;
     const c = compactPrices(await readFile(`${CFG.quotesDir}/${f}`, 'utf8').then(JSON.parse).catch(() => null));
-    if (c) prices[f.slice(0, -5)] = c;
+    const t = f.slice(0, -5);
+    if (c) {
+      // Last 20 trading days of off-exchange volume, for the drawer's chart.
+      const v = state.offex?.vol?.[t];
+      if (v) c.o = { d: v.d, t: v.t, s: v.s };
+      prices[t] = c;
+    }
   }
   await mkdir(dirname(PRICES), { recursive: true });
   await writeFile(PRICES, JSON.stringify(prices));

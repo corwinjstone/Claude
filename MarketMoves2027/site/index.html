@@ -14,7 +14,7 @@
   --buy: #257de0; --sell: #ec4647; --focus: #1b64be; --chip: #e9edf1;
   --ok: #006c10; --warn: #8a5a00; --bad: #b3261e;
   --up: #0a7d32; --down: #c9302c; --scrim: rgba(12, 18, 26, 0.16); --shadow: -16px 0 40px rgba(12, 18, 26, 0.14);
-  --hover: #f6f8fa; --sel: #e8f1fc; --sel-edge: #257de0; --heart: #d6336c;
+  --hover: #f6f8fa; --sel: #e8f1fc; --sel-edge: #257de0; --heart: #d6336c; --spike: #6a4ce2;
   --sans: "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--sans); /* one family everywhere; numbers use tabular figures */
 }
@@ -24,7 +24,7 @@
     --buy: #338ced; --sell: #eb6263; --focus: #84b9f3; --chip: #1e242b;
     --ok: #53c556; --warn: #fbb315; --bad: #eb6263; color-scheme: dark;
     --up: #53c556; --down: #eb6263; --scrim: rgba(0, 0, 0, 0.42); --shadow: -16px 0 40px rgba(0, 0, 0, 0.5);
-    --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595;
+    --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595; --spike: #9887ef;
   }
 }
 :root[data-theme="dark"] {
@@ -32,7 +32,7 @@
   --buy: #338ced; --sell: #eb6263; --focus: #84b9f3; --chip: #1e242b;
   --ok: #53c556; --warn: #fbb315; --bad: #eb6263; color-scheme: dark;
   --up: #53c556; --down: #eb6263; --scrim: rgba(0, 0, 0, 0.42); --shadow: -16px 0 40px rgba(0, 0, 0, 0.5);
-  --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595;
+  --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595; --spike: #9887ef;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -210,6 +210,13 @@ tr:last-child td { border-bottom: 0; }
 .clip { min-width: 150px; max-width: 240px; overflow-wrap: break-word; }
 .act { display: inline-block; font: 600 12px var(--sans); padding: 1px 7px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
 .act.buy, .act.call { color: var(--buy); } .act.sell, .act.put { color: var(--sell); } .act.stake, .act.block { color: var(--ink-2); }
+.act.spike { color: var(--spike); }
+.oxbars { height: 110px; }
+.oxbars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.oxbars .b { fill: var(--buy); opacity: 0.55; }
+.oxbars .b.hot { fill: var(--spike); opacity: 1; }
+.oxbars .avg { stroke: var(--ink-2); stroke-dasharray: 3 3; }
+.oxbars text { fill: var(--ink-2); font-size: 11px; }
 .tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 1px 6px; font-size: 11px; margin: 2px 4px 0 0; white-space: nowrap; }
 .tag.hot { background: var(--ink); color: var(--surface); }
 a { color: inherit; text-underline-offset: 2px; }
@@ -336,7 +343,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
         <select id="sector"><option value="">All sectors</option></select>
       </div>
       <div class="fgroup"><label for="srcSel">Source</label>
-        <select id="srcSel"><option value="">All sources</option><option value="etf">Active ETF trades</option><option value="form4">Form 4 insiders and 10% owners</option><option value="sched13">13D / 13G stakes</option><option value="flow">Dark pool and options</option></select>
+        <select id="srcSel"><option value="">All sources</option><option value="etf">Active ETF trades</option><option value="form4">Form 4 insiders and 10% owners</option><option value="sched13">13D / 13G stakes</option><option value="offex">Off-exchange volume spikes</option></select>
       </div>
       <div class="fgroup"><label for="dir">Direction</label>
         <select id="dir"><option value="">Buying and selling</option><option value="buy">Buying</option><option value="sell">Selling</option></select>
@@ -429,9 +436,9 @@ const SOURCES = [
   { key: 'etf', name: 'Active ETF trades', delay: 'Same day, after close', named: 'Names the fund', ev: ['etf'] },
   { key: 'form4', name: 'Form 4 insiders and 10% owners', delay: 'Within 2 business days', named: 'Names the filer', ev: ['form4'] },
   { key: 'sched13', name: '13D / 13G stakes over 5%', delay: '5 to 10 days', named: 'Names the fund', ev: ['sched13'] },
-  { key: 'flow', name: 'Dark pool and options flow', delay: 'Minutes', named: 'Anonymous size', ev: ['darkpool', 'options'] },
+  { key: 'offex', name: 'Off-exchange volume spikes', delay: 'Next morning', named: 'Anonymous totals', ev: ['offex', 'darkpool', 'options'] },
 ];
-const SRC_LABEL = { etf: 'ETF', form4: 'Form 4', sched13: '13D/G', darkpool: 'Dark pool', options: 'Options' };
+const SRC_LABEL = { etf: 'ETF', form4: 'Form 4', sched13: '13D/G', offex: 'FINRA', darkpool: 'Dark pool', options: 'Options' };
 const STATUS = { ok: '● Live', off: '○ Not connected', error: '▲ Failing', stale: '▲ Stale' };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -835,6 +842,7 @@ function renderDrawer() {
       </div>
       ${f ? '' : '<p class="note">Earnings and ratios come from SEC filings and are added within a few days of a ticker reaching the tape. Funds, foreign listings and private companies have none.</p>'}
     </section>
+    ${offexHtml(drawer.ticker)}
     ${aboutHtml(drawer.ticker, q.name ?? nice(data.events.find((x) => x.ticker === drawer.ticker)?.company))}
     ${earningsHtml(f)}
     ${activityHtml(drawer.ticker)}
@@ -847,6 +855,36 @@ function renderDrawer() {
     </section>`;
   if (pts.length > 1) drawPrice($('dChart'), pts, base, drawer.range, dir);
   if (f?.quarters?.length) drawQuarters($('dQbars'), f.quarters);
+}
+
+/** Last 20 trading days of FINRA off-exchange volume, with spike days highlighted. */
+function offexHtml(t) {
+  const o = prices?.[t]?.o;
+  if (!o?.t?.length) return '';
+  const n = o.t.length, W = 552, H = 110, top = 14, bot = 16, gap = 3;
+  const max = Math.max(...o.t, 1);
+  const bw = (W - gap * (n - 1)) / n;
+  const avgAt = (i) => (i >= 10 ? o.t.slice(0, i).reduce((a, b) => a + b, 0) / i : null);
+  const avgAll = o.t.slice(0, -1).reduce((a, b) => a + b, 0) / Math.max(1, n - 1);
+  const yv = (v) => top + (1 - v / max) * (H - top - bot);
+  const last = o.t.at(-1), lastShort = o.s?.at(-1);
+  const endTxt = new Date(o.d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `<section class="d-sec">
+    <h3>Off-exchange volume</h3>
+    <p class="note">Shares traded away from public exchanges (dark pools and internal broker fills) each day, from FINRA. Last 20 trading days through ${endTxt}; highlighted days were 3× or more the average before them.</p>
+    <div class="oxbars"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(t)} off-exchange volume, last ${n} trading days">
+      ${o.t.map((v, i) => { const a = avgAt(i); const hot = a && v >= 3 * a; const x = i * (bw + gap); const y = yv(v);
+        return `<path class="b${hot ? ' hot' : ''}" d="M${x.toFixed(1)},${H - bot}V${(y + 2).toFixed(1)}q0,-2 2,-2H${(x + bw - 2).toFixed(1)}q2,0 2,2V${H - bot}Z"><title>${count(v)} shares${o.s?.[i] != null ? `, ${Math.round((o.s[i] / v) * 100)}% short` : ''}${hot ? ` (${(v / a).toFixed(1)}× its average)` : ''}</title></path>`; }).join('')}
+      <line class="avg" x1="0" x2="${W}" y1="${yv(avgAll).toFixed(1)}" y2="${yv(avgAll).toFixed(1)}"/>
+      <text x="0" y="${H - 2}">20 days ago</text><text x="${W}" y="${H - 2}" text-anchor="end">${endTxt}</text>
+    </svg></div>
+    <div class="stats">
+      <div class="stat"><span>Latest day</span><span>${count(last)} shares</span></div>
+      <div class="stat"><span>vs. 20-day average</span><span>${avgAll ? (last / avgAll).toFixed(1) + '×' : '–'}</span></div>
+      <div class="stat"><span>Short share of it</span><span>${lastShort != null && last ? Math.round((lastShort / last) * 100) + '%' : '–'}</span></div>
+      <div class="stat"><span>20-day average</span><span>${count(Math.round(avgAll))} shares</span></div>
+    </div>
+  </section>`;
 }
 
 function earningsHtml(f) {
@@ -1026,7 +1064,7 @@ function nice(s) {
     return w.toLowerCase().replace(/(^|[-'(&/])([a-z])/g, (m, p, c) => p + c.toUpperCase());
   }).join('');
 }
-const ACTION_LABEL = { buy: 'Buy', sell: 'Sell', stake: 'Stake', block: 'Block', call: 'Call', put: 'Put' };
+const ACTION_LABEL = { buy: 'Buy', sell: 'Sell', stake: 'Stake', block: 'Block', call: 'Call', put: 'Put', spike: 'Spike' };
 // Filing dates come as "2026-11-24", "2026-11-24-05:00" or a full timestamp.
 const day = (iso) => {
   const d = /^(\d{4}-\d{2}-\d{2})(?!T)/.exec(iso ?? '');
@@ -1079,6 +1117,11 @@ function story(e) {
     out.push(e.activist
       ? 'A 13D is for investors who may try to influence the company, for example by seeking board seats, pushing for a sale or changing strategy.'
       : 'A 13G is the short form for investors who don’t intend to influence the company, such as index funds and other passive holders.');
+  } else if (e.source === 'offex') {
+    const mult = e.ratio ? `${e.ratio.toFixed(1)} times` : 'well above';
+    out.push(`Off-exchange trading in ${e.ticker} reached ${sh(e.shares)} shares on ${day(e.tradeDate)}, ${mult} its 20-day average of ${sh(e.avg)} shares${e.value ? `, roughly ${money(e.value)} at a recent price` : ''}.`);
+    if (e.shortPct != null) out.push(`${Math.round(e.shortPct * 100)}% of it was reported as short sales. Market makers short routinely when filling buy orders, so around half is normal; a share well above that leans toward selling pressure.`);
+    out.push('Off-exchange volume covers dark pools and brokers filling orders internally. A spike means unusually heavy trading away from public exchanges, often institutions moving size quietly, but FINRA doesn’t say who traded or which way.');
   } else if (e.source === 'darkpool') {
     out.push(`A block of ${sh(e.shares)} ${e.ticker} shares traded off-exchange at $${px(e.price)}, about ${money(e.value)}.`);
     out.push('Dark-pool prints show size but never who traded. Large blocks are usually institutions moving positions without showing their hand on the public order book.');
@@ -1142,7 +1185,8 @@ function renderSummary(list) {
     e.value != null && ['Value', money(e.value)],
     e.pct != null && ['Stake', `${e.pct}% of company`],
   ].filter(Boolean);
-  const headline = e.source === 'sched13' ? `${nice(e.actor)} reported a ${e.pct != null ? e.pct + '% ' : ''}stake in ${e.ticker ?? nice(e.company)}`
+  const headline = e.source === 'offex' ? `${e.ticker} off-exchange volume hit ${e.ratio ? e.ratio.toFixed(1) + '×' : 'well above'} normal`
+    : e.source === 'sched13' ? `${nice(e.actor)} reported a ${e.pct != null ? e.pct + '% ' : ''}stake in ${e.ticker ?? nice(e.company)}`
     : `${nice(e.actor)} ${{ buy: 'bought', sell: 'sold', block: 'traded', call: 'bought calls on', put: 'bought puts on' }[e.action] ?? e.action} ${e.value ? money(e.value) + ' of ' : ''}${e.ticker ?? nice(e.company)}`;
   $('summary').innerHTML = `
     <div class="sum-top"><span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span><span>${e.ticker ? heart(e.ticker) : ''}<button type="button" class="sum-x" id="sumClose" aria-label="Clear selection">×</button></span></div>
@@ -1501,6 +1545,7 @@ async function loadPrices() {
     pricesAt = Date.now();
     renderRows(visible());
     if (selId) renderSummary(visible());
+    if (drawer.ticker && drawer.quote) renderDrawer();
   } catch {}
 }
 /** From the trade date to today: points, the price paid (or the close that day) and the % move. */
@@ -1510,7 +1555,7 @@ function trend(e) {
   const start = Math.floor(Date.parse(String(e.tradeDate || e.time).slice(0, 10) + 'T12:00Z') / 864e5);
   const pts = q.s.filter(([d]) => d >= start);
   const before = [...q.s].reverse().find(([d]) => d <= start);
-  const base = e.price || before?.[1] || pts[0]?.[1];
+  const base = (e.source !== 'offex' && e.price) || before?.[1] || pts[0]?.[1];
   if (!base) return null;
   const today = Math.floor(Date.now() / 864e5);
   const line = [[start, base], ...pts, [Math.max(today, pts.at(-1)?.[0] ?? today), q.p]];
