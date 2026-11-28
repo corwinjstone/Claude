@@ -93,3 +93,45 @@ test('read two quarters and report the biggest fund moves', async () => {
   for await (const l of zipLines(q2, 'COVERPAGE.TSV')) lines.push(l);
   assert.equal(lines.length, 12); // header + 11 cover pages
 });
+
+test('incomplete filings, lopsided stocks, holdings amendments and shared name matches', async () => {
+  const rowsFor = (acc, n, cusip = '67066G104', name = 'NVIDIA CORPORATION', sh = 1000) =>
+    Array.from({ length: n }, (_, i) => [acc, String(i), i ? 'FILLER CO' : name, 'COM', i ? `F${String(i).padStart(8, '0')}` : cusip, '', String(sh * 200), String(sh), 'SH', '']);
+  const q = (period, filed, subs, info) => makeZip([
+    ['SUBMISSION.tsv', SUB('', subs.map(([acc, cik, type = '13F-HR']) => [acc, filed, type, cik, period]))],
+    ['COVERPAGE.tsv', COV(subs.map(([acc, cik, type, amend = '']) => [acc, '', type === '13F-HR/A' ? 'Y' : 'N', `FUND ${cik}`]).map((r, i) => [...r.slice(0, 3), r[3]]))],
+    ['INFOTABLE.tsv', INFO(info)],
+  ]);
+  // FUND 1: Q1 report has 1 row (the rest is elsewhere), Q2 has 60. FUND 2: steady holder that adds.
+  const q1 = q('31-MAR-2026', '14-MAY-2026', [['A1', '1'], ['B1', '2']], [...rowsFor('A1', 1, 'ZZZZZZZZZ', 'OTHER'), ...rowsFor('B1', 1, '67066G104', 'NVIDIA CORP', 1000)]);
+  const q2 = q('30-JUN-2026', '14-AUG-2026', [['A2', '1'], ['B2', '2']], [...rowsFor('A2', 60, '67066G104', 'NVIDIA CORPORATION', 500000), ...rowsFor('B2', 1, '67066G104', 'NVIDIA CORPORATION', 400000)]);
+  const tracked = new Set(['NVDA']);
+  const cusipMap = new Map();
+  const tickerOf = (n) => (n === 'NVIDIA CORPORATION' ? 'NVDA' : null); // the Q1 spelling "NVIDIA CORP" does not match on its own
+  const now = await read13F(q2, { tickerOf, tracked, cusipMap });
+  const prev = await read13F(q1, { tickerOf, tracked, cusipMap });
+  assert.equal(prev.holdings.get('67066G104').holders.size, 1); // matched through the CUSIP learned from Q2
+  const { events } = compare13F(now, prev, { priceOf: () => 200, minValue: 1 });
+  assert.deepEqual(events.map((e) => e.actor), ['FUND 2']); // FUND 1's 1-row Q1 report can't be compared
+
+  // A stock whose holders vanish on one side produces no moves at all.
+  const q2b = q('30-JUN-2026', '14-AUG-2026', [['A2', '1'], ['B2', '2'], ['C2', '3'], ['D2', '4']],
+    ['A2', 'B2', 'C2', 'D2'].flatMap((a) => rowsFor(a, 1, '67066G104', 'NVIDIA CORPORATION', 1000)));
+  const q1b = q('31-MAR-2026', '14-MAY-2026', [['A1', '1'], ['B1', '2'], ['C1', '3'], ['D1', '4']],
+    [...rowsFor('A1', 1, '67066G104', 'NVIDIA CORPORATION', 900), ...['B1', 'C1', 'D1'].flatMap((a) => rowsFor(a, 1, 'QQQQQQQQQ', 'OTHER'))]);
+  const lop = compare13F(await read13F(q2b, { tickerOf, tracked }), await read13F(q1b, { tickerOf, tracked }), { priceOf: () => 200, minValue: 1 });
+  assert.equal(lop.events.length, 0);
+});
+
+test('a "new holdings" amendment adds to the report; a restatement replaces it', async () => {
+  const zip = makeZip([
+    ['SUBMISSION.tsv', SUB('', [['O1', '10-AUG-2026', '13F-HR', '1', '30-JUN-2026'], ['N1', '20-AUG-2026', '13F-HR/A', '1', '30-JUN-2026'], ['O2', '10-AUG-2026', '13F-HR', '2', '30-JUN-2026'], ['R2', '25-AUG-2026', '13F-HR/A', '2', '30-JUN-2026']])],
+    ['COVERPAGE.tsv', ['ACCESSION_NUMBER\tISAMENDMENT\tAMENDMENTTYPE\tFILINGMANAGER_NAME', 'O1\tN\t\tA', 'N1\tY\tNEW HOLDINGS\tA', 'O2\tN\t\tB', 'R2\tY\tRESTATEMENT\tB'].join('\n')],
+    ['INFOTABLE.tsv', INFO([['O1', '1', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '200', '1', 'SH', ''], ['N1', '2', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '400', '2', 'SH', ''],
+      ['O2', '3', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '200', '1', 'SH', ''], ['R2', '4', 'NVIDIA CORPORATION', 'COM', '67066G104', '', '1000', '5', 'SH', '']])],
+  ]);
+  const r = await read13F(zip, { tickerOf, tracked: new Set(['NVDA']) });
+  const h = r.holdings.get('67066G104').holders;
+  assert.equal(h.get('1').sh, 3); // original 1 + new holdings 2
+  assert.equal(h.get('2').sh, 5); // restatement only
+});

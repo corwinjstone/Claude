@@ -643,7 +643,7 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // only runs when a newer quarter appears (checked twice a day).
 // When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
 let f13Replace = null;
-const F13_VERSION = 5;
+const F13_VERSION = 6;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
@@ -668,10 +668,11 @@ if (CFG.secUserAgent && index) {
         const histPrev = await readFile(HISTORY, 'utf8').then(JSON.parse).catch(() => []);
         const tracked = new Set([...data.events.map((e) => e.ticker), ...WATCHLIST, ...historyTickers(histPrev, new Set())].filter(Boolean));
         const tickerOf = (name) => index.lookup({ company: name });
-        const nowQ = await read13F(newestZip, { tickerOf, tracked });
-        const lateQ = await read13F(newestZip, { tickerOf, tracked, period: prevQuarterEnd(nowQ.period) }).catch(() => null);
+        const cusipMap = new Map();
+        const nowQ = await read13F(newestZip, { tickerOf, tracked, cusipMap });
+        const lateQ = await read13F(newestZip, { tickerOf, tracked, cusipMap, period: prevQuarterEnd(nowQ.period) }).catch(() => null);
         newestZip = null;
-        const prevRaw = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
+        const prevRaw = await read13F(await getZip(prevWin.name), { tickerOf, tracked, cusipMap });
         const prevQ = lateQ?.period === prevRaw.period ? mergeLate(prevRaw, lateQ) : prevRaw;
         const { events, holders, diag } = compare13F(nowQ, prevQ, {
           priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,

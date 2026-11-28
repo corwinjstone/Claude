@@ -72,15 +72,17 @@ const table = (text) => {
  * track, each manager's holding: holdings[cusip] = { name, holders: Map(cik -> { sh, val }) }.
  * `tickerOf(issuerName)` maps 13F issuer names to tickers; `tracked` limits memory.
  */
-export async function read13F(buf, { tickerOf, tracked, period: wanted = null }) {
+export async function read13F(buf, { tickerOf, tracked, period: wanted = null, cusipMap = new Map() }) {
   const files = unzip(buf, ['SUBMISSION.TSV', 'COVERPAGE.TSV']);
   const cover = new Map(table(files.get('COVERPAGE.TSV').toString()).map((r) => [r.ACCESSION_NUMBER, r]));
   const subs = table(files.get('SUBMISSION.TSV').toString())
+    .sort((a, b) => (isoDate(a.FILING_DATE) ?? '').localeCompare(isoDate(b.FILING_DATE) ?? '')) // oldest first, so amendments apply in order
     // Originals, plus amendments that restate the whole report (they replace the original).
     .filter((r) => {
       const c = cover.get(r.ACCESSION_NUMBER) ?? {};
       if (r.SUBMISSIONTYPE === '13F-HR') return !/^Y/i.test(c.ISAMENDMENT ?? '');
-      return r.SUBMISSIONTYPE === '13F-HR/A' && /RESTATEMENT/i.test(c.AMENDMENTTYPE ?? '');
+      // Restatements replace the report; "new holdings" amendments add positions left out of it.
+      return r.SUBMISSIONTYPE === '13F-HR/A' && /RESTATEMENT|NEW HOLDINGS/i.test(c.AMENDMENTTYPE ?? '');
     });
   const periods = new Map();
   for (const r of subs) { const p = isoDate(r.PERIODOFREPORT); periods.set(p, (periods.get(p) ?? 0) + 1); }
@@ -94,9 +96,9 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
     if (isoDate(r.PERIODOFREPORT) !== period) continue;
     const filed = isoDate(r.FILING_DATE), acc = r.ACCESSION_NUMBER;
     const f = byCik.get(r.CIK) ?? { accs: new Set(), acc: null, filed: '', restated: false, name: cover.get(acc)?.FILINGMANAGER_NAME ?? r.CIK };
-    if (r.SUBMISSIONTYPE === '13F-HR/A') {
-      if (!f.restated || filed > f.filed) Object.assign(f, { accs: new Set([acc]), acc, filed, restated: true });
-    } else if (!f.restated) {
+    const restates = r.SUBMISSIONTYPE === '13F-HR/A' && /RESTATEMENT/i.test(cover.get(acc)?.AMENDMENTTYPE ?? '');
+    if (restates) Object.assign(f, { accs: new Set([acc]), acc, filed, restated: true });
+    else if (!f.restated || r.SUBMISSIONTYPE === '13F-HR/A') {
       f.accs.add(acc);
       if (filed >= f.filed) Object.assign(f, { acc, filed });
     }
@@ -104,7 +106,11 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
   }
   const accToCik = new Map();
   for (const [cik, f] of byCik) for (const acc of f.accs) accToCik.set(acc, cik);
-  const cusipTicker = new Map();
+  // CUSIP -> ticker, shared across the quarters read in one run so a security matched in
+  // one quarter is matched in the other. A name that doesn't match isn't cached; the next
+  // spelling of the same security gets a try (up to a few).
+  const cusipTicker = cusipMap;
+  const tried = new Map();
   const holdings = new Map();
   let head = null;
   for await (const line of zipLines(buf, 'INFOTABLE.TSV')) {
@@ -115,7 +121,15 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
     if (!cik || c[head.PUTCALL]?.trim() || c[head.SSHPRNAMTTYPE]?.trim() !== 'SH') continue;
     const cusip = c[head.CUSIP]?.trim().toUpperCase().padStart(9, '0');
     if (!cusip) continue;
-    if (!cusipTicker.has(cusip)) cusipTicker.set(cusip, tickerOf(c[head.NAMEOFISSUER]) ?? null);
+    if (!cusipTicker.has(cusip)) {
+      const names = tried.get(cusip) ?? new Set();
+      const nm = c[head.NAMEOFISSUER];
+      if (names.size < 5 && !names.has(nm)) {
+        names.add(nm); tried.set(cusip, names);
+        const t = tickerOf(nm);
+        if (t) cusipTicker.set(cusip, t);
+      }
+    }
     const t = cusipTicker.get(cusip);
     if (!t || !tracked.has(t)) continue;
     const sh = Number(c[head.SSHPRNAMT]), val = Number(c[head.VALUE]);
@@ -185,12 +199,19 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
   const events = [], holders = {}, diag = [];
   const fmtSh = (n) => Math.round(n).toLocaleString('en-US');
   for (const [ticker, t] of byTicker) {
+    // A stock whose holders mostly vanish on one side is a data problem (a name that didn't
+    // match, a quarter's file missing it), not a mass exit or mass purchase: no moves for it.
+    const lopsided = t.prev.size < 0.5 * t.now.size || t.now.size < 0.5 * t.prev.size;
     const ciks = new Set([...t.now.keys(), ...t.prev.keys()]);
     const moves = [];
     let buyers = 0, sellers = 0, opened = 0, closed = 0, netSh = 0;
     for (const cik of ciks) {
       // Only managers that filed for both quarters: a missing or late filing is not a trade.
       if (!now.filers.has(cik) || !prev.filers.has(cik) || t.bad.has(cik)) continue;
+      // A filing with a small fraction of the other quarter's rows is incomplete (the holdings
+      // are elsewhere), so this manager's changes can't be measured.
+      const ra = prev.filers.get(cik).rows ?? 0, rb = now.filers.get(cik).rows ?? 0;
+      if (Math.max(ra, rb) >= 50 && Math.min(ra, rb) < 0.1 * Math.max(ra, rb)) continue;
       const a = t.prev.get(cik)?.sh ?? 0, b = t.now.get(cik)?.sh ?? 0;
       const d = b - a;
       if (!d) continue;
@@ -202,7 +223,7 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
       moves.push({ cik, a, b, d, value: Math.abs(d) * t.price });
     }
     const filerOf = (cik) => now.filers.get(cik) ?? prev.filers.get(cik);
-    const pick = (list) => list.filter((m) => m.value >= minValue).sort((x, y) => y.value - x.value).slice(0, perSide);
+    const pick = (list) => (lopsided ? [] : list).filter((m) => m.value >= minValue).sort((x, y) => y.value - x.value).slice(0, perSide);
     for (const m of [...pick(moves.filter((x) => x.d > 0)), ...pick(moves.filter((x) => x.d < 0))]) {
       const f = filerOf(m.cik);
       const kind = !m.a ? 'New position' : !m.b ? 'Exited' : m.d > 0 ? 'Added' : 'Trimmed';
