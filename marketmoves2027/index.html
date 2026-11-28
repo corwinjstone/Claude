@@ -96,6 +96,23 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(
 .d-titlerow { display: flex; align-items: center; gap: 6px; }
 .d-titlerow .fav { width: 28px; height: 28px; }
 .d-titlerow .fav svg { width: 19px; height: 19px; }
+.sig { border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sig-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.sig-v { font-size: 15px; font-weight: 700; }
+.sig-v.bullish, .sig-v.leans_bullish { color: var(--up); } .sig-v.bearish, .sig-v.leans_bearish { color: var(--down); } .sig-v.neutral { color: var(--ink); }
+.meter { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--down), var(--line) 42%, var(--line) 58%, var(--up)); }
+.meter i { position: absolute; top: -4px; width: 3px; height: 14px; border-radius: 1.5px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.meter-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); }
+.sig ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.sig li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; line-height: 1.4; }
+.sig li b { font-weight: 600; text-align: right; }
+.sig li b.pos { color: var(--up); } .sig li b.neg { color: var(--down); } .sig li b.zero { color: var(--ink-2); }
+.sig li span small { display: block; color: var(--ink-2); font-size: 12px; }
+.sig h4 { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.sig .pts li { display: list-item; list-style: disc; margin-left: 16px; }
+.sig .pts { gap: 3px; }
+.sig p { margin: 0; font-size: 13px; line-height: 1.55; }
+.sig .fine { color: var(--ink-2); font-size: 11px; }
 .about { background: var(--bg); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .about-h { font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .about p { margin: 0; font-size: 13px; line-height: 1.55; }
@@ -1191,6 +1208,7 @@ function renderSummary(list) {
   $('summary').innerHTML = `
     <div class="sum-top"><span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span><span>${e.ticker ? heart(e.ticker) : ''}<button type="button" class="sum-x" id="sumClose" aria-label="Clear selection">×</button></span></div>
     <h2>${esc(headline)}</h2>
+    ${signalHtml(e)}
     ${e.ticker ? aboutHtml(e.ticker, nice(e.company)) : ''}
     ${story(e).map((t) => `<p>${esc(t)}</p>`).join('')}
     ${(() => { const t = trend(e); return t ? `<p>Since then ${esc(e.ticker)} has ${t.chg >= 0 ? 'risen' : 'fallen'} ${pct(Math.abs(t.chg), 1).replace(/^[+−]/, '')}, from $${px(t.base)} to $${px(t.now)} today.</p>` : ''; })()}
@@ -1533,6 +1551,48 @@ function renderPerson(cik, name, p) {
     </section>`;
 }
 
+// ------------------------------------------------ buy/sell signal and AI analysis
+// signal.js scores every row in the browser; analysis.json holds the AI write-ups
+// made during updates for the newest significant rows.
+let Signal = null, analyses = null, analysesAt = 0;
+import('./signal.js').then((m) => { Signal = m; if (selId) renderSummary(visible()); }).catch(() => {});
+async function loadAnalyses() {
+  if (!data.analysisUrl || Date.now() - analysesAt < 10 * 60e3) return;
+  try {
+    const r = await fetch(data.analysisUrl, { cache: 'no-cache' });
+    if (!r.ok) return;
+    analyses = await r.json();
+    analysesAt = Date.now();
+    if (selId) renderSummary(visible());
+  } catch {}
+}
+function signalHtml(e) {
+  if (!Signal) return '';
+  const sg = Signal.scoreEvent(e, { events: data.events.filter((x) => x.ticker && x.ticker === e.ticker), quote: prices?.[e.ticker] ?? null });
+  const a = analyses?.[e.id];
+  const ai = a && !a.skipped ? a : null;
+  const left = `calc(${((sg.score + 100) / 2).toFixed(1)}% - 1.5px)`;
+  const list = (title, items) => (items?.length ? `<h4>${title}</h4><ul class="pts">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  const aiBlock = ai ? `<div class="sig">
+      <div class="sig-h"><span>AI analysis</span><span>${esc({ low: 'Low', medium: 'Medium', high: 'High' }[ai.confidence] ?? '')} confidence</span></div>
+      <div class="sig-v ${ai.stance}">${esc(Signal.STANCE_LABEL[ai.stance] ?? ai.stance)}</div>
+      <p><b>${esc(ai.headline)}</b></p>
+      <p>${esc(ai.summary)}</p>
+      ${list('For', ai.bull)}${list('Against', ai.bear)}${list('Check before acting', ai.watch)}
+      <p class="fine">Written by ${esc(ai.model ?? 'Claude')} on ${stamp(ai.at)} from the data on this dashboard only; it has no news access. Not investment advice.</p>
+    </div>`
+    : `<p class="fine" style="color:var(--ink-2);font-size:12px;margin:0">${data.ai?.on ? 'No AI analysis for this row yet. Each update writes them for the newest significant rows.' : 'AI analysis is off. Add an Anthropic API key to the repository to turn it on.'}</p>`;
+  return `<div class="sig">
+      <div class="sig-h"><span>Signal score</span><span>${sg.score > 0 ? '+' : ''}${sg.score} of ±100</span></div>
+      <div class="sig-v ${sg.stance}">${esc(Signal.STANCE_LABEL[sg.stance])}</div>
+      <div class="meter" role="img" aria-label="Signal score ${sg.score} on a scale from minus 100, sell, to plus 100, buy"><i style="left:${left}"></i></div>
+      <div class="meter-ends"><span>Sell</span><span>Buy</span></div>
+      ${sg.factors.length ? `<ul>${sg.factors.map((x) => `<li><b class="${x.pts > 0 ? 'pos' : x.pts < 0 ? 'neg' : 'zero'}">${x.pts > 0 ? '+' : x.pts < 0 ? '−' : ''}${Math.abs(x.pts) || '·'}</b><span>${esc(x.label)}<small>${esc(x.why)}</small></span></li>`).join('')}</ul>` : ''}
+      <p class="fine">Rule-based score from this filing and the stock’s other disclosures. A research starting point, not investment advice.</p>
+    </div>
+    ${aiBlock}`;
+}
+
 // ------------------------------------------------ today's price and the trend since
 // prices.json: { T: { p, a, s: [[epochDay, close], ...] } }, loaded after the page draws.
 let prices = null, pricesAt = 0;
@@ -1584,7 +1644,7 @@ async function load() {
     const res = await fetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null, pricesUrl: d.pricesUrl ?? null };
+    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null, pricesUrl: d.pricesUrl ?? null, analysisUrl: d.analysisUrl ?? null, ai: d.ai ?? null };
     mergeHistory();
     $('updated').textContent = d.updatedAt ? `Updated ${stamp(d.updatedAt)} (${ago(d.updatedAt)})` : '';
   } catch {
@@ -1595,6 +1655,7 @@ async function load() {
   if (sample) data.events = sampleEvents().sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
   render();
   loadPrices();
+  loadAnalyses();
 }
 load().then(syncHash);
 addEventListener('hashchange', syncHash);
