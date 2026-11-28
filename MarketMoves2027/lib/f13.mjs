@@ -178,11 +178,14 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     for (const [cusip, h] of q.holdings) {
       const px = priceOf(h.ticker);
       if (!px) continue;
-      const off = (x) => { const ip = x.sh && x.val ? x.val / x.sh : null; return ip && (ip / px > 3 || px / ip > 3); };
-      // If most managers' value per share is far from the price, the name match is wrong: skip it.
-      const vals = [...h.holders.values()];
-      if (vals.filter(off).length * 2 > vals.length) continue;
-      const t = byTicker.get(h.ticker) ?? { now: new Map(), prev: new Map(), price: px, bad: new Set() };
+      // The typical value per share reported for this security this quarter. Far from today's
+      // price means the name matched the wrong company; somewhat off can be a stock split.
+      const ips = [...h.holders.values()].filter((x) => x.sh && x.val).map((x) => x.val / x.sh).sort((a, b) => a - b);
+      const med = ips[Math.floor(ips.length / 2)];
+      if (!med || med / px > 20 || px / med > 20) continue;
+      const off = (x) => { const ip = x.sh && x.val ? x.val / x.sh : null; return ip && (ip / med > 3 || med / ip > 3); };
+      const t = byTicker.get(h.ticker) ?? { now: new Map(), prev: new Map(), price: px, bad: new Set(), med: {} };
+      t.med[side] ??= med;
       for (const [cik, x] of h.holders) {
         // A filing whose value per share is far from the price has a units error (for
         // example shares reported 1,000x too high): leave that manager out for this stock.
@@ -196,6 +199,13 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     }
   };
   add('now', now); add('prev', prev);
+  // Stock splits: if the typical value per share changed by roughly a whole factor between the
+  // quarters, put the earlier quarter's share counts on the new basis (a 10-for-1 split x10).
+  for (const t of byTicker.values()) {
+    const r = t.med.prev && t.med.now ? t.med.prev / t.med.now : 1;
+    const f = r >= 1.8 ? Math.round(r) : r <= 1 / 1.8 ? 1 / Math.round(1 / r) : 1;
+    if (f !== 1) { t.split = f; for (const y of t.prev.values()) y.sh *= f; }
+  }
   const events = [], holders = {}, diag = [];
   const fmtSh = (n) => Math.round(n).toLocaleString('en-US');
   for (const [ticker, t] of byTicker) {

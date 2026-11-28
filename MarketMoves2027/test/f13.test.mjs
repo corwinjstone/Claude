@@ -135,3 +135,19 @@ test('a "new holdings" amendment adds to the report; a restatement replaces it',
   assert.equal(h.get('1').sh, 3); // original 1 + new holdings 2
   assert.equal(h.get('2').sh, 5); // restatement only
 });
+
+test('a stock split between quarters is not read as every fund buying', async () => {
+  const rows = (acc, sh, val) => [[acc, '1', 'NVIDIA CORPORATION', 'COM', '67066G104', '', String(val), String(sh), 'SH', '']];
+  const mk = (period, filed, list) => makeZip([
+    ['SUBMISSION.tsv', SUB('', list.map(([acc, cik]) => [acc, filed, '13F-HR', cik, period]))],
+    ['COVERPAGE.tsv', COV(list.map(([acc, cik]) => [acc, '', 'N', `FUND ${cik}`]))],
+    ['INFOTABLE.tsv', INFO(list.flatMap(([acc, , sh, val]) => rows(acc, sh, val)))],
+  ]);
+  // 10-for-1 split: $2,000 a share before, $200 after. FUND 1 kept its stake, FUND 2 added 10%.
+  const q1 = mk('31-MAR-2026', '14-MAY-2026', [['A1', '1', 1000, 2_000_000], ['B1', '2', 1000, 2_000_000]]);
+  const q2 = mk('30-JUN-2026', '14-AUG-2026', [['A2', '1', 10000, 2_000_000], ['B2', '2', 11000, 2_200_000]]);
+  const tickerOf = () => 'NVDA', tracked = new Set(['NVDA']);
+  const { events, holders } = compare13F(await read13F(q2, { tickerOf, tracked }), await read13F(q1, { tickerOf, tracked }), { priceOf: () => 200, minValue: 1 });
+  assert.deepEqual(events.map((e) => [e.actor, e.shares]), [['FUND 2', 1000]]);
+  assert.deepEqual([holders.NVDA.buyers, holders.NVDA.sellers], [1, 0]);
+});
