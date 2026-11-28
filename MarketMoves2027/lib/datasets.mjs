@@ -122,7 +122,7 @@ export function datasetEvents(files, { minValue = 1_000_000, tenPctMin = 250_000
     const s = subs.get(g.acc);
     const os = owners.get(g.acc) ?? [];
     const tenPct = os.some((o) => o.tenPct);
-    if (g.value < (tenPct ? tenPctMin : minValue)) continue;
+    if (g.value < (tenPct ? tenPctMin : minValue) || g.value > 2e10) continue; // over $20B is a filing error
     const lead = os[0] ?? {};
     const tags = [tenPct && '10% owner', os.some((o) => o.director) && 'Director', os.some((o) => o.officer) && (lead.title || 'Officer'), s.plan && 'Planned (10b5-1)'].filter(Boolean);
     events.push({

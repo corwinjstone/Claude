@@ -144,7 +144,7 @@ export function form4Events(filing, parsed, { minValue = 0 } = {}) {
     if (!fills.length) continue;
     const shares = fills.reduce((s, t) => s + t.shares, 0);
     const value = fills.reduce((s, t) => s + t.value, 0);
-    if (value < minValue) continue;
+    if (value < minValue || value > 2e10) continue; // over $20B is a filing error (mistyped price or shares)
     out.push({
       id: `f4:${filing.accession}:${action}`,
       source: 'form4',
