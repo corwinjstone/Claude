@@ -94,7 +94,7 @@ what to check.
 
 | Setting | Where | Default |
 |---|---|---|
-| `MONEYMOVES2027_API_KEY` | repository secret (an Anthropic API key) | none (AI off) |
+| `ANTHROPIC_API_KEY` or `MONEYMOVES2027_API_KEY` | repository secret (an Anthropic API key) | none (AI off) |
 | `AI_MODEL` | repository variable | `claude-opus-5-5` |
 | `AI_PER_RUN` | repository variable | `15` analyses per run |
 
