@@ -53,6 +53,25 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(
 .fgroup select, .fgroup input { width: 100%; }
 .fgroup .seg { display: flex; }
 .fgroup .seg button { flex: 1; text-align: center; }
+#win { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line-2); }
+#win button { border-left: 0; background: var(--surface); padding: 6px 4px; }
+#win button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.tape-note { color: var(--ink-2); font-size: 12px; margin: -4px 0 0; }
+
+/* look up any stock */
+.lookup { position: relative; width: min(380px, 100%); }
+.lookup input[type="search"] { width: 100%; font: inherit; font-size: 14px; padding: 9px 12px 9px 34px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.lookup svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: none; stroke: var(--ink-2); stroke-width: 2; pointer-events: none; }
+.lookup ul { position: absolute; z-index: 26; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 12px 32px rgba(12, 18, 26, 0.16); max-height: 360px; overflow-y: auto; }
+.lookup li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.lookup li[aria-selected="true"], .lookup li:hover { background: var(--sel); }
+.lookup li b { font-weight: 700; }
+.lookup li span { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lookup li i { font-style: normal; font-size: 11px; color: var(--ink-2); background: var(--chip); border-radius: 9px; padding: 0 6px; }
+.lookup li.none { display: block; color: var(--ink-2); cursor: default; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+@media (max-width: 860px) { .top-right { align-items: stretch; width: 100%; } .lookup { width: 100%; } }
 
 /* hearts, watchlist, recently viewed */
 .fav { all: unset; cursor: pointer; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--ink-2); vertical-align: -5px; flex: none; }
@@ -291,6 +310,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
       <div class="fgroup"><span class="lbl" id="winLbl">Time window</span>
         <div class="seg" id="win" role="group" aria-labelledby="winLbl">
           <button type="button" data-d="1">24h</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button>
+          <button type="button" data-d="90">90 days</button><button type="button" data-d="182">6 months</button><button type="button" data-d="365">1 year</button>
         </div>
       </div>
       <div class="fgroup"><label for="q">Search</label><input type="search" id="q" placeholder="Ticker, company or filer"></div>
@@ -326,7 +346,15 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
       <h1>Market Moves 2027</h1>
       <p class="sub">Institutional buying and selling, from the fastest public disclosures available.</p>
     </div>
-    <p class="sub mono" id="updated">Loading…</p>
+    <div class="top-right">
+      <div class="lookup" role="search">
+        <label for="look" class="sr">Look up any stock</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="look" type="search" placeholder="Look up any stock by ticker or name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="lookList" aria-autocomplete="list">
+        <ul id="lookList" role="listbox" aria-label="Matching stocks" hidden></ul>
+      </div>
+      <p class="sub mono" id="updated">Loading…</p>
+    </div>
   </header>
 
   <div class="banner" id="sample" hidden><b>Sample rows, not real trades.</b> No real events have been collected yet, so the page is showing made-up companies to demonstrate the layout. They disappear as soon as the first real event arrives.</div>
@@ -344,6 +372,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 
   <section class="panel">
     <div class="panel-head"><h2>The tape</h2><p class="sub" id="tapeCount"></p></div>
+    <p class="tape-note" id="tapeNote" hidden></p>
     <div class="scroll">
       <table>
         <thead><tr id="heads">
@@ -436,6 +465,38 @@ function sampleEvents() {
 }
 
 const isFund = (e) => e.source === 'etf' || e.source === 'sched13' || e.tenPct;
+const WIN_LABEL = { 1: '24 hours', 7: '7 days', 30: '30 days', 90: '90 days', 182: '6 months', 365: '1 year' };
+
+// ------------------------------------------------ a year of history, on demand
+// data.json holds every event from the last ~45 days. Longer windows add
+// history.json: a year of the larger trades, loaded the first time it's needed.
+let histEvents = null, histLoading = null;
+const keepDays = () => data.history?.keepDays ?? 45;
+function mergeHistory() {
+  if (!histEvents) return;
+  const ids = new Set(data.events.map((e) => e.id));
+  data.events = data.events.concat(histEvents.filter((e) => !ids.has(e.id))).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+}
+function ensureHistory() {
+  if (histEvents || histLoading || !data.history?.url || sample) return histLoading;
+  histLoading = fetch(data.history.url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((h) => {
+    histEvents = h; mergeHistory(); render();
+    if (drawer.ticker && drawer.quote) renderDrawer();
+  }).catch(() => { histLoading = null; $('tapeNote').textContent = 'The year of history could not be loaded. Try again in a minute.'; });
+  return histLoading;
+}
+function tapeNote() {
+  const long = f.days > keepDays();
+  const n = $('tapeNote');
+  n.hidden = !long;
+  if (!long) return;
+  const h = data.history ?? {};
+  const fromTxt = h.from ? new Date(h.from + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null;
+  const scope = /^Trades/.test(h.note ?? '')
+    ? `Beyond the last ${keepDays()} days, the tape shows only ${h.note.charAt(0).toLowerCase()}${h.note.slice(1)}`
+    : `The year of history is still being collected${fromTxt ? `; for now the tape reaches back to ${fromTxt}` : ''}. Beyond the last ${keepDays()} days it shows insider trades of $${(h.minValue ?? 1e6) / 1e6}M or more.`;
+  n.textContent = !histEvents ? 'Loading a year of history…' : `${scope} 13D/13G stakes and ETF trades go back to when this dashboard started collecting them.`;
+}
 function visible() {
   const cut = Date.now() - f.days * 864e5;
   const q = f.q.trim().toLowerCase();
@@ -460,7 +521,7 @@ function renderSources() {
     return `<button type="button" class="src" data-src="${s.key}" aria-pressed="${f.src === s.key}">
       <span class="delay">${s.delay} · ${s.named}</span>
       <span class="name">${s.name}</span>
-      <span class="count">${n}<small>in ${f.days === 1 ? '24h' : f.days + ' days'}</small></span>
+      <span class="count">${n}<small>in ${WIN_LABEL[f.days] ?? f.days + ' days'}</small></span>
       <span class="status ${status}">${STATUS[status] ?? status}</span>
       <span class="note">${esc(meta.note ?? '')}</span>
     </button>`;
@@ -515,7 +576,10 @@ function renderRows(list) {
     if (th.dataset.k === sort.key) th.setAttribute('aria-sort', sort.dir === 'asc' ? 'ascending' : 'descending');
     else th.removeAttribute('aria-sort');
   });
-  $('rows').innerHTML = sorted(list).map((e) => {
+  // Long windows can hold thousands of rows: draw the first screenful now, the rest in batches.
+  const rows = sorted(list);
+  const token = (renderRows.token = (renderRows.token ?? 0) + 1);
+  const html = (e) => {
     const size = e.source === 'sched13' ? (e.pct != null ? `${e.pct}% of company` : '') : '';
     const tags = (e.tags ?? []).map((t) => `<span class="tag${/10% owner|activist|New position|Sweep/.test(t) ? ' hot' : ''}">${esc(t)}</span>`).join('');
     return `<tr data-id="${esc(e.id)}" tabindex="0"${e.id === selId ? ' class="sel"' : ''}>
@@ -529,7 +593,16 @@ function renderRows(list) {
       <td class="n">${count(e.shares)}</td>
       <td class="n">${money(e.value)}</td>
     </tr>`;
-  }).join('');
+  };
+  $('rows').innerHTML = rows.slice(0, 200).map(html).join('');
+  let i = 200;
+  const more = () => {
+    if (token !== renderRows.token || i >= rows.length) return;
+    $('rows').insertAdjacentHTML('beforeend', rows.slice(i, i + 800).map(html).join(''));
+    i += 800;
+    setTimeout(more, 0);
+  };
+  setTimeout(more, 0);
 }
 
 function render() {
@@ -538,6 +611,8 @@ function render() {
   renderSectorOptions();
   $('dir').value = f.dir; $('min').value = String(f.min); $('who').value = f.who; $('q').value = f.q; $('srcSel').value = f.src; $('grp').value = f.grp; $('sector').value = f.sector;
   $('clear').hidden = !(f.src || f.dir || f.min || f.who || f.q || f.grp || f.sector);
+  if (f.days > keepDays()) ensureHistory();
+  tapeNote();
   const list = visible();
   renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists();
 }
@@ -661,7 +736,16 @@ async function showDrawer(ticker) {
   } catch {
     quoteCache.delete(ticker);
     if (drawer.ticker !== ticker) return;
-    $('dBody').innerHTML = `${aboutHtml(ticker, nice(ev?.company))}<p class="d-msg">No price data for ${esc(ticker)} yet. Prices are added for every ticker on the tape at the next update, within about 15 minutes. Some tickers (private companies, foreign listings, warrants) have no public quote.</p>
+    await (loadTickers() ?? Promise.resolve()).catch(() => {});
+    if (drawer.ticker !== ticker) return;
+    const listed = lookupRow(ticker);
+    if (!ev && listed) $('dName').textContent = listed[1];
+    if (!histEvents) ensureHistory();
+    $('dBody').innerHTML = `${aboutHtml(ticker, nice(ev?.company) || listed?.[1])}<p class="d-msg">Market Moves keeps price charts and financials for stocks with big-money activity in the past year, plus the Magnificent 7 and large chipmakers. ${esc(ticker)} isn’t one of them right now; it’s added automatically if it shows up on the tape. Heart it to keep it in your watchlist.</p>
+      <div class="d-links" style="justify-content:center">
+        <a href="https://finance.yahoo.com/quote/${encodeURIComponent(ticker.replace('.', '-'))}" target="_blank" rel="noopener">Price chart on Yahoo Finance ↗</a>
+        ${listed?.[2] ? `<a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${listed[2]}&owner=include&count=40" target="_blank" rel="noopener">SEC filings ↗</a>` : ''}
+      </div>
       ${activityHtml(ticker)}`;
   }
 }
@@ -982,7 +1066,7 @@ function tickerContext(e) {
 }
 
 function overview(list) {
-  const win = f.days === 1 ? 'day' : `${f.days} days`;
+  const win = { 1: 'day', 365: 'year' }[f.days] ?? WIN_LABEL[f.days] ?? `${f.days} days`;
   const filtered = f.src || f.dir || f.min || f.who || f.q || f.grp || f.sector;
   const scope = [f.grp === 'mag7' && 'Magnificent 7', f.grp === 'watch' && 'your watchlist', f.sector].filter(Boolean).join(' · ');
   if (f.grp === 'watch' && !favs.length) return `<p>Your watchlist is empty. Tap the heart next to any ticker to save it, then pick “My watchlist” again.</p>`;
@@ -1083,7 +1167,80 @@ function addRecent(t) {
   store.set('mm-recent', recent);
   renderMyLists();
 }
-const companyName = (t) => nice(data.events.find((e) => e.ticker === t)?.company) || nice(data.profiles?.[t]?.tagline) || '';
+const companyName = (t) => nice(data.events.find((e) => e.ticker === t)?.company) || lookupRow(t)?.[1] || '';
+
+// ------------------------------------------------------- look up any stock
+// Every SEC-listed company ([ticker, name, cik]), loaded the first time the box is used.
+let tickerRows = null, tickerLoading = null;
+const tickerMap = new Map();
+function loadTickers() {
+  if (tickerRows || tickerLoading) return tickerLoading;
+  const fromPage = () => {
+    const seen = new Map();
+    for (const e of data.events) if (e.ticker && !seen.has(e.ticker)) seen.set(e.ticker, [e.ticker, nice(e.company), e.cik ?? null]);
+    return [...seen.values()];
+  };
+  tickerLoading = (data.tickersUrl ? fetch(data.tickersUrl).then((r) => (r.ok ? r.json() : Promise.reject())) : Promise.reject())
+    .catch(fromPage)
+    .then((rows) => {
+      tickerRows = rows.map(([t, n, c]) => [t, /[a-z]/.test(n) ? n : nice(n), c ?? null]);
+      for (const r of tickerRows) if (!tickerMap.has(r[0])) tickerMap.set(r[0], r);
+      return tickerRows;
+    });
+  return tickerLoading;
+}
+const lookupRow = (t) => tickerMap.get(t) ?? null;
+let lookHits = [], lookIdx = -1;
+function searchStocks(q) {
+  const Q = q.trim().toUpperCase();
+  if (!Q || !tickerRows) return [];
+  const onTape = new Map();
+  for (const e of data.events) if (e.ticker) onTape.set(e.ticker, (onTape.get(e.ticker) ?? 0) + 1);
+  const score = ([t, n]) => t === Q ? 0 : t.startsWith(Q) ? 1 + t.length / 100 : n.toUpperCase().startsWith(Q) ? 2 : Q.length >= 2 && (' ' + n.toUpperCase()).includes(' ' + Q) ? 3 : Q.length >= 3 && n.toUpperCase().includes(Q) ? 4 : 9;
+  return tickerRows.map((r) => [r, score(r)]).filter(([, sc]) => sc < 9)
+    .sort((a, b) => a[1] - b[1] || (onTape.get(b[0][0]) ?? 0) - (onTape.get(a[0][0]) ?? 0) || a[0][0].localeCompare(b[0][0]))
+    .slice(0, 8).map(([r]) => ({ t: r[0], name: r[1], n: onTape.get(r[0]) ?? 0 }));
+}
+function renderLook() {
+  const q = $('look').value;
+  lookHits = searchStocks(q);
+  lookIdx = lookHits.length ? 0 : -1;
+  const ul = $('lookList');
+  if (!q.trim()) { ul.hidden = true; $('look').setAttribute('aria-expanded', 'false'); return; }
+  ul.innerHTML = !tickerRows ? '<li class="none">Loading the list of stocks…</li>'
+    : lookHits.length ? lookHits.map((h, i) => `<li role="option" id="lk${i}" data-t="${esc(h.t)}" aria-selected="${i === lookIdx}"><b>${esc(h.t)}</b><span>${esc(h.name)}</span>${h.n ? `<i>${h.n} on tape</i>` : '<i></i>'}</li>`).join('')
+    : '<li class="none">No US-listed stock matches that.</li>';
+  ul.hidden = false;
+  $('look').setAttribute('aria-expanded', 'true');
+  $('look').setAttribute('aria-activedescendant', lookIdx >= 0 ? 'lk0' : '');
+}
+function pickLook(t) {
+  $('look').value = '';
+  $('lookList').hidden = true;
+  $('look').setAttribute('aria-expanded', 'false');
+  openStock(t, $('look'));
+}
+$('look').addEventListener('focus', () => { loadTickers()?.then(() => { if ($('look').value) renderLook(); }); });
+$('look').addEventListener('input', () => { loadTickers(); renderLook(); });
+$('look').addEventListener('keydown', (ev) => {
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if (!lookHits.length) return;
+    ev.preventDefault();
+    lookIdx = (lookIdx + (ev.key === 'ArrowDown' ? 1 : -1) + lookHits.length) % lookHits.length;
+    $('lookList').querySelectorAll('li[role="option"]').forEach((li, i) => li.setAttribute('aria-selected', String(i === lookIdx)));
+    $('look').setAttribute('aria-activedescendant', `lk${lookIdx}`);
+    $(`lk${lookIdx}`)?.scrollIntoView({ block: 'nearest' });
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const q = $('look').value.trim().toUpperCase();
+    if (lookHits[lookIdx]) pickLook(lookHits[lookIdx].t);
+    else if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(q)) pickLook(q);
+  } else if (ev.key === 'Escape') {
+    $('lookList').hidden = true; $('look').setAttribute('aria-expanded', 'false');
+  }
+});
+$('lookList').addEventListener('mousedown', (ev) => { const li = ev.target.closest('li[data-t]'); if (li) { ev.preventDefault(); pickLook(li.dataset.t); } });
+$('look').addEventListener('blur', () => setTimeout(() => { $('lookList').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }, 120));
 function listItems(tickers) {
   const cut = Date.now() - f.days * 864e5;
   return tickers.map((t) => {
@@ -1133,7 +1290,8 @@ async function load() {
     const res = await fetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {} };
+    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null };
+    mergeHistory();
     $('updated').textContent = d.updatedAt ? `Updated ${stamp(d.updatedAt)} (${ago(d.updatedAt)})` : '';
   } catch {
     $('updated').textContent = 'No data file yet';

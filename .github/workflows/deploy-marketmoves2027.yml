@@ -58,6 +58,10 @@ jobs:
           UW_API_TOKEN: ${{ secrets.UW_API_TOKEN }}
           QUOTES_DIR: ${{ github.workspace }}/market-data/quotes
           STATE_FILE: ${{ github.workspace }}/market-data/state.json
+          HISTORY_FILE: ${{ github.workspace }}/market-data/history.json
+          HISTORY_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/history.json
+          TICKERS_FILE: ${{ github.workspace }}/market-data/tickers.json
+          TICKERS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/tickers.json
           QUOTES_BASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/quotes/
 
       - name: Publish price files
