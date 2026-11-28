@@ -7,6 +7,10 @@
 //   UW_API_TOKEN    optional, enables dark-pool and options flow (Unusual Whales)
 //   QUOTES_DIR      where per-ticker price files go (default site/quotes)
 //   QUOTES_BASE     URL the page loads those files from (default "quotes/")
+//   HISTORY_FILE    a year of larger trades, loaded by the page for long time windows
+//   HISTORY_URL     where the page loads it from (default "history.json")
+//   TICKERS_FILE    every SEC-listed ticker, for the page's stock look-up
+//   TICKERS_URL     where the page loads it from (default "tickers.json")
 //   STATE_FILE      fetcher bookkeeping (seen filings, ETF snapshots, backfill progress),
 //                   kept out of the published data.json (default .state.json)
 
@@ -16,10 +20,14 @@ import { fileURLToPath } from 'node:url';
 import { parseEdgarFeed, parseForm4, form4Events, schedule13Event, parseArkHoldings, diffHoldings, tickerIndex, fillTickers } from './lib/parse.mjs';
 import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/market.mjs';
 import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
+import { quartersBack, quarterEnd, datasetUrl, unzip, datasetEvents } from './lib/datasets.mjs';
+import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(process.env.DATA_FILE ?? `${HERE}/site/data.json`);
 const STATE = resolve(process.env.STATE_FILE ?? `${HERE}/.state.json`);
+const HISTORY = resolve(process.env.HISTORY_FILE ?? `${HERE}/site/history.json`);
+const TICKERS = resolve(process.env.TICKERS_FILE ?? `${HERE}/site/tickers.json`);
 
 const CFG = {
   secUserAgent: process.env.SEC_USER_AGENT?.trim(),
@@ -32,10 +40,20 @@ const CFG = {
   quotesBase: process.env.QUOTES_BASE ?? 'quotes/',
   maxQuotes: Number(process.env.MAX_QUOTES ?? 300),
   fundamentalsPerRun: Number(process.env.FUNDAMENTALS_PER_RUN ?? 60),
-  backfillDays: Number(process.env.FORM4_BACKFILL_DAYS ?? 14), // calendar days of Form 4s to catch up on
-  backfillPerRun: Number(process.env.FORM4_BACKFILL_PER_RUN ?? 300), // filings read per run while catching up
+  // Calendar days of Form 4s to catch up on one by one. Older history comes from the quarterly
+  // data sets, so this reaches back to the end of the newest data set loaded (at most 120 days).
+  backfillDays: Number(process.env.FORM4_BACKFILL_DAYS ?? 14),
+  backfillPerRun: Number(process.env.FORM4_BACKFILL_PER_RUN ?? 1000), // filings read per run while catching up
+  historyDays: Number(process.env.HISTORY_DAYS ?? 365),
+  historyMin: Number(process.env.HISTORY_MIN_VALUE ?? 1_000_000), // trades older than KEEP_DAYS are kept from this size
+  historyTenPctMin: Number(process.env.HISTORY_TEN_PCT_MIN ?? 250_000), // ...or this size for 10% owners
+  historyUrl: process.env.HISTORY_URL ?? 'history.json',
+  tickersUrl: process.env.TICKERS_URL ?? 'tickers.json',
+  historyQuotes: Number(process.env.HISTORY_QUOTES ?? 400), // most active history-only tickers that get price files
+  historyQuotesPerRun: Number(process.env.HISTORY_QUOTES_PER_RUN ?? 150),
   watchPerRun: Number(process.env.WATCH_PER_RUN ?? 250), // watchlist filings read per run
   profilesPerRun: Number(process.env.PROFILES_PER_RUN ?? 120),
+  aboutPerRun: Number(process.env.ABOUT_PER_RUN ?? 150), // company overviews looked up per run
 };
 
 const ARK_BASE = 'https://assets.ark-funds.com/fund-documents/funds-etf-csv/';
@@ -53,7 +71,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, { headers = {}, as = 'text' } = {}) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
-    if (res.ok) return as === 'json' ? res.json() : res.text();
+    if (res.ok) return as === 'json' ? res.json() : as === 'buffer' ? Buffer.from(await res.arrayBuffer()) : res.text();
     if ((res.status === 429 || res.status >= 500) && attempt < 2) { await sleep(2000 * (attempt + 1)); continue; }
     throw new Error(`${res.status} ${res.statusText} for ${new URL(url).host}${new URL(url).pathname}`);
   }
@@ -61,11 +79,11 @@ async function get(url, { headers = {}, as = 'text' } = {}) {
 
 // SEC fair-access policy: declared User-Agent, at most 10 requests/second.
 let lastSec = 0;
-async function sec(url) {
+async function sec(url, as = 'text') {
   const wait = lastSec + 150 - Date.now();
   if (wait > 0) await sleep(wait);
   lastSec = Date.now();
-  return get(url, { headers: { 'User-Agent': CFG.secUserAgent, 'Accept-Encoding': 'gzip, deflate' } });
+  return get(url, { headers: { 'User-Agent': CFG.secUserAgent, 'Accept-Encoding': 'gzip, deflate' }, as });
 }
 const feedUrl = (type, start = 0) =>
   `https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=${encodeURIComponent(type)}&owner=include&start=${start}&count=100&output=atom`;
@@ -132,7 +150,7 @@ async function form4(state, ctx) {
 
   const done = new Set(state.backfillDone ?? []);
   const days = [];
-  for (let k = 1; k <= CFG.backfillDays; k++) {
+  for (let k = 1; k <= (ctx.backfillDays ?? CFG.backfillDays); k++) {
     const d = nyDate(new Date(now - k * 864e5));
     const wd = new Date(d + 'T12:00Z').getUTCDay();
     if (wd !== 0 && wd !== 6) days.push(d);
@@ -164,7 +182,7 @@ async function form4(state, ctx) {
     events,
     state: { seen: [...seen].slice(-40000), watchAt, backfillDone: [...done].filter((d) => days.includes(d)) },
     note: `${counts.feed + counts.watch + counts.backfill} filings read this run. ` +
-      (pending ? `Catching up on the last ${CFG.backfillDays} days: ${covered.length} of ${days.length} trading days done.` : `Complete back to ${fmt(days.at(-1))}.`),
+      (pending ? `Catching up filing by filing since ${fmt(days.at(-1))}: ${covered.length} of ${days.length} trading days done.` : `Complete back to ${fmt(days.at(-1))}.`),
   };
 }
 
@@ -273,6 +291,46 @@ async function fundamentals(cik) {
   return buildFundamentals({ revenue, netIncome, eps, shares, dilutedShares }, cik);
 }
 
+const WIKI_HEADERS = { 'User-Agent': 'market-moves-dashboard/1.0 (open-source finance dashboard)' };
+async function sparql(query) {
+  return get(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+    { headers: { ...WIKI_HEADERS, Accept: 'application/sparql-results+json' }, as: 'json' });
+}
+async function companyAbout(tickers, index, out) {
+  const facts = new Map();
+  const byCik = tickers.filter((t) => index?.cikOf(t));
+  for (let i = 0; i < byCik.length; i += 60) {
+    const batch = byCik.slice(i, i + 60);
+    const m = parseSparql(await sparql(sparqlByCik(batch.map((t) => index.cikOf(t)))));
+    for (const t of batch) { const f = m.get(String(index.cikOf(t)).padStart(10, '0')); if (f) facts.set(t, f); }
+  }
+  const rest = tickers.filter((t) => !facts.has(t));
+  for (let i = 0; i < rest.length; i += 60) {
+    const m = parseSparql(await sparql(sparqlByTicker(rest.slice(i, i + 60))));
+    for (const t of rest.slice(i, i + 60)) if (m.has(t)) facts.set(t, m.get(t));
+  }
+  // Wikipedia rate-limits bursts, so one request at a time with a short pause.
+  // A failed fetch is not recorded, so it is retried on the next run.
+  let wiki = 0, failed = 0;
+  for (const t of tickers) {
+    const f = facts.get(t) ?? {};
+    let w = null;
+    const title = articleTitle(f.article);
+    if (title) {
+      await sleep(250);
+      try { w = wikiAbout(await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { headers: WIKI_HEADERS, as: 'json' })); } catch (e) {
+        failed++;
+        if (failed <= 3) console.warn(`  about ${t}: ${e.message}`);
+        continue;
+      }
+    }
+    if (w) wiki++;
+    const { article, ...rest2 } = f;
+    out[t] = { ...rest2, ...(w ?? {}), at: now.toISOString() };
+  }
+  return `${facts.size} of ${tickers.length} matched on Wikidata, ${wiki} with a Wikipedia summary${failed ? `, ${failed} to retry` : ''}`;
+}
+
 async function pool(items, size, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
@@ -284,11 +342,23 @@ async function pool(items, size, fn) {
  * Outside market hours intraday data is only refreshed every few hours, the
  * daily series twice a day, and fundamentals every few days.
  */
-async function quotes(events, index) {
+const okTicker = (t) => t && /^[A-Z][A-Z0-9.\-]{0,9}$/.test(t);
+/** History-only tickers ranked by total disclosed dollars over the year. */
+function historyTickers(history, exclude) {
+  const tot = new Map();
+  for (const e of history) if (okTicker(e.ticker) && !exclude.has(e.ticker)) tot.set(e.ticker, (tot.get(e.ticker) ?? 0) + (e.value ?? 0));
+  return [...tot].sort((a, b) => b[1] - a[1]).slice(0, CFG.historyQuotes).map(([t]) => t);
+}
+
+async function quotes(events, index, history = []) {
   await mkdir(CFG.quotesDir, { recursive: true });
-  // The watchlist is always charted, even with no events; then the tape's tickers, newest first.
-  const onTape = [...new Set(events.map((e) => e.ticker).filter((t) => t && /^[A-Z][A-Z0-9.\-]{0,9}$/.test(t) && !WATCHLIST.includes(t)))];
-  const tickers = [...WATCHLIST, ...onTape.slice(0, CFG.maxQuotes)];
+  // The watchlist is always charted, even with no events; then the tape's tickers, newest first;
+  // then the most active names from the year of history, refreshed about once a day.
+  const onTape = [...new Set(events.map((e) => e.ticker).filter((t) => okTicker(t) && !WATCHLIST.includes(t)))].slice(0, CFG.maxQuotes);
+  const live = new Set([...WATCHLIST, ...onTape]);
+  const older = historyTickers(history, live);
+  const tickers = [...live, ...older];
+  let olderBudget = CFG.historyQuotesPerRun;
   const open = isMarketHours(now);
   const age = (iso) => (iso ? now - Date.parse(iso) : Infinity);
   let ok = 0, failed = 0, fundBudget = CFG.fundamentalsPerRun;
@@ -296,8 +366,12 @@ async function quotes(events, index) {
   await pool(tickers, 3, async (t) => {
     const file = `${CFG.quotesDir}/${t}.json`;
     const prev = await readFile(file, 'utf8').then(JSON.parse).catch(() => null);
+    if (!live.has(t)) {
+      if (prev && age(prev.fetchedAt) < 20 * 36e5) { ok++; return; }
+      if (olderBudget-- <= 0) { if (prev) ok++; return; }
+    }
     try {
-      const fresh = open || age(prev?.fetchedAt) > 3 * 36e5;
+      const fresh = (open && live.has(t)) || age(prev?.fetchedAt) > 3 * 36e5;
       const intraday = fresh ? await yahooChart(t, '1d', '1m') : null;
       const fiveDay = fresh ? await yahooChart(t, '5d', '15m') : null;
       const daily = !prev?.daily?.length || age(prev.dailyAt) > 12 * 36e5 ? await yahooChart(t, '5y', '1d') : null;
@@ -317,11 +391,11 @@ async function quotes(events, index) {
       if (failures.length < 5) failures.push(`${t} (${e.message})`);
     }
   });
-  // Drop files for tickers that have scrolled off the tape.
+  // Drop files for tickers that are no longer tracked.
   const keep = new Set(tickers.map((t) => `${t}.json`));
   for (const f of await readdir(CFG.quotesDir)) if (f.endsWith('.json') && !keep.has(f)) await unlink(`${CFG.quotesDir}/${f}`);
   if (tickers.length && !ok) throw new Error(`every ticker failed, e.g. ${failures.join('; ')}`);
-  return `${ok} of ${tickers.length} tickers updated${failed ? `; failed: ${failures.join('; ')}` : ''}`;
+  return `${ok} of ${tickers.length} tickers current (${live.size} on the tape or watchlist, ${older.length} from the year's history)${failed ? `; failed: ${failures.join('; ')}` : ''}`;
 }
 
 const SOURCES = [
@@ -343,15 +417,30 @@ const ids = new Set(data.events.map((e) => e.id));
 // The SEC's CIK-to-ticker list: fills missing tickers, finds the watchlist's
 // filings and each company's industry code.
 let index = null;
+let tickerList = null;
 if (CFG.secUserAgent) {
-  try { index = tickerIndex(JSON.parse(await sec('https://www.sec.gov/files/company_tickers.json'))); } catch (e) {
+  try { tickerList = JSON.parse(await sec('https://www.sec.gov/files/company_tickers.json')); index = tickerIndex(tickerList); } catch (e) {
     console.warn(`tickers: lookup unavailable (${e.message})`);
   }
 }
+// A year of history: quarterly data sets for the past, newest filings on top.
+// The one-by-one Form 4 catch-up only has to cover the days after the newest data set.
+const datasets = { ...(state.datasets ?? {}) };
+const loadedQuarters = Object.keys(datasets).filter((q) => datasets[q].done).sort();
+const newestLoaded = loadedQuarters.at(-1);
+const backfillDays = newestLoaded ? Math.min(120, Math.ceil((now - Date.parse(quarterEnd(newestLoaded))) / 864e5)) : CFG.backfillDays;
 const profilesState = { ...(state.profiles ?? {}) };
 const ctx = {
   index,
-  profile(t, json) { profilesState[t] = { sic: json.sic ?? null, industry: json.sicDescription ?? null, at: now.toISOString() }; },
+  backfillDays,
+  profile(t, json) {
+    const biz = json.addresses?.business ?? {};
+    profilesState[t] = {
+      v: 2, sic: json.sic ?? null, industry: json.sicDescription ?? null, name: json.name ?? null,
+      city: biz.city ?? null, region: biz.stateOrCountryDescription ?? biz.stateOrCountry ?? null,
+      incorporated: json.stateOfIncorporationDescription || null, website: json.website || null, at: now.toISOString(),
+    };
+  },
 };
 
 for (const { key, run, needs } of SOURCES) {
@@ -379,6 +468,50 @@ for (const { key, run, needs } of SOURCES) {
 // "NONE". Fill both from the SEC's CIK-to-ticker list (also backfills old rows).
 if (index) console.log(`tickers: filled ${fillTickers(data.events, index)} from ${index.size} companies`);
 
+// Merge this run's events and one more quarterly data set (if any is due) into the year of history.
+const historyPrev = await readFile(HISTORY, 'utf8').then(JSON.parse).catch(() => []);
+const hist = new Map(historyPrev.map((e) => [e.id, e]));
+const sinceHist = new Date(now - CFG.historyDays * 864e5).toISOString().slice(0, 10);
+const keepInHistory = (e) => e.source !== 'form4' || (e.value ?? 0) >= (e.tenPct ? CFG.historyTenPctMin : CFG.historyMin);
+if (CFG.secUserAgent) {
+  const due = quartersBack(now, CFG.historyDays).find((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 20 * 36e5);
+  if (due) {
+    try {
+      const files = unzip(await sec(datasetUrl(due), 'buffer'), ['SUBMISSION.TSV', 'REPORTINGOWNER.TSV', 'NONDERIV_TRANS.TSV']);
+      const ev = datasetEvents({ submission: files.get('SUBMISSION.TSV').toString(), owner: files.get('REPORTINGOWNER.TSV').toString(), trans: files.get('NONDERIV_TRANS.TSV').toString() },
+        { minValue: CFG.historyMin, tenPctMin: CFG.historyTenPctMin, since: sinceHist });
+      for (const e of ev) if (!hist.has(e.id)) hist.set(e.id, e);
+      datasets[due] = { done: true, events: ev.length, at: now.toISOString() };
+      console.log(`history: loaded ${due} data set, ${ev.length} trades of $${CFG.historyMin / 1e6}M+`);
+    } catch (e) {
+      datasets[due] = { tried: now.toISOString(), error: e.message };
+      console.warn(`history: ${due} data set unavailable (${e.message})`);
+    }
+  }
+}
+state.datasets = datasets;
+for (const e of data.events) if (keepInHistory(e)) hist.set(e.id, e);
+if (index) fillTickers([...hist.values()], index);
+const history = [...hist.values()].filter((e) => (e.time ?? '').slice(0, 10) >= sinceHist).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+const doneQ = Object.keys(datasets).filter((q) => datasets[q].done).sort();
+const histFmt = (d) => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+data.history = {
+  url: CFG.historyUrl, count: history.length, minValue: CFG.historyMin, keepDays: CFG.keepDays,
+  from: history.at(-1)?.time?.slice(0, 10) ?? null,
+  note: doneQ.length ? `Trades of $${CFG.historyMin / 1e6}M or more back to ${histFmt(doneQ[0].replace(/q(\d)/, (m, n) => `-${String(n * 3 - 2).padStart(2, '0')}-01`))}.` : 'Year of history is still loading.',
+};
+await mkdir(dirname(HISTORY), { recursive: true });
+await writeFile(HISTORY, JSON.stringify(history));
+console.log(`history: ${history.length} events over ${CFG.historyDays} days (quarters loaded: ${doneQ.join(', ') || 'none'})`);
+if (data.sources.form4?.status === 'ok') data.sources.form4.note += ` ${data.history.note}`;
+
+// Every SEC-listed company, for the page's look-up box.
+if (tickerList) {
+  data.tickersUrl = CFG.tickersUrl;
+  await mkdir(dirname(TICKERS), { recursive: true });
+  await writeFile(TICKERS, JSON.stringify(Object.values(tickerList).map((r) => [r.ticker, r.title, r.cik_str])));
+}
+
 const cutoff = now.getTime() - CFG.keepDays * 864e5;
 data.events = data.events
   .filter((e) => !(Date.parse(e.time) < cutoff))
@@ -386,7 +519,7 @@ data.events = data.events
 
 data.quotesBase = CFG.quotesBase;
 try {
-  const note = await quotes(data.events, index);
+  const note = await quotes(data.events, index, history);
   data.sources.quotes = { status: 'ok', note, lastSuccess: now.toISOString() };
   console.log(`quotes: ${note}`);
 } catch (e) {
@@ -395,24 +528,42 @@ try {
 }
 
 // Sector for every ticker on the tape plus the watchlist, from its SEC industry code.
-const tracked = [...new Set([...data.events.map((e) => e.ticker).filter(Boolean), ...WATCHLIST])];
+const tracked = [...new Set([...data.events.map((e) => e.ticker).filter(Boolean), ...WATCHLIST, ...historyTickers(history, new Set())])];
 if (index) {
   let budget = CFG.profilesPerRun;
   for (const t of tracked) {
     const cik = index.cikOf(t);
     const had = profilesState[t];
-    if (!cik || budget <= 0 || (had && now - Date.parse(had.at) < 30 * 864e5)) continue;
+    if (!cik || budget <= 0 || (had?.v === 2 && now - Date.parse(had.at) < 30 * 864e5)) continue;
     budget--;
     try { ctx.profile(t, await submissions(cik)); } catch (e) { console.warn(`  profile ${t}: ${e.message}`); }
   }
 }
 state.profiles = Object.fromEntries(Object.entries(profilesState).filter(([t]) => tracked.includes(t)));
+
+// What each company does: Wikidata (by CIK, else US ticker) -> Wikipedia summary.
+const aboutState = { ...(state.about ?? {}) };
+const needAbout = tracked.filter((t) => !aboutState[t] || now - Date.parse(aboutState[t].at) > 30 * 864e5).slice(0, CFG.aboutPerRun);
+if (needAbout.length) {
+  try { console.log(`about: ${await companyAbout(needAbout, index, aboutState)}`); } catch (e) { console.warn(`about: lookup failed (${e.message})`); }
+}
+state.about = Object.fromEntries(Object.entries(aboutState).filter(([t]) => tracked.includes(t)));
+
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
 data.profiles = Object.fromEntries(tracked.map((t) => {
   const p = state.profiles[t];
+  const a = state.about[t];
   const sector = sectorOf(p?.sic, t);
-  return sector ? [t, { sector, industry: p?.industry ?? null }] : null;
+  const company = data.events.find((e) => e.ticker === t)?.company ?? p?.name ?? t;
+  const about = a?.about ?? secAbout(p, company);
+  if (!sector && !about) return null;
+  const hqSec = p?.city ? `${p.city.toLowerCase().replace(/(^|\s)([a-z])/g, (m, s1, c) => s1 + c.toUpperCase())}${p.region ? `, ${p.region}` : ''}` : null;
+  return [t, clean({
+    sector, industry: p?.industry, about, aboutSource: a?.about ? 'Wikipedia' : about ? 'SEC' : null, aboutUrl: a?.aboutUrl, tagline: a?.tagline,
+    hq: a?.hq ?? hqSec, founded: a?.founded, employees: a?.employees, ceo: a?.ceo, website: p?.website,
+  })];
 }).filter(Boolean));
-console.log(`profiles: ${Object.keys(data.profiles).length} of ${tracked.length} tickers have a sector`);
+console.log(`profiles: ${Object.values(data.profiles).filter((p) => p.sector).length} of ${tracked.length} tickers have a sector, ${Object.values(data.profiles).filter((p) => p.aboutSource === 'Wikipedia').length} a Wikipedia overview`);
 
 await mkdir(dirname(DATA), { recursive: true });
 await mkdir(dirname(STATE), { recursive: true });

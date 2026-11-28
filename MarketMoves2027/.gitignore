@@ -1,3 +1,5 @@
 site/data.json
 site/quotes/
+site/history.json
+site/tickers.json
 .state.json

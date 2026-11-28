@@ -71,6 +71,45 @@ Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
 
+## A year of history and stock look-up
+
+- **Time windows** go from 24 hours to 1 year. `data.json` carries every
+  event from the last 45 days (`KEEP_DAYS`). For 90 days, 6 months and 1 year
+  the page also loads `history.json` (on the data branch): a year of insider
+  trades of $1M or more ($250K or more for 10% owners), plus every 13D/13G
+  and ETF trade collected.
+- **Where the year comes from:** the SEC's quarterly Insider Transactions Data
+  Sets (one ZIP per quarter, every Form 3/4/5 as tables). One quarter is
+  loaded per run until the last four are in. The days after the newest data
+  set are caught up filing by filing from the daily index (1,000 filings per
+  run). The Form 4 card shows both. 13D/13G and ETF history only goes back
+  to when this dashboard started collecting them.
+- **Look up any stock:** the box at the top searches every SEC-listed company
+  (`tickers.json`, about 10,000) by ticker or name. Picking one opens its
+  drawer.
+  - **Full drawer** (price chart, statistics, financials): the tape, the
+    watchlist and the 400 most active names of the year (`HISTORY_QUOTES`).
+    The year's names refresh about once a day.
+  - **Other stocks:** the company's name, any big-money activity, and links
+    to Yahoo Finance and SEC filings. Browsers can't load Yahoo prices
+    directly, so prices are only collected by the workflow.
+
+## Watchlist, recently viewed and company overviews
+
+- **Watchlist:** the heart next to a ticker (in the tape, the summary column
+  or the stock drawer) saves it to the Watchlist in the left column. The
+  **Group** filter's "My watchlist" option filters the tape to it.
+- **Recently viewed:** the last 10 stocks opened in the drawer.
+- Both are stored in the browser (`localStorage`). There is no server, so
+  each browser and device keeps its own lists.
+- **Company overview:** "About" in the summary column and the drawer. The
+  company is found on Wikidata by its SEC CIK number, or by its NASDAQ/NYSE
+  ticker, and the first sentences of its English Wikipedia article are shown
+  with headquarters, founding year, CEO and headcount. Companies without an
+  article get a sentence built from their SEC registration (industry code,
+  business address, state of incorporation). Overviews refresh every 30 days,
+  up to 150 lookups per run (`ABOUT_PER_RUN`).
+
 ## Stock drawer
 
 Click any ticker (in the chart or the tape) to open a 600px panel from the
