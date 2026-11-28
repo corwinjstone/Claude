@@ -22,9 +22,9 @@ export function addToPeople(shards, events, { minValue = 500_000, tenPctMin = 25
     const date = String(e.tradeDate || e.time || '').slice(0, 10);
     if (!e.owners?.length || date < since) continue;
     const stake = e.source === 'sched13';
-    if (!stake && (e.source !== 'form4' || (e.value ?? 0) < (e.tenPct ? tenPctMin : minValue))) continue;
+    if (!stake && !((e.source === 'form4' || e.source === '13f') && (e.value ?? 0) >= (e.tenPct ? tenPctMin : minValue))) continue;
     const action = stake ? (e.activist ? '13D' : '13G') : e.action;
-    const acc = String(e.id).split(':')[1] ?? e.id;
+    const acc = e.acc ?? String(e.id).split(':')[1] ?? e.id; // 13F events carry their filing number
     for (const o of e.owners) {
       if (!o.cik) continue;
       const cik = String(Number(o.cik));
@@ -32,7 +32,7 @@ export function addToPeople(shards, events, { minValue = 500_000, tenPctMin = 25
       const p = (shard[cik] ??= { n: o.name, r: {}, t: [] });
       if (o.name && o.name.length >= (p.n?.length ?? 0)) p.n = o.name;
       if (e.ticker && o.role) p.r[e.ticker] = o.role;
-      if (p.t.some((r) => r[7] === acc && r[3] === action)) continue;
+      if (p.t.some((r) => r[7] === acc && r[3] === action && r[1] === (e.ticker ?? null))) continue; // one 13F filing covers many stocks
       p.t.push([date, e.ticker ?? null, e.company ?? null, action, e.shares ?? null, e.price ? Number(e.price.toFixed(4)) : null, e.value != null ? Math.round(e.value) : null, acc, e.pct ?? null]);
       added++;
     }

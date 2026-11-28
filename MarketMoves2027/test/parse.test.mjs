@@ -95,6 +95,11 @@ test('form 4 keeps only open-market trades and sums fills', () => {
   assert.equal(ev.tenPct, true);
   assert.deepEqual(ev.tags, ['10% owner']);
   assert.deepEqual(ev.owners, [{ cik: '2222222', name: 'Big Fund Partners LP', role: '10% owner' }]);
+  assert.equal(ev.plan, false);
+  const planned = parseForm4(FORM4.replace('<issuer>', '<aff10b5One>1</aff10b5One><issuer>'));
+  assert.equal(planned.plan, true);
+  assert.deepEqual(form4Events(filing, planned)[0].tags, ['10% owner', 'Planned (10b5-1)']);
+  assert.equal(parseForm4(FORM4.replace('</ownershipDocument>', '<footnotes><footnote id="F1">Sold under a Rule 10b5-1 trading plan adopted May 1.</footnote></footnotes></ownershipDocument>')).plan, true);
   assert.equal(ev.tradeDate, '2026-11-24');
   assert.equal(form4Events(filing, parsed, { minValue: 2e6 }).length, 0);
 });

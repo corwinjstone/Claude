@@ -33,3 +33,10 @@ test('trades are filed under each owner, deduplicated, with roles per ticker', (
   assert.equal(shards[49]['1197649'], undefined); // its only trade was before the cutoff
   assert.deepEqual(shards[42]['42'].t.map((r) => r[0]), ['2026-11-25']); // the fund's August buy is pruned
 });
+
+test('one 13F filing yields a profile row per stock', () => {
+  const shards = {};
+  const mk = (ticker) => ({ id: `13f:2026-06-30:${ticker}:1`, source: '13f', acc: '0000001-26-9', tradeDate: '2026-06-30', time: '2026-08-14T21:00:00Z', ticker, action: 'buy', value: 9e8, owners: [{ cik: '1', name: 'BIG FUND', role: '13F filer' }] });
+  assert.equal(addToPeople(shards, [mk('NVDA'), mk('AAPL'), mk('NVDA')]), 2);
+  assert.deepEqual(shards[1]['1'].t.map((r) => r[1]).sort(), ['AAPL', 'NVDA']);
+});
