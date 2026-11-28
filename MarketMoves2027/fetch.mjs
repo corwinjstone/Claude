@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEdgarFeed, parseForm4, form4Events, schedule13Event, parseArkHoldings, diffHoldings, tickerIndex, fillTickers } from './lib/parse.mjs';
 import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/market.mjs';
 import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
-import { quartersBack, quarterEnd, datasetUrl, unzip, datasetEvents } from './lib/datasets.mjs';
+import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -474,10 +474,15 @@ const hist = new Map(historyPrev.map((e) => [e.id, e]));
 const sinceHist = new Date(now - CFG.historyDays * 864e5).toISOString().slice(0, 10);
 const keepInHistory = (e) => e.source !== 'form4' || (e.value ?? 0) >= (e.tenPct ? CFG.historyTenPctMin : CFG.historyMin);
 if (CFG.secUserAgent) {
-  const due = quartersBack(now, CFG.historyDays).find((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 20 * 36e5);
+  const due = quartersBack(now, CFG.historyDays).find((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 6 * 36e5);
   if (due) {
     try {
-      const files = unzip(await sec(datasetUrl(due), 'buffer'), ['SUBMISSION.TSV', 'REPORTINGOWNER.TSV', 'NONDERIV_TRANS.TSV']);
+      let zip = null, lastErr = null;
+      for (const url of datasetUrls(due)) {
+        try { zip = await sec(url, 'buffer'); break; } catch (e) { lastErr = e; }
+      }
+      if (!zip) throw lastErr;
+      const files = unzip(zip, ['SUBMISSION.TSV', 'REPORTINGOWNER.TSV', 'NONDERIV_TRANS.TSV']);
       const ev = datasetEvents({ submission: files.get('SUBMISSION.TSV').toString(), owner: files.get('REPORTINGOWNER.TSV').toString(), trans: files.get('NONDERIV_TRANS.TSV').toString() },
         { minValue: CFG.historyMin, tenPctMin: CFG.historyTenPctMin, since: sinceHist });
       for (const e of ev) if (!hist.has(e.id)) hist.set(e.id, e);

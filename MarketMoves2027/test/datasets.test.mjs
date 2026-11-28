@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { quartersBack, quarterEnd, unzip, tsv, isoDate, datasetEvents } from '../lib/datasets.mjs';
+import { quartersBack, quarterEnd, datasetUrls, unzip, tsv, isoDate, datasetEvents } from '../lib/datasets.mjs';
 
 // Build a real ZIP (one deflated, one stored entry) to exercise the reader.
 function makeZip(files) {
@@ -25,6 +25,7 @@ test('quarters covering the last year, newest first', () => {
   assert.deepEqual(quartersBack(new Date('2026-11-28T12:00Z'), 365), ['2026q3', '2026q2', '2026q1', '2025q4']);
   assert.equal(quarterEnd('2026q3'), '2026-09-30');
   assert.equal(quarterEnd('2025q4'), '2025-12-31');
+  assert.deepEqual(datasetUrls('2026q3').map((u) => u.split('/files/')[1].split('/')[0]), ['datastandardsinnovation', 'structureddata']);
 });
 
 test('zip reader handles deflated and stored entries', () => {

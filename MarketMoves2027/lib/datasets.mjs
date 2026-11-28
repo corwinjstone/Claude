@@ -7,7 +7,11 @@ import { inflateRawSync } from 'node:zlib';
 import { cleanSymbol } from './parse.mjs';
 import { filingUrls } from './sec.mjs';
 
-export const datasetUrl = (q) => `https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/${q}_form345.zip`;
+// The SEC publishes the newest quarters under one folder and moves older ones to the archive folder.
+export const datasetUrls = (q) => [
+  `https://www.sec.gov/files/datastandardsinnovation/data/insider-transactions-data-sets/${q}_form345.zip`,
+  `https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/${q}_form345.zip`,
+];
 
 /** Quarters ("2026q3") that overlap the last `days` days and have ended. */
 export function quartersBack(now, days) {
