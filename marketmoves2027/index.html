@@ -149,8 +149,13 @@ header.top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baselin
 .banner b { font-weight: 600; }
 
 /* sources */
-.sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.src { all: unset; box-sizing: border-box; cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); min-width: 0; }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.src { all: unset; box-sizing: border-box; cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+.hold { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 0; }
+.hold th { position: static; padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: none; text-align: right; }
+.hold th:first-child, .hold td:first-child { text-align: left; }
+.hold td { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.hold td.up { color: var(--up); } .hold td.down { color: var(--down); }
 .src:hover { background: var(--chip); }
 .src:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .src[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
@@ -360,7 +365,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
         <select id="sector"><option value="">All sectors</option></select>
       </div>
       <div class="fgroup"><label for="srcSel">Source</label>
-        <select id="srcSel"><option value="">All sources</option><option value="etf">Active ETF trades</option><option value="form4">Form 4 insiders and 10% owners</option><option value="sched13">13D / 13G stakes</option><option value="offex">Off-exchange volume spikes</option></select>
+        <select id="srcSel"><option value="">All sources</option><option value="etf">Active ETF trades</option><option value="form4">Form 4 insiders and 10% owners</option><option value="sched13">13D / 13G stakes</option><option value="offex">Off-exchange volume spikes</option><option value="f13">13F fund holdings</option></select>
       </div>
       <div class="fgroup"><label for="dir">Direction</label>
         <select id="dir"><option value="">Buying and selling</option><option value="buy">Buying</option><option value="sell">Selling</option></select>
@@ -454,8 +459,9 @@ const SOURCES = [
   { key: 'form4', name: 'Form 4 insiders and 10% owners', delay: 'Within 2 business days', named: 'Names the filer', ev: ['form4'] },
   { key: 'sched13', name: '13D / 13G stakes over 5%', delay: '5 to 10 days', named: 'Names the fund', ev: ['sched13'] },
   { key: 'offex', name: 'Off-exchange volume spikes', delay: 'Next morning', named: 'Anonymous totals', ev: ['offex', 'darkpool', 'options'] },
+  { key: 'f13', name: '13F fund holdings', delay: 'Quarterly, up to 45 days', named: 'Names the fund', ev: ['13f'] },
 ];
-const SRC_LABEL = { etf: 'ETF', form4: 'Form 4', sched13: '13D/G', offex: 'FINRA', darkpool: 'Dark pool', options: 'Options' };
+const SRC_LABEL = { etf: 'ETF', form4: 'Form 4', sched13: '13D/G', offex: 'FINRA', '13f': '13F', darkpool: 'Dark pool', options: 'Options' };
 const STATUS = { ok: '● Live', off: '○ Not connected', error: '▲ Failing', stale: '▲ Stale' };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -506,7 +512,7 @@ function sampleEvents() {
   ];
 }
 
-const isFund = (e) => e.source === 'etf' || e.source === 'sched13' || e.tenPct;
+const isFund = (e) => e.source === 'etf' || e.source === 'sched13' || e.source === '13f' || e.tenPct;
 const WIN_LABEL = { 1: '24 hours', 7: '7 days', 30: '30 days', 90: '90 days', 182: '6 months', 365: '1 year' };
 
 // ------------------------------------------------ a year of history, on demand
@@ -860,6 +866,7 @@ function renderDrawer() {
       ${f ? '' : '<p class="note">Earnings and ratios come from SEC filings and are added within a few days of a ticker reaching the tape. Funds, foreign listings and private companies have none.</p>'}
     </section>
     ${offexHtml(drawer.ticker)}
+    ${holdersHtml(drawer.ticker)}
     ${aboutHtml(drawer.ticker, q.name ?? nice(data.events.find((x) => x.ticker === drawer.ticker)?.company))}
     ${earningsHtml(f)}
     ${activityHtml(drawer.ticker)}
@@ -875,6 +882,30 @@ function renderDrawer() {
 }
 
 /** Last 20 trading days of FINRA off-exchange volume, with spike days highlighted. */
+/** Which funds hold the stock and how many bought or sold last quarter (13F). */
+let holders = null, holdersLoading = null;
+function loadHolders() {
+  if (holders || holdersLoading || !data.holdersUrl) return;
+  holdersLoading = fetch(data.holdersUrl, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((h) => { holders = h; if (drawer.ticker && drawer.quote) renderDrawer(); }).catch(() => { holdersLoading = null; });
+}
+function holdersHtml(t) {
+  if (!holders) { loadHolders(); return ''; }
+  const h = holders[t];
+  if (!h?.top?.length) return '';
+  const q = (iso) => `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1} ${iso.slice(0, 4)}`;
+  return `<section class="d-sec">
+    <h3>Funds (13F)</h3>
+    <p class="note">${h.funds.toLocaleString('en-US')} large managers reported holding ${esc(t)} at the end of ${q(h.period)}. Compared with ${q(h.prev)}, ${h.buyers.toLocaleString('en-US')} added (${h.opened} new) and ${h.sellers.toLocaleString('en-US')} cut (${h.closed} sold out), a net ${h.netShares >= 0 ? 'gain' : 'drop'} of ${count(Math.abs(h.netShares))} shares.</p>
+    <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="hold">
+      <thead><tr><th>Largest holders</th><th>Shares</th><th>Value</th><th>Change in ${q(h.period)}</th></tr></thead>
+      <tbody>${h.top.map(([name, cik, shares, value, chg]) => `<tr>
+        <td>${personBtn(cik, name)}</td><td>${count(shares)}</td><td>${money(value)}</td>
+        <td class="${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}">${chg ? `${chg > 0 ? '+' : '−'}${count(Math.abs(chg))}` : '–'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+}
+
 function offexHtml(t) {
   const o = prices?.[t]?.o;
   if (!o?.t?.length) return '';
@@ -1112,6 +1143,7 @@ function story(e) {
       else if (before > 0) out.push(`They now hold ${sh(after)} shares, ${e.action === 'buy' ? 'up' : 'down'} ${Math.round((e.shares / before) * 100)}% from before the trade.`);
     }
     out.push(`It was disclosed on a Form 4 ${ago(e.time)}.`);
+    if (e.plan) out.push(`The trade was made under a Rule 10b5-1 trading plan, set up in advance so its timing was decided months earlier. That makes it weaker evidence of what ${who} thinks today.`);
     out.push(e.action === 'buy'
       ? 'Open-market purchases are paid for in cash at market prices, which is why they get more attention than stock grants or option exercises.'
       : 'Insiders sell for many reasons, including taxes, diversification and pre-arranged 10b5-1 trading plans, so one sale says less than a purchase does.');
@@ -1134,6 +1166,11 @@ function story(e) {
     out.push(e.activist
       ? 'A 13D is for investors who may try to influence the company, for example by seeking board seats, pushing for a sale or changing strategy.'
       : 'A 13G is the short form for investors who don’t intend to influence the company, such as index funds and other passive holders.');
+  } else if (e.source === '13f') {
+    const q = (iso) => (iso ? `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1} ${iso.slice(0, 4)}` : 'the quarter');
+    const verb = { 'New position': `opened a new position in ${co}${tk}, buying`, Added: `added`, Trimmed: `trimmed its position, selling`, Exited: `sold its entire position in ${co}${tk},` }[e.kind] ?? (e.action === 'buy' ? 'bought' : 'sold');
+    out.push(`${who} ${verb} ${sh(e.shares)} shares${e.kind === 'Added' || e.kind === 'Trimmed' ? ` of ${co}${tk}` : ''} during ${q(e.tradeDate)}, worth about ${money(e.value)}.${e.detail ? ` ${e.detail}.` : ''}`);
+    out.push('Funds managing $100M or more must report their US stock holdings every quarter, within 45 days of quarter end. This compares the fund’s holding with the quarter before, so the trades could have happened any time in that quarter and may since have been reversed.');
   } else if (e.source === 'offex') {
     const mult = e.ratio ? `${e.ratio.toFixed(1)} times` : 'well above';
     out.push(`Off-exchange trading in ${e.ticker} reached ${sh(e.shares)} shares on ${day(e.tradeDate)}, ${mult} its 20-day average of ${sh(e.avg)} shares${e.value ? `, roughly ${money(e.value)} at a recent price` : ''}.`);
@@ -1644,7 +1681,7 @@ async function load() {
     const res = await fetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null, pricesUrl: d.pricesUrl ?? null, analysisUrl: d.analysisUrl ?? null, ai: d.ai ?? null };
+    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null, pricesUrl: d.pricesUrl ?? null, analysisUrl: d.analysisUrl ?? null, ai: d.ai ?? null, holdersUrl: d.holdersUrl ?? null };
     mergeHistory();
     $('updated').textContent = d.updatedAt ? `Updated ${stamp(d.updatedAt)} (${ago(d.updatedAt)})` : '';
   } catch {
