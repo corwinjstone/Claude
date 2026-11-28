@@ -71,6 +71,22 @@ Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
 
+## Watchlist, recently viewed and company overviews
+
+- **Watchlist:** the heart next to a ticker (in the tape, the summary column
+  or the stock drawer) saves it to the Watchlist in the left column. The
+  **Group** filter's "My watchlist" option filters the tape to it.
+- **Recently viewed:** the last 10 stocks opened in the drawer.
+- Both are stored in the browser (`localStorage`). There is no server, so
+  each browser and device keeps its own lists.
+- **Company overview:** "About" in the summary column and the drawer. The
+  company is found on Wikidata by its SEC CIK number, or by its NASDAQ/NYSE
+  ticker, and the first sentences of its English Wikipedia article are shown
+  with headquarters, founding year, CEO and headcount. Companies without an
+  article get a sentence built from their SEC registration (industry code,
+  business address, state of incorporation). Overviews refresh every 30 days,
+  up to 150 lookups per run (`ABOUT_PER_RUN`).
+
 ## Stock drawer
 
 Click any ticker (in the chart or the tape) to open a 600px panel from the

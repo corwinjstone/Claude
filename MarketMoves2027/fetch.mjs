@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEdgarFeed, parseForm4, form4Events, schedule13Event, parseArkHoldings, diffHoldings, tickerIndex, fillTickers } from './lib/parse.mjs';
 import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/market.mjs';
 import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
+import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(process.env.DATA_FILE ?? `${HERE}/site/data.json`);
@@ -36,6 +37,7 @@ const CFG = {
   backfillPerRun: Number(process.env.FORM4_BACKFILL_PER_RUN ?? 300), // filings read per run while catching up
   watchPerRun: Number(process.env.WATCH_PER_RUN ?? 250), // watchlist filings read per run
   profilesPerRun: Number(process.env.PROFILES_PER_RUN ?? 120),
+  aboutPerRun: Number(process.env.ABOUT_PER_RUN ?? 150), // company overviews looked up per run
 };
 
 const ARK_BASE = 'https://assets.ark-funds.com/fund-documents/funds-etf-csv/';
@@ -273,6 +275,46 @@ async function fundamentals(cik) {
   return buildFundamentals({ revenue, netIncome, eps, shares, dilutedShares }, cik);
 }
 
+const WIKI_HEADERS = { 'User-Agent': 'market-moves-dashboard/1.0 (open-source finance dashboard)' };
+async function sparql(query) {
+  return get(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+    { headers: { ...WIKI_HEADERS, Accept: 'application/sparql-results+json' }, as: 'json' });
+}
+async function companyAbout(tickers, index, out) {
+  const facts = new Map();
+  const byCik = tickers.filter((t) => index?.cikOf(t));
+  for (let i = 0; i < byCik.length; i += 60) {
+    const batch = byCik.slice(i, i + 60);
+    const m = parseSparql(await sparql(sparqlByCik(batch.map((t) => index.cikOf(t)))));
+    for (const t of batch) { const f = m.get(String(index.cikOf(t)).padStart(10, '0')); if (f) facts.set(t, f); }
+  }
+  const rest = tickers.filter((t) => !facts.has(t));
+  for (let i = 0; i < rest.length; i += 60) {
+    const m = parseSparql(await sparql(sparqlByTicker(rest.slice(i, i + 60))));
+    for (const t of rest.slice(i, i + 60)) if (m.has(t)) facts.set(t, m.get(t));
+  }
+  // Wikipedia rate-limits bursts, so one request at a time with a short pause.
+  // A failed fetch is not recorded, so it is retried on the next run.
+  let wiki = 0, failed = 0;
+  for (const t of tickers) {
+    const f = facts.get(t) ?? {};
+    let w = null;
+    const title = articleTitle(f.article);
+    if (title) {
+      await sleep(250);
+      try { w = wikiAbout(await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { headers: WIKI_HEADERS, as: 'json' })); } catch (e) {
+        failed++;
+        if (failed <= 3) console.warn(`  about ${t}: ${e.message}`);
+        continue;
+      }
+    }
+    if (w) wiki++;
+    const { article, ...rest2 } = f;
+    out[t] = { ...rest2, ...(w ?? {}), at: now.toISOString() };
+  }
+  return `${facts.size} of ${tickers.length} matched on Wikidata, ${wiki} with a Wikipedia summary${failed ? `, ${failed} to retry` : ''}`;
+}
+
 async function pool(items, size, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
@@ -351,7 +393,14 @@ if (CFG.secUserAgent) {
 const profilesState = { ...(state.profiles ?? {}) };
 const ctx = {
   index,
-  profile(t, json) { profilesState[t] = { sic: json.sic ?? null, industry: json.sicDescription ?? null, at: now.toISOString() }; },
+  profile(t, json) {
+    const biz = json.addresses?.business ?? {};
+    profilesState[t] = {
+      v: 2, sic: json.sic ?? null, industry: json.sicDescription ?? null, name: json.name ?? null,
+      city: biz.city ?? null, region: biz.stateOrCountryDescription ?? biz.stateOrCountry ?? null,
+      incorporated: json.stateOfIncorporationDescription || null, website: json.website || null, at: now.toISOString(),
+    };
+  },
 };
 
 for (const { key, run, needs } of SOURCES) {
@@ -401,18 +450,36 @@ if (index) {
   for (const t of tracked) {
     const cik = index.cikOf(t);
     const had = profilesState[t];
-    if (!cik || budget <= 0 || (had && now - Date.parse(had.at) < 30 * 864e5)) continue;
+    if (!cik || budget <= 0 || (had?.v === 2 && now - Date.parse(had.at) < 30 * 864e5)) continue;
     budget--;
     try { ctx.profile(t, await submissions(cik)); } catch (e) { console.warn(`  profile ${t}: ${e.message}`); }
   }
 }
 state.profiles = Object.fromEntries(Object.entries(profilesState).filter(([t]) => tracked.includes(t)));
+
+// What each company does: Wikidata (by CIK, else US ticker) -> Wikipedia summary.
+const aboutState = { ...(state.about ?? {}) };
+const needAbout = tracked.filter((t) => !aboutState[t] || now - Date.parse(aboutState[t].at) > 30 * 864e5).slice(0, CFG.aboutPerRun);
+if (needAbout.length) {
+  try { console.log(`about: ${await companyAbout(needAbout, index, aboutState)}`); } catch (e) { console.warn(`about: lookup failed (${e.message})`); }
+}
+state.about = Object.fromEntries(Object.entries(aboutState).filter(([t]) => tracked.includes(t)));
+
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
 data.profiles = Object.fromEntries(tracked.map((t) => {
   const p = state.profiles[t];
+  const a = state.about[t];
   const sector = sectorOf(p?.sic, t);
-  return sector ? [t, { sector, industry: p?.industry ?? null }] : null;
+  const company = data.events.find((e) => e.ticker === t)?.company ?? p?.name ?? t;
+  const about = a?.about ?? secAbout(p, company);
+  if (!sector && !about) return null;
+  const hqSec = p?.city ? `${p.city.toLowerCase().replace(/(^|\s)([a-z])/g, (m, s1, c) => s1 + c.toUpperCase())}${p.region ? `, ${p.region}` : ''}` : null;
+  return [t, clean({
+    sector, industry: p?.industry, about, aboutSource: a?.about ? 'Wikipedia' : about ? 'SEC' : null, aboutUrl: a?.aboutUrl, tagline: a?.tagline,
+    hq: a?.hq ?? hqSec, founded: a?.founded, employees: a?.employees, ceo: a?.ceo, website: p?.website,
+  })];
 }).filter(Boolean));
-console.log(`profiles: ${Object.keys(data.profiles).length} of ${tracked.length} tickers have a sector`);
+console.log(`profiles: ${Object.values(data.profiles).filter((p) => p.sector).length} of ${tracked.length} tickers have a sector, ${Object.values(data.profiles).filter((p) => p.aboutSource === 'Wikipedia').length} a Wikipedia overview`);
 
 await mkdir(dirname(DATA), { recursive: true });
 await mkdir(dirname(STATE), { recursive: true });
