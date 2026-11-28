@@ -643,7 +643,7 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // only runs when a newer quarter appears (checked twice a day).
 // When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
 let f13Replace = null;
-const F13_VERSION = 7;
+const F13_VERSION = 8;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
@@ -676,6 +676,13 @@ if (CFG.secUserAgent && index) {
         const prevQ = lateQ?.period === prevRaw.period ? mergeLate(prevRaw, lateQ) : prevRaw;
         const { events, holders, diag } = compare13F(nowQ, prevQ, {
           priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,
+          // Split-adjusted close on or just before a date, from the year of closes in prices.json.
+          closeAt: (t, iso) => {
+            const day = Math.floor(Date.parse(iso + 'T12:00Z') / 864e5);
+            let c = null;
+            for (const [d, v] of priceFile[t]?.s ?? []) { if (d <= day) c = v; else break; }
+            return c;
+          },
         });
         const names = new Map(Object.values(tickerList ?? {}).map((r) => [r.ticker, r.title]));
         const fresh = new Set(events.map((e) => e.id));
