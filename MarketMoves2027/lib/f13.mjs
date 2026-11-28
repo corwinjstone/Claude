@@ -66,14 +66,21 @@ const table = (text) => {
  * track, each manager's holding: holdings[cusip] = { name, holders: Map(cik -> { sh, val }) }.
  * `tickerOf(issuerName)` maps 13F issuer names to tickers; `tracked` limits memory.
  */
-export async function read13F(buf, { tickerOf, tracked }) {
+export async function read13F(buf, { tickerOf, tracked, period: wanted = null }) {
   const files = unzip(buf, ['SUBMISSION.TSV', 'COVERPAGE.TSV']);
   const cover = new Map(table(files.get('COVERPAGE.TSV').toString()).map((r) => [r.ACCESSION_NUMBER, r]));
   const subs = table(files.get('SUBMISSION.TSV').toString())
-    .filter((r) => r.SUBMISSIONTYPE === '13F-HR' && !/^Y/i.test(cover.get(r.ACCESSION_NUMBER)?.ISAMENDMENT ?? ''));
+    // Originals, plus amendments that restate the whole report (they replace the original).
+    .filter((r) => {
+      const c = cover.get(r.ACCESSION_NUMBER) ?? {};
+      if (r.SUBMISSIONTYPE === '13F-HR') return !/^Y/i.test(c.ISAMENDMENT ?? '');
+      return r.SUBMISSIONTYPE === '13F-HR/A' && /RESTATEMENT/i.test(c.AMENDMENTTYPE ?? '');
+    });
   const periods = new Map();
   for (const r of subs) { const p = isoDate(r.PERIODOFREPORT); periods.set(p, (periods.get(p) ?? 0) + 1); }
-  const period = [...periods].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  // The quarter most filings cover, unless a specific (earlier) quarter is asked for:
+  // late filings for the previous quarter land in the next data set.
+  const period = wanted ?? [...periods].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   // One filing per manager for the quarter: the latest filed.
   const byCik = new Map();
   for (const r of subs) {
@@ -105,6 +112,19 @@ export async function read13F(buf, { tickerOf, tracked }) {
     holdings.set(cusip, h);
   }
   return { period, filers: byCik, holdings };
+}
+
+/** Add late filings for `extra`'s quarter to `q`, for managers `q` doesn't have yet. */
+export function mergeLate(q, extra) {
+  if (!extra || extra.period !== q.period) return q;
+  for (const [cik, f] of extra.filers) if (!q.filers.has(cik)) q.filers.set(cik, f);
+  const added = new Set([...extra.filers.keys()].filter((cik) => q.filers.get(cik) === extra.filers.get(cik)));
+  for (const [cusip, h] of extra.holdings) {
+    const into = q.holdings.get(cusip) ?? { ticker: h.ticker, name: h.name, holders: new Map() };
+    for (const [cik, x] of h.holders) if (added.has(cik)) into.holders.set(cik, x);
+    q.holdings.set(cusip, into);
+  }
+  return q;
 }
 
 /**
@@ -139,6 +159,8 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
     const moves = [];
     let buyers = 0, sellers = 0, opened = 0, closed = 0, netSh = 0;
     for (const cik of ciks) {
+      // Only managers that filed for both quarters: a missing or late filing is not a trade.
+      if (!now.filers.has(cik) || !prev.filers.has(cik)) continue;
       const a = t.prev.get(cik)?.sh ?? 0, b = t.now.get(cik)?.sh ?? 0;
       const d = b - a;
       if (!d) continue;
@@ -146,8 +168,8 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
       if (d > 0) buyers++; else sellers++;
       if (!a) opened++;
       if (!b) closed++;
-      const unit = b ? (t.now.get(cik).val / b) : (t.prev.get(cik).val / a);
-      moves.push({ cik, a, b, d, value: Math.abs(d) * (unit || t.price) });
+      // Valued at the stock's market price: some filings report values in the wrong units.
+      moves.push({ cik, a, b, d, value: Math.abs(d) * t.price });
     }
     const filerOf = (cik) => now.filers.get(cik) ?? prev.filers.get(cik);
     const pick = (list) => list.filter((m) => m.value >= minValue).sort((x, y) => y.value - x.value).slice(0, perSide);
@@ -176,8 +198,9 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
         url: acc ? `https://www.sec.gov/Archives/edgar/data/${Number(m.cik)}/${acc.replace(/-/g, '')}/${acc}-index.htm` : null,
       });
     }
-    const top = [...t.now].sort((x, y) => y[1].val - x[1].val).slice(0, topHolders)
-      .map(([cik, x]) => [filerOf(cik)?.name ?? cik, String(Number(cik)), Math.round(x.sh), Math.round(x.val), Math.round(x.sh - (t.prev.get(cik)?.sh ?? 0))]);
+    const top = [...t.now].sort((x, y) => y[1].sh - x[1].sh).slice(0, topHolders)
+      .map(([cik, x]) => [filerOf(cik)?.name ?? cik, String(Number(cik)), Math.round(x.sh), Math.round(x.sh * t.price),
+        prev.filers.has(cik) ? Math.round(x.sh - (t.prev.get(cik)?.sh ?? 0)) : null]);
     holders[ticker] = { period: now.period, prev: prev.period, funds: t.now.size, buyers, sellers, opened, closed, netShares: Math.round(netSh), top };
   }
   return { events, holders };

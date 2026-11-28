@@ -32,7 +32,7 @@ import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildFacts, analyze, pickForAnalysis } from './lib/ai.mjs';
-import { f13Windows, f13Urls, read13F, compare13F, quarterLabel } from './lib/f13.mjs';
+import { f13Windows, f13Urls, read13F, compare13F, quarterLabel, mergeLate } from './lib/f13.mjs';
 import { shoUrl, parseSho, ingestDay, pruneVol, weekdaysBetween, spikeEvent } from './lib/offex.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
@@ -581,7 +581,7 @@ if (CFG.secUserAgent && index) {
     // The newest window that exists, and the one before it.
     let newest = null, newestZip = null;
     for (const w of windows.slice(0, 3)) {
-      if (w.name === f13.done) break; // nothing newer than what we have
+      if (w.name === f13.done && f13.v === 2) break; // nothing newer than what we have (v2: late filings, both-quarter check)
       try { newestZip = await getZip(w.name); newest = w; break; } catch (e) { if (!/^40[34]/.test(e.message)) console.warn(`  13F ${w.name}: ${e.message}`); }
     }
     if (newest) {
@@ -592,8 +592,10 @@ if (CFG.secUserAgent && index) {
         const tracked = new Set([...data.events.map((e) => e.ticker), ...WATCHLIST, ...historyTickers(histPrev, new Set())].filter(Boolean));
         const tickerOf = (name) => index.lookup({ company: name });
         const nowQ = await read13F(newestZip, { tickerOf, tracked });
+        const lateQ = await read13F(newestZip, { tickerOf, tracked, period: new Date(Date.parse(nowQ.period + 'T12:00Z') - 80 * 864e5).toISOString().slice(0, 8) + '01' }).catch(() => null);
         newestZip = null;
-        const prevQ = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
+        const prevRaw = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
+        const prevQ = lateQ?.period === prevRaw.period ? mergeLate(prevRaw, lateQ) : prevRaw;
         const { events, holders } = compare13F(nowQ, prevQ, {
           priceOf: (t) => priceFile[t]?.p ?? null, minValue: CFG.f13MinValue, perSide: CFG.f13PerSide,
         });
@@ -601,7 +603,9 @@ if (CFG.secUserAgent && index) {
         for (const e of events) { e.company = names.get(e.ticker) ?? null; if (!ids.has(e.id)) { ids.add(e.id); data.events.push(e); } }
         await mkdir(dirname(HOLDERS), { recursive: true });
         await writeFile(HOLDERS, JSON.stringify(holders));
-        Object.assign(f13, { done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
+        // Replace the previous comparison's rows (same quarter) with this one's.
+        data.events = data.events.filter((e) => e.source !== '13f' || !e.id.startsWith(`13f:${nowQ.period}:`) || ids.has(e.id));
+        Object.assign(f13, { v: 2, done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
         console.log(`13F: ${quarterLabel(nowQ.period)} vs ${quarterLabel(prevQ.period)}: ${nowQ.filers.size} managers, ${Object.keys(holders).length} tracked stocks, ${events.length} fund moves`);
       } catch (e) {
         console.warn(`  13F: ${e.message}`);
