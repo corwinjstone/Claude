@@ -9,6 +9,10 @@
 //   QUOTES_BASE     URL the page loads those files from (default "quotes/")
 //   HISTORY_FILE    a year of larger trades, loaded by the page for long time windows
 //   HISTORY_URL     where the page loads it from (default "history.json")
+//   PEOPLE_DIR      filer profiles: 5 years of significant trades, 100 shard files
+//   PEOPLE_BASE     URL the page loads those shards from (default "people/")
+//   PRICES_FILE     today's price and a year of closes for every tracked stock (tape trendlines)
+//   PRICES_URL      where the page loads it from (default "prices.json")
 //   TICKERS_FILE    every SEC-listed ticker, for the page's stock look-up
 //   TICKERS_URL     where the page loads it from (default "tickers.json")
 //   STATE_FILE      fetcher bookkeeping (seen filings, ETF snapshots, backfill progress),
@@ -20,13 +24,17 @@ import { fileURLToPath } from 'node:url';
 import { parseEdgarFeed, parseForm4, form4Events, schedule13Event, parseArkHoldings, diffHoldings, tickerIndex, fillTickers } from './lib/parse.mjs';
 import { parseChart, buildQuote, isMarketHours, buildFundamentals } from './lib/market.mjs';
 import { WATCHLIST, parseDailyIndex, acceptanceTime, recentFilings, filingUrls, sectorOf } from './lib/sec.mjs';
-import { quartersBack, quarterEnd, datasetUrl, unzip, datasetEvents } from './lib/datasets.mjs';
+import { quartersBack, quarterEnd, datasetUrls, unzip, datasetEvents } from './lib/datasets.mjs';
+import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
+import { compactPrices } from './lib/prices.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(process.env.DATA_FILE ?? `${HERE}/site/data.json`);
 const STATE = resolve(process.env.STATE_FILE ?? `${HERE}/.state.json`);
 const HISTORY = resolve(process.env.HISTORY_FILE ?? `${HERE}/site/history.json`);
+const PEOPLE = resolve(process.env.PEOPLE_DIR ?? `${HERE}/site/people`);
+const PRICES = resolve(process.env.PRICES_FILE ?? `${HERE}/site/prices.json`);
 const TICKERS = resolve(process.env.TICKERS_FILE ?? `${HERE}/site/tickers.json`);
 
 const CFG = {
@@ -49,6 +57,11 @@ const CFG = {
   historyTenPctMin: Number(process.env.HISTORY_TEN_PCT_MIN ?? 250_000), // ...or this size for 10% owners
   historyUrl: process.env.HISTORY_URL ?? 'history.json',
   tickersUrl: process.env.TICKERS_URL ?? 'tickers.json',
+  peopleYears: Number(process.env.PEOPLE_YEARS ?? 5), // how far back filer profiles reach
+  peopleMin: Number(process.env.PEOPLE_MIN_VALUE ?? 500_000), // smallest trade kept in a profile
+  peopleBase: process.env.PEOPLE_BASE ?? 'people/',
+  pricesUrl: process.env.PRICES_URL ?? 'prices.json',
+  datasetsPerRun: Number(process.env.DATASETS_PER_RUN ?? 2), // quarterly ZIPs loaded per run
   historyQuotes: Number(process.env.HISTORY_QUOTES ?? 400), // most active history-only tickers that get price files
   historyQuotesPerRun: Number(process.env.HISTORY_QUOTES_PER_RUN ?? 150),
   watchPerRun: Number(process.env.WATCH_PER_RUN ?? 250), // watchlist filings read per run
@@ -468,24 +481,39 @@ for (const { key, run, needs } of SOURCES) {
 // "NONE". Fill both from the SEC's CIK-to-ticker list (also backfills old rows).
 if (index) console.log(`tickers: filled ${fillTickers(data.events, index)} from ${index.size} companies`);
 
-// Merge this run's events and one more quarterly data set (if any is due) into the year of history.
+// Quarterly data sets feed both the year of history (trades of $1M+) and five
+// years of filer profiles (trades of $500K+). A couple of quarters per run,
+// newest first, until all are in; one not published yet is retried later.
 const historyPrev = await readFile(HISTORY, 'utf8').then(JSON.parse).catch(() => []);
 const hist = new Map(historyPrev.map((e) => [e.id, e]));
 const sinceHist = new Date(now - CFG.historyDays * 864e5).toISOString().slice(0, 10);
+const sincePeople = new Date(now - CFG.peopleYears * 365.25 * 864e5).toISOString().slice(0, 10);
 const keepInHistory = (e) => e.source !== 'form4' || (e.value ?? 0) >= (e.tenPct ? CFG.historyTenPctMin : CFG.historyMin);
+const shards = {};
+for (let i = 0; i < 100; i++) shards[i] = await readFile(`${PEOPLE}/${i}.json`, 'utf8').then(JSON.parse).catch(() => ({}));
+const peopleOpts = { minValue: CFG.peopleMin, tenPctMin: CFG.historyTenPctMin, since: sincePeople };
 if (CFG.secUserAgent) {
-  const due = quartersBack(now, CFG.historyDays).find((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 20 * 36e5);
-  if (due) {
+  const due = quartersBack(now, CFG.peopleYears * 365.25)
+    .filter((q) => !datasets[q]?.done && now - Date.parse(datasets[q]?.tried ?? 0) > 6 * 36e5)
+    .slice(0, CFG.datasetsPerRun);
+  for (const q of due) {
     try {
-      const files = unzip(await sec(datasetUrl(due), 'buffer'), ['SUBMISSION.TSV', 'REPORTINGOWNER.TSV', 'NONDERIV_TRANS.TSV']);
+      let zip = null, lastErr = null;
+      for (const url of datasetUrls(q)) {
+        try { zip = await sec(url, 'buffer'); break; } catch (e) { lastErr = e; }
+      }
+      if (!zip) throw lastErr;
+      const files = unzip(zip, ['SUBMISSION.TSV', 'REPORTINGOWNER.TSV', 'NONDERIV_TRANS.TSV']);
       const ev = datasetEvents({ submission: files.get('SUBMISSION.TSV').toString(), owner: files.get('REPORTINGOWNER.TSV').toString(), trans: files.get('NONDERIV_TRANS.TSV').toString() },
-        { minValue: CFG.historyMin, tenPctMin: CFG.historyTenPctMin, since: sinceHist });
-      for (const e of ev) if (!hist.has(e.id)) hist.set(e.id, e);
-      datasets[due] = { done: true, events: ev.length, at: now.toISOString() };
-      console.log(`history: loaded ${due} data set, ${ev.length} trades of $${CFG.historyMin / 1e6}M+`);
+        { minValue: Math.min(CFG.peopleMin, CFG.historyMin), tenPctMin: CFG.historyTenPctMin, since: sincePeople });
+      let toHistory = 0;
+      for (const e of ev) if (keepInHistory(e) && e.time.slice(0, 10) >= sinceHist && !hist.has(e.id)) { hist.set(e.id, e); toHistory++; }
+      const toPeople = addToPeople(shards, ev, peopleOpts);
+      datasets[q] = { done: true, events: ev.length, at: now.toISOString() };
+      console.log(`datasets: loaded ${q}: ${toHistory} trades into the year of history, ${toPeople} into filer profiles`);
     } catch (e) {
-      datasets[due] = { tried: now.toISOString(), error: e.message };
-      console.warn(`history: ${due} data set unavailable (${e.message})`);
+      datasets[q] = { tried: now.toISOString(), error: e.message };
+      console.warn(`datasets: ${q} unavailable (${e.message})`);
     }
   }
 }
@@ -494,12 +522,29 @@ for (const e of data.events) if (keepInHistory(e)) hist.set(e.id, e);
 if (index) fillTickers([...hist.values()], index);
 const history = [...hist.values()].filter((e) => (e.time ?? '').slice(0, 10) >= sinceHist).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
 const doneQ = Object.keys(datasets).filter((q) => datasets[q].done).sort();
+const qStart = (q) => q.replace(/q(\d)/, (m, n) => `-${String(n * 3 - 2).padStart(2, '0')}-01`);
+const histFrom = doneQ.length ? [qStart(doneQ[0]), sinceHist].sort().at(-1) : null;
 const histFmt = (d) => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 data.history = {
   url: CFG.historyUrl, count: history.length, minValue: CFG.historyMin, keepDays: CFG.keepDays,
   from: history.at(-1)?.time?.slice(0, 10) ?? null,
-  note: doneQ.length ? `Trades of $${CFG.historyMin / 1e6}M or more back to ${histFmt(doneQ[0].replace(/q(\d)/, (m, n) => `-${String(n * 3 - 2).padStart(2, '0')}-01`))}.` : 'Year of history is still loading.',
+  note: histFrom ? `Trades of $${CFG.historyMin / 1e6}M or more back to ${histFmt(histFrom)}.` : 'Year of history is still loading.',
 };
+
+// Filer profiles: add this run's live events, drop anything older than five years, write the shards.
+const livePeople = addToPeople(shards, data.events, peopleOpts);
+prunePeople(shards, sincePeople);
+await mkdir(PEOPLE, { recursive: true });
+let filers = 0;
+for (let i = 0; i < 100; i++) { filers += Object.keys(shards[i]).length; await writeFile(`${PEOPLE}/${i}.json`, JSON.stringify(shards[i])); }
+const quartersWanted = quartersBack(now, CFG.peopleYears * 365.25);
+const quartersIn = quartersWanted.filter((q) => datasets[q]?.done);
+const oldestIn = quartersIn.at(-1);
+data.people = {
+  base: CFG.peopleBase, minValue: CFG.peopleMin, tenPctMin: CFG.historyTenPctMin, years: CFG.peopleYears,
+  from: oldestIn ? qStart(oldestIn) : null, quartersLoaded: quartersIn.length, quartersWanted: quartersWanted.length,
+};
+console.log(`people: ${filers} filers; ${livePeople} live trades added; ${quartersIn.length} of ${quartersWanted.length} quarterly data sets loaded`);
 await mkdir(dirname(HISTORY), { recursive: true });
 await writeFile(HISTORY, JSON.stringify(history));
 console.log(`history: ${history.length} events over ${CFG.historyDays} days (quarters loaded: ${doneQ.join(', ') || 'none'})`);
@@ -520,6 +565,16 @@ data.events = data.events
 data.quotesBase = CFG.quotesBase;
 try {
   const note = await quotes(data.events, index, history);
+  // Compact price file for the tape's Today and Since columns.
+  const prices = {};
+  for (const f of await readdir(CFG.quotesDir)) {
+    if (!f.endsWith('.json')) continue;
+    const c = compactPrices(await readFile(`${CFG.quotesDir}/${f}`, 'utf8').then(JSON.parse).catch(() => null));
+    if (c) prices[f.slice(0, -5)] = c;
+  }
+  await mkdir(dirname(PRICES), { recursive: true });
+  await writeFile(PRICES, JSON.stringify(prices));
+  data.pricesUrl = CFG.pricesUrl;
   data.sources.quotes = { status: 'ok', note, lastSuccess: now.toISOString() };
   console.log(`quotes: ${note}`);
 } catch (e) {

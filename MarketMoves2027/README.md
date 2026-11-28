@@ -71,6 +71,39 @@ Fetcher bookkeeping (filings already read, ETF snapshots, backfill progress,
 industry codes) is kept in `state.json` on the data branch, not in the
 published `data.json`.
 
+## Today's price and the trend since each trade
+
+The tape's **Today** column shows the latest (delayed) price. **Since** shows
+a small trendline from the trade date to today, with the % move from the
+trade price; the dotted line marks the price paid. For 13D/13G stakes it
+starts from the close on the filing date. Both columns sort, and the summary
+column adds a sentence on the move.
+
+Each run writes `prices.json` to the data branch: for every stock with a
+price file, the latest price and a year of closes (daily for the last 60
+trading days, every fifth day before that). The page loads it after drawing
+the tape and fills the columns in; rows without a price file show a dash.
+
+## Filer profiles
+
+Click a name in the tape's **Who** column (or "profile" in the summary column)
+to open that person's or fund's profile in the drawer:
+
+- **Who they are:** their latest role at each company (Director, CEO, 10%
+  owner...).
+- **Five-year activity:** totals bought and sold, a by-year buy/sell chart,
+  a table of companies, and every significant trade or 5%-stake filing, each
+  linked to its SEC filing. Clicking a ticker opens that stock.
+
+Filers are matched by their SEC ID (CIK), so the same person is recognised
+across companies and spellings. Profiles hold Form 4 trades of $500K or more
+($250K for 10% owners, `PEOPLE_MIN_VALUE`) from the SEC's quarterly data sets
+back five years (`PEOPLE_YEARS`), plus this dashboard's own 13D/13G and live
+filings. They are stored as 100 shard files under `people/` on the data
+branch, so opening a profile loads one small file. The data sets load two
+quarters per run (`DATASETS_PER_RUN`), so the full five years take about ten
+runs.
+
 ## A year of history and stock look-up
 
 - **Time windows** go from 24 hours to 1 year. `data.json` carries every

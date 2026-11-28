@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { quartersBack, quarterEnd, unzip, tsv, isoDate, datasetEvents } from '../lib/datasets.mjs';
+import { quartersBack, quarterEnd, datasetUrls, unzip, tsv, isoDate, datasetEvents } from '../lib/datasets.mjs';
 
 // Build a real ZIP (one deflated, one stored entry) to exercise the reader.
 function makeZip(files) {
@@ -25,6 +25,7 @@ test('quarters covering the last year, newest first', () => {
   assert.deepEqual(quartersBack(new Date('2026-11-28T12:00Z'), 365), ['2026q3', '2026q2', '2026q1', '2025q4']);
   assert.equal(quarterEnd('2026q3'), '2026-09-30');
   assert.equal(quarterEnd('2025q4'), '2025-12-31');
+  assert.deepEqual(datasetUrls('2026q3').map((u) => u.split('/files/')[1].split('/')[0]), ['datastandardsinnovation', 'structureddata']);
 });
 
 test('zip reader handles deflated and stored entries', () => {
@@ -70,6 +71,7 @@ test('data set rows become tape events with live-path ids', () => {
   assert.deepEqual(by.NVDA.tags, ['Director', 'President and CEO']);
   assert.equal(by.NVDA.detail, 'Holds 69,950,000 after');
   assert.match(by.NVDA.url, /edgar\/data\/1045810\/0001261\/0001-26-1-index\.htm$/);
+  assert.deepEqual(by.NVDA.owners, [{ cik: '1', name: 'Huang Jen Hsun', role: 'Director, President and CEO' }]);
   assert.equal(by.TINY.tenPct, true); // $300K buy kept because the buyer owns 10%+
   assert.equal(datasetEvents({ submission: SUB, owner: OWN, trans: TRANS }, { since: '2026-09-06' }).length, 0); // every filing predates the cutoff
 });

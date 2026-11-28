@@ -60,6 +60,10 @@ jobs:
           STATE_FILE: ${{ github.workspace }}/market-data/state.json
           HISTORY_FILE: ${{ github.workspace }}/market-data/history.json
           HISTORY_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/history.json
+          PEOPLE_DIR: ${{ github.workspace }}/market-data/people
+          PEOPLE_BASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/people/
+          PRICES_FILE: ${{ github.workspace }}/market-data/prices.json
+          PRICES_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/prices.json
           TICKERS_FILE: ${{ github.workspace }}/market-data/tickers.json
           TICKERS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/tickers.json
           QUOTES_BASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/quotes/
