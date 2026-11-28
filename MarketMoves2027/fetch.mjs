@@ -32,7 +32,7 @@ import { shardOf, addToPeople, prunePeople } from './lib/people.mjs';
 import { compactPrices } from './lib/prices.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildFacts, analyze, pickForAnalysis } from './lib/ai.mjs';
-import { f13Windows, f13Urls, read13F, compare13F, quarterLabel, mergeLate } from './lib/f13.mjs';
+import { f13Windows, f13Urls, read13F, compare13F, quarterLabel, mergeLate, prevQuarterEnd } from './lib/f13.mjs';
 import { shoUrl, parseSho, ingestDay, pruneVol, weekdaysBetween, spikeEvent } from './lib/offex.mjs';
 import { sparqlByCik, sparqlByTicker, parseSparql, articleTitle, wikiAbout, secAbout } from './lib/about.mjs';
 
@@ -643,7 +643,7 @@ const FUND_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'DIA', 'VOO', 'VTI', 'IVV', '
 // only runs when a newer quarter appears (checked twice a day).
 // When a quarter is recomputed, its earlier 13F rows are replaced everywhere they were stored.
 let f13Replace = null;
-const F13_VERSION = 4;
+const F13_VERSION = 5;
 if (CFG.secUserAgent && index) {
   const f13 = state.f13 ?? {};
   const windows = f13Windows(now, 6);
@@ -669,7 +669,7 @@ if (CFG.secUserAgent && index) {
         const tracked = new Set([...data.events.map((e) => e.ticker), ...WATCHLIST, ...historyTickers(histPrev, new Set())].filter(Boolean));
         const tickerOf = (name) => index.lookup({ company: name });
         const nowQ = await read13F(newestZip, { tickerOf, tracked });
-        const lateQ = await read13F(newestZip, { tickerOf, tracked, period: new Date(Date.parse(nowQ.period + 'T12:00Z') - 80 * 864e5).toISOString().slice(0, 8) + '01' }).catch(() => null);
+        const lateQ = await read13F(newestZip, { tickerOf, tracked, period: prevQuarterEnd(nowQ.period) }).catch(() => null);
         newestZip = null;
         const prevRaw = await read13F(await getZip(prevWin.name), { tickerOf, tracked });
         const prevQ = lateQ?.period === prevRaw.period ? mergeLate(prevRaw, lateQ) : prevRaw;
@@ -685,7 +685,8 @@ if (CFG.secUserAgent && index) {
         await mkdir(dirname(HOLDERS), { recursive: true });
         await writeFile(HOLDERS, JSON.stringify(holders));
         Object.assign(f13, { v: F13_VERSION, done: newest.name, period: nowQ.period, prevPeriod: prevQ.period, filers: nowQ.filers.size, stocks: Object.keys(holders).length, events: events.length });
-        for (const line of diag.slice(0, 8)) console.log(`  13F check: ${line}`);
+        f13.diag = [`late filings merged into ${quarterLabel(prevQ.period)}: ${lateQ?.period === prevRaw.period ? lateQ.filers.size : 0}`, ...diag.slice(0, 12)];
+        for (const line of f13.diag) console.log(`  13F check: ${line}`);
         console.log(`13F: ${quarterLabel(nowQ.period)} vs ${quarterLabel(prevQ.period)}: ${nowQ.filers.size} managers, ${Object.keys(holders).length} tracked stocks, ${events.length} fund moves`);
       } catch (e) {
         console.warn(`  13F: ${e.message}`);

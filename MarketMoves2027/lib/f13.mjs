@@ -31,6 +31,12 @@ export const f13Urls = (name) => [
   `https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/${name}_form13f.zip`,
   `https://www.sec.gov/files/structureddata/data/form-13f-data-sets/${name}_form13f.zip`,
 ];
+/** The quarter end before `iso` (a quarter end): 2026-06-30 -> 2026-03-31. */
+export function prevQuarterEnd(iso) {
+  const y = Number(iso.slice(0, 4)), q = Math.ceil(Number(iso.slice(5, 7)) / 3);
+  const [py, pm] = q === 1 ? [y - 1, 12] : [y, (q - 1) * 3]; // end month of the quarter before
+  return new Date(Date.UTC(py, pm, 0)).toISOString().slice(0, 10); // day 0 of the next month = last day of pm
+}
 export const quarterLabel = (iso) => (iso ? `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1} ${iso.slice(0, 4)}` : '');
 
 /** Stream the lines of one (deflated or stored) ZIP entry without inflating it all at once. */
@@ -105,6 +111,7 @@ export async function read13F(buf, { tickerOf, tracked, period: wanted = null })
     const c = line.split('\t');
     if (!head) { head = Object.fromEntries(c.map((h, i) => [h.trim().toUpperCase(), i])); continue; }
     const cik = accToCik.get(c[head.ACCESSION_NUMBER]);
+    if (cik) byCik.get(cik).rows = (byCik.get(cik).rows ?? 0) + 1; // for diagnostics
     if (!cik || c[head.PUTCALL]?.trim() || c[head.SSHPRNAMTTYPE]?.trim() !== 'SH') continue;
     const cusip = c[head.CUSIP]?.trim().toUpperCase().padStart(9, '0');
     if (!cusip) continue;
@@ -225,7 +232,7 @@ export function compare13F(now, prev, { priceOf, minValue = 25_000_000, perSide 
       .map(([cik, x]) => [filerOf(cik)?.name ?? cik, String(Number(cik)), Math.round(x.sh), Math.round(x.sh * t.price),
         prev.filers.has(cik) ? Math.round(x.sh - (t.prev.get(cik)?.sh ?? 0)) : null]);
     for (const m of moves.filter((x) => !x.a).sort((x, y) => y.value - x.value).slice(0, 2)) {
-      if (m.value >= 5e9) diag.push(`${ticker} new position $${(m.value / 1e9).toFixed(1)}B by ${filerOf(m.cik)?.name} (cik ${m.cik}): ${prev.filers.get(m.cik)?.accs?.size ?? 0} prior-quarter filing(s), ${now.filers.get(m.cik)?.accs?.size ?? 0} this quarter`);
+      if (m.value >= 5e9) diag.push(`${ticker} new position $${(m.value / 1e9).toFixed(1)}B by ${filerOf(m.cik)?.name} (cik ${m.cik}): ${prev.filers.get(m.cik)?.accs?.size ?? 0} prior-quarter filing(s) [${[...(prev.filers.get(m.cik)?.accs ?? [])].join(' ')}] with ${prev.filers.get(m.cik)?.rows ?? 0} holdings rows, filed ${prev.filers.get(m.cik)?.filed}; ${now.filers.get(m.cik)?.accs?.size ?? 0} this quarter with ${now.filers.get(m.cik)?.rows ?? 0} rows`);
     }
     holders[ticker] = { period: now.period, prev: prev.period, funds: t.now.size - [...t.bad].filter((c) => t.now.has(c)).length, buyers, sellers, opened, closed, netShares: Math.round(netSh), top };
   }

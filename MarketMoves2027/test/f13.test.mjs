@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { f13Windows, f13Urls, quarterLabel, read13F, compare13F, zipLines, mergeLate } from '../lib/f13.mjs';
+import { f13Windows, f13Urls, quarterLabel, read13F, compare13F, zipLines, mergeLate, prevQuarterEnd } from '../lib/f13.mjs';
 
 function makeZip(files) {
   const locals = [], centrals = [];
@@ -27,6 +27,7 @@ test('filing windows and URLs', () => {
   assert.deepEqual(w.map((x) => x.name), ['01jun2026-31aug2026', '01mar2026-31may2026', '01dec2025-28feb2026']);
   assert.match(f13Urls('01jun2026-31aug2026')[0], /datastandardsinnovation\/data\/form-13f-data-sets\/01jun2026-31aug2026_form13f\.zip$/);
   assert.equal(quarterLabel('2026-06-30'), 'Q2 2026');
+  assert.deepEqual(['2026-06-30', '2026-03-31', '2026-09-30', '2026-12-31'].map(prevQuarterEnd), ['2026-03-31', '2025-12-31', '2026-06-30', '2026-09-30']);
 });
 
 test('read two quarters and report the biggest fund moves', async () => {
