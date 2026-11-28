@@ -254,6 +254,8 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 .d-chart .base { stroke: var(--line-2); stroke-dasharray: 3 4; }
 .readout { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--ink-2); background: var(--surface); padding: 0 6px 2px 0; pointer-events: none; }
 .readout b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.readout .vs { display: block; font-size: 13px; font-weight: 600; margin-top: 1px; }
+.readout .vs.up { color: var(--up); } .readout .vs.down { color: var(--down); } .readout .vs.flat, .readout .vs.hint { color: var(--ink-2); font-weight: 400; }
 .d-msg { color: var(--ink-2); padding: 24px 0; text-align: center; margin: 0; }
 .d-sec { display: flex; flex-direction: column; gap: 10px; }
 .d-sec h3 { margin: 0; font-size: 14px; font-weight: 600; }
@@ -895,7 +897,7 @@ function niceTicks(lo, hi, n = 4) {
 /** Price line, x by sample index so nights and weekends leave no gaps. */
 function drawPrice(box, pts, base, range, dir) {
   const W = box.clientWidth || 550, H = box.clientHeight || 250;
-  const L = 0, R = 56, T = 26, B = 24;
+  const L = 0, R = 56, T = W < 480 ? 64 : 46, B = 24; // room for the two-line hover readout (three on phones)
   const vals = pts.map((p) => p[1]).concat(range === '1D' && base != null ? [base] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo) * 0.08 || hi * 0.01 || 1;
@@ -932,7 +934,20 @@ function drawPrice(box, pts, base, range, dir) {
   </svg><div class="readout" id="readout"></div>`;
   const tFmt = ['1H', '1D', '5D'].includes(range) ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' };
   const ro = box.querySelector('#readout'), xh = box.querySelector('#xh'), xd = box.querySelector('#xd'), svg = box.querySelector('svg');
-  const idle = () => { ro.innerHTML = `<b>${px(pts.at(-1)[1])}</b> · ${fmtT(pts.at(-1)[0], tFmt)}`; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
+  // How far today's price is from any point on the chart: "COHR is down 12.3% from Jun 5".
+  const nowPx = drawer.quote?.price ?? pts.at(-1)[1];
+  const sinceFmt = ['1H', '1D'].includes(range) ? { hour: 'numeric', minute: '2-digit' }
+    : range === '5D' ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  const vsToday = (v, t) => {
+    const chg = nowPx / v - 1;
+    const when = fmtT(t, sinceFmt);
+    if (Math.abs(chg) < 0.0005) return `<span class="vs flat">${esc(drawer.ticker)} is level with ${when}</span>`;
+    return `<span class="vs ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'} ${esc(drawer.ticker)} is ${chg > 0 ? 'up' : 'down'} ${pct(Math.abs(chg), 1).replace(/^[+−]/, '')} from ${when}, now $${px(nowPx)}</span>`;
+  };
+  const idle = () => {
+    ro.innerHTML = `<b>${px(pts.at(-1)[1])}</b> · ${fmtT(pts.at(-1)[0], tFmt)}<span class="vs hint">Hover the chart to see how far ${esc(drawer.ticker)} is from any point</span>`;
+    xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden');
+  };
   idle();
   const move = (ev) => {
     const r = svg.getBoundingClientRect();
@@ -941,7 +956,7 @@ function drawPrice(box, pts, base, range, dir) {
     const [t, v] = pts[i];
     xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
     xd.setAttribute('cx', x(i)); xd.setAttribute('cy', y(v)); xd.setAttribute('visibility', 'visible');
-    ro.innerHTML = `<b>${px(v)}</b> · ${fmtT(t, tFmt)} · <span class="${v - base >= 0 ? 'yoy up' : 'yoy down'}">${pct((v - base) / base)}</span>`;
+    ro.innerHTML = `<b>${px(v)}</b> · ${fmtT(t, tFmt)}${vsToday(v, t)}`;
   };
   svg.addEventListener('pointermove', move);
   svg.addEventListener('pointerdown', move);
