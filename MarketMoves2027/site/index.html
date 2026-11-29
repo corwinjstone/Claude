@@ -70,7 +70,7 @@
   --depth: inset 0 1px 0 var(--rim), 0 24px 48px -28px rgba(0, 0, 0, 0.55);
 }
 :root[data-theme^="fx-"] body { background: var(--haze) fixed, var(--bg); }
-:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
+:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner, .rail-watch) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
 :root[data-theme^="fx-"] :is(.gh, .pop, .drawer, [id="tip"], .lookup ul, th) { background: var(--glass-2); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
 :root[data-theme^="fx-"] :is(.pop, .lookup ul, [id="tip"]) { border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--depth), 0 30px 60px -20px rgba(0, 0, 0, 0.5); }
 :root[data-theme^="fx-"] #tip { color: var(--ink); }
@@ -85,6 +85,9 @@
 :root[data-theme^="fx-"] #win { background: none; gap: 4px; border: 0; overflow: visible; }
 :root[data-theme^="fx-"] #win button { background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-theme^="fx-"] :is(.seg, #win) button[aria-pressed="true"] { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel-edge) 55%, transparent), 0 0 18px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vchip { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+:root[data-theme^="fx-"] .vchip.on { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); box-shadow: 0 0 16px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vsave button[type="submit"] { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); }
 :root[data-theme^="fx-"] .open-tk { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); border-radius: 8px; box-shadow: 0 6px 20px -8px var(--sel-edge); }
 :root[data-theme^="fx-"] .gh-logo { background: linear-gradient(135deg, var(--buy), var(--up)); color: var(--on-accent); box-shadow: 0 0 22px -4px var(--buy); }
 :root[data-theme^="fx-"] :is(.about, .sig) { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: var(--rim); border-radius: 10px; }
@@ -271,6 +274,27 @@ h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .banner b { font-weight: 600; }
 
 /* sources */
+.nav .sources { margin-bottom: 18px; max-height: none; }
+.sources .src { width: 100%; }
+/* saved views */
+.vlist { display: flex; flex-wrap: wrap; gap: 6px; }
+.vlist:empty { display: none; }
+.vchip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); font-size: 13px; }
+.vchip.on { background: var(--sel); border-color: var(--sel-edge); }
+.vchip button { all: unset; cursor: pointer; padding: 4px 4px 4px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vchip button.vdel { padding: 4px 9px 4px 5px; color: var(--ink-2); flex: none; }
+.vchip button.vdel:hover { color: var(--bad); }
+.vchip button:focus-visible { outline: 2px solid var(--focus); border-radius: 16px; }
+.views .clear { align-self: flex-start; }
+.vsave { display: flex; gap: 6px; align-items: center; }
+.vsave input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; }
+.vsave button[type="submit"] { font: inherit; font-size: 13px; font-weight: 600; color: var(--surface); background: var(--ink); border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.vsave .vcancel { all: unset; cursor: pointer; color: var(--ink-2); font-size: 18px; padding: 0 4px; }
+.rail-watch { flex: none; max-height: 220px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.rail-watch h2 { font-size: 14px; }
+.rail-watch ul { margin-top: 4px; }
+.rail-watch li:last-child { border-bottom: 0; }
+.rail-watch .empty-note { margin-top: 4px; }
 .sources { flex: none; max-height: 248px; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .rail-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .src { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 12px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: center; border-top: 1px solid var(--line); min-width: 0; }
@@ -506,11 +530,21 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
   </div>
 </header>
 <div class="app" id="app">
-<nav class="nav" aria-label="Filters">
+<nav class="nav" aria-label="Sources and filters">
   <details class="nav-box" id="navBox" open>
-    <summary>Filters <span class="dim" id="fcountMobile"></span></summary>
+    <summary>Sources and filters <span class="dim" id="fcountMobile"></span></summary>
+    <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
     <div class="filters" role="group" aria-label="Filters">
       <h2>Filters <span id="fcount"></span></h2>
+      <div class="fgroup views"><span class="lbl" id="viewsLbl">Saved views</span>
+        <div class="vlist" id="viewList" role="group" aria-labelledby="viewsLbl"></div>
+        <button type="button" class="clear" id="viewAdd">Save current view</button>
+        <form class="vsave" id="viewForm" hidden>
+          <label for="viewName" class="sr">Name for this view</label>
+          <input type="text" id="viewName" maxlength="40" placeholder="Name this view" autocomplete="off">
+          <button type="submit">Save</button><button type="button" class="vcancel" id="viewCancel" aria-label="Cancel">×</button>
+        </form>
+      </div>
       <div class="fgroup"><span class="lbl" id="winLbl">Time window</span>
         <div class="seg" id="win" role="group" aria-labelledby="winLbl">
           <button type="button" data-d="1">24h</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button>
@@ -539,7 +573,6 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
       <button type="button" class="clear" id="clear" hidden>Clear filters</button>
     </div>
     <div class="mylists">
-      <section class="mylist" aria-labelledby="favH"><h2 id="favH">Watchlist <span id="favCount"></span></h2><ul id="favList"></ul><p class="empty-note" id="favEmpty">Tap the heart next to any ticker to save it here.</p></section>
       <section class="mylist" aria-labelledby="recH"><h2 id="recH">Recently viewed <button type="button" class="clear" id="recentClear" hidden>Clear</button></h2><ul id="recentList"></ul><p class="empty-note" id="recentEmpty">Stocks you open show up here.</p></section>
     </div>
   </details>
@@ -580,8 +613,8 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
   </footer>
 </div>
 <div class="gut" data-col="side" role="separator" aria-orientation="vertical" aria-label="Resize the right column" tabindex="0"></div>
-<aside class="side" id="side" aria-label="Sources, dollar flows and summary">
-  <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
+<aside class="side" id="side" aria-label="Watchlist, dollar flows and summary">
+  <section class="mylist rail-watch" aria-labelledby="favH"><h2 id="favH">Watchlist <span id="favCount"></span></h2><ul id="favList"></ul><p class="empty-note" id="favEmpty">Tap the heart next to any ticker to save it here.</p></section>
   <section class="panel rail-chart" id="chartPanel">
     <div class="panel-head">
       <h2 title="Disclosed dollar value by ticker, largest first. ETF trades, Form 4 and 13F.">Where the dollars went</h2>
@@ -817,15 +850,55 @@ function render() {
   if (f.days > keepDays()) ensureHistory();
   tapeNote();
   const list = visible();
-  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell();
+  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell(); renderViews();
 }
+
+// ------------------------------------------------ saved views: named filter and sort settings
+const F_DEFAULT = { src: '', days: 7, dir: '', min: 0, who: '', q: '', grp: '', sector: '' };
+const viewKey = (vf, vs) => JSON.stringify([Object.keys(F_DEFAULT).map((k) => vf[k] ?? F_DEFAULT[k]), vs?.key ?? 'time', vs?.dir ?? 'desc']);
+function renderViews() {
+  const views = store.get('mm-views', []);
+  const cur = viewKey(f, sort);
+  $('viewList').innerHTML = views.map((v, i) => {
+    const on = viewKey(v.f, v.sort) === cur;
+    return `<span class="vchip${on ? ' on' : ''}"><button type="button" data-view="${i}" aria-pressed="${on}" title="Show ${esc(v.name)}">${esc(v.name)}</button><button type="button" class="vdel" data-vdel="${i}" aria-label="Delete the ${esc(v.name)} view">×</button></span>`;
+  }).join('');
+}
+function openViewForm(open) {
+  $('viewForm').hidden = !open; $('viewAdd').hidden = open;
+  if (open) { $('viewName').value = ''; $('viewName').focus(); }
+}
+$('viewAdd').addEventListener('click', () => openViewForm(true));
+$('viewCancel').addEventListener('click', () => openViewForm(false));
+$('viewName').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openViewForm(false); });
+$('viewForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = $('viewName').value.trim().slice(0, 40);
+  if (!name) { $('viewName').focus(); return; }
+  const views = store.get('mm-views', []).filter((v) => v.name.toLowerCase() !== name.toLowerCase());
+  views.push({ name, f: { ...f }, sort: { ...sort } });
+  store.set('mm-views', views);
+  openViewForm(false);
+  renderViews();
+});
+$('viewList').addEventListener('click', (ev) => {
+  const views = store.get('mm-views', []);
+  const del = ev.target.closest('[data-vdel]');
+  if (del) { views.splice(Number(del.dataset.vdel), 1); store.set('mm-views', views); renderViews(); return; }
+  const b = ev.target.closest('[data-view]');
+  const v = b && views[Number(b.dataset.view)];
+  if (!v) return;
+  Object.assign(f, F_DEFAULT, v.f);
+  if (v.sort) { Object.assign(sort, v.sort); try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {} }
+  render();
+});
 
 $('sources').addEventListener('click', (ev) => { const b = ev.target.closest('.src'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
 $('win').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { f.days = Number(b.dataset.d); render(); } });
 $('dir').addEventListener('change', (ev) => { f.dir = ev.target.value; render(); });
 $('min').addEventListener('change', (ev) => { f.min = Number(ev.target.value); render(); });
 $('who').addEventListener('change', (ev) => { f.who = ev.target.value; render(); });
-$('q').addEventListener('input', (ev) => { f.q = ev.target.value; const list = visible(); renderBars(list); renderRows(list); renderSummary(list); $('clear').hidden = false; });
+$('q').addEventListener('input', (ev) => { f.q = ev.target.value; const list = visible(); renderBars(list); renderRows(list); renderSummary(list); $('clear').hidden = false; renderViews(); });
 $('srcSel').addEventListener('change', (ev) => { f.src = ev.target.value; render(); });
 $('grp').addEventListener('change', (ev) => { f.grp = ev.target.value; render(); });
 $('sector').addEventListener('change', (ev) => { f.sector = ev.target.value; render(); });
@@ -851,7 +924,7 @@ $('heads').addEventListener('click', (ev) => {
   if (sort.key === k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
   else Object.assign(sort, { key: k, dir: TEXT_KEYS.has(k) ? 'asc' : 'desc' });
   try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {}
-  renderRows(visible());
+  renderRows(visible()); renderViews();
 });
 
 const tip = $('tip');
