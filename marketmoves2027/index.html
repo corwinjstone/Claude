@@ -34,6 +34,93 @@
   --up: #53c556; --down: #eb6263; --scrim: rgba(0, 0, 0, 0.42); --shadow: -16px 0 40px rgba(0, 0, 0, 0.5);
   --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595; --spike: #9887ef;
 }
+/* ---- Glass themes (Orbit, Ember, Mist): chosen under Your settings, like light and dark.
+   Each sets the colour tokens; the shared rules below add the haze behind the page, frosted
+   panels, hatched bars, glowing chart lines and the blur behind the drawer. */
+:root[data-theme="fx-orbit"] {
+  --bg: #0d141a; --surface: #19232b; --ink: #e8eef2; --ink-2: #91a2af; --line: #27343f; --line-2: #3b4a57;
+  --buy: #4fb6f0; --sell: #f0714f; --focus: #7fd6e6; --chip: #222e38;
+  --ok: #5fd4c0; --warn: #f2b950; --bad: #f0714f; color-scheme: dark;
+  --up: #5fd4c0; --down: #f0714f; --scrim: rgba(5, 10, 14, 0.4); --shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+  --hover: #1f2b35; --sel: #1b3440; --sel-edge: #5fd4c0; --heart: #ff7aa0; --spike: #a99cf5;
+  --on-accent: #08161a; --glass-a: 56%; --rim: rgba(255, 255, 255, 0.09);
+  --haze: radial-gradient(60vw 70vh at 36% 34%, rgba(74, 156, 198, 0.4), transparent 68%), radial-gradient(40vw 50vh at 100% 0%, rgba(240, 113, 79, 0.1), transparent 70%), linear-gradient(160deg, #0b1116, #111c24);
+}
+:root[data-theme="fx-ember"] {
+  --bg: #110f0e; --surface: #1e1a18; --ink: #f1ebe6; --ink-2: #ab9d93; --line: #2f2824; --line-2: #473c36;
+  --buy: #7cc4d8; --sell: #ff7a45; --focus: #ffb38a; --chip: #2a2421;
+  --ok: #8fd6c4; --warn: #f2b950; --bad: #ff6b5a; color-scheme: dark;
+  --up: #8fd6c4; --down: #ff7a45; --scrim: rgba(8, 5, 4, 0.42); --shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
+  --hover: #27201d; --sel: #3a261c; --sel-edge: #ff8a55; --heart: #ff7aa0; --spike: #c4a6ff;
+  --on-accent: #1a0c05; --glass-a: 58%; --rim: rgba(255, 235, 220, 0.09);
+  --haze: radial-gradient(55vw 60vh at 72% 18%, rgba(255, 122, 69, 0.2), transparent 68%), radial-gradient(45vw 60vh at 0% 62%, rgba(84, 170, 190, 0.16), transparent 70%), linear-gradient(160deg, #0f0d0c, #181412);
+}
+:root[data-theme="fx-mist"] {
+  --bg: #dde6ec; --surface: #f6f9fb; --ink: #17222b; --ink-2: #53636f; --line: #d0dbe3; --line-2: #b1c0cb;
+  --buy: #1672b0; --sell: #c8421f; --focus: #0f6f8a; --chip: #e2eaef;
+  --ok: #0b7a63; --warn: #8a5a00; --bad: #c23a1c; color-scheme: light;
+  --up: #0b7a63; --down: #c8421f; --scrim: rgba(40, 60, 75, 0.16); --shadow: -24px 0 60px rgba(40, 60, 75, 0.22);
+  --hover: #ecf2f6; --sel: #d8ecf2; --sel-edge: #0f8f9c; --heart: #d6336c; --spike: #6a4ce2;
+  --on-accent: #ffffff; --glass-a: 60%; --rim: rgba(255, 255, 255, 0.8);
+  --haze: radial-gradient(60vw 70vh at 34% 30%, rgba(96, 176, 214, 0.45), transparent 68%), radial-gradient(40vw 50vh at 100% 0%, rgba(240, 140, 100, 0.2), transparent 70%), linear-gradient(160deg, #e6edf2, #d3dfe7);
+}
+:root[data-theme^="fx-"] {
+  --glass: color-mix(in srgb, var(--surface) var(--glass-a), transparent);
+  --glass-2: color-mix(in srgb, var(--surface) 82%, transparent);
+  --depth: inset 0 1px 0 var(--rim), 0 24px 48px -28px rgba(0, 0, 0, 0.55);
+}
+:root[data-theme^="fx-"] body { background: var(--haze) fixed, var(--bg); }
+:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
+:root[data-theme^="fx-"] :is(.gh, .pop, .drawer, [id="tip"], .lookup ul, th) { background: var(--glass-2); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+:root[data-theme^="fx-"] :is(.pop, .lookup ul, [id="tip"]) { border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--depth), 0 30px 60px -20px rgba(0, 0, 0, 0.5); }
+:root[data-theme^="fx-"] #tip { color: var(--ink); }
+/* These open inside the blurred header, where a second blur can't reach the page, so they are near solid. */
+:root[data-theme^="fx-"] :is(.pop, .lookup ul) { background: color-mix(in srgb, var(--surface) 96%, transparent); }
+:root[data-theme^="fx-"] #tip .tt-foot { border-top-color: var(--line-2); }
+:root[data-theme^="fx-"] .gh { border-bottom-color: var(--rim); }
+:root[data-theme^="fx-"] .drawer { border-left-color: var(--rim); }
+/* Depth of field: the page softens behind the open drawer (it stays clickable). */
+:root[data-theme^="fx-"] .scrim { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+:root[data-theme^="fx-"] :is(select, input[type="search"], .seg, .lookup input[type="search"]) { background: color-mix(in srgb, var(--surface) 70%, transparent); border-color: var(--line-2); border-radius: 10px; }
+:root[data-theme^="fx-"] #win { background: none; gap: 4px; border: 0; overflow: visible; }
+:root[data-theme^="fx-"] #win button { background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme^="fx-"] :is(.seg, #win) button[aria-pressed="true"] { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel-edge) 55%, transparent), 0 0 18px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .open-tk { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); border-radius: 8px; box-shadow: 0 6px 20px -8px var(--sel-edge); }
+:root[data-theme^="fx-"] .gh-logo { background: linear-gradient(135deg, var(--buy), var(--up)); color: var(--on-accent); box-shadow: 0 0 22px -4px var(--buy); }
+:root[data-theme^="fx-"] :is(.about, .sig) { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: var(--rim); border-radius: 10px; }
+:root[data-theme^="fx-"] .readout { background: none; }
+:root[data-theme^="fx-"] .src .dot:is(.ok, .error, .stale) { box-shadow: 0 0 8px 1px currentColor; }
+:root[data-theme^="fx-"] .src .dot.ok { color: var(--ok); } :root[data-theme^="fx-"] .src .dot.error { color: var(--bad); } :root[data-theme^="fx-"] .src .dot.stale { color: var(--warn); }
+:root[data-theme^="fx-"] .src[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--sel-edge); background: color-mix(in srgb, var(--sel-edge) 10%, transparent); }
+/* The column dividers read as ruler ticks. */
+:root[data-theme^="fx-"] .gut::before { width: 7px; background: repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 9px); }
+:root[data-theme^="fx-"] .gut:is(:hover, .drag, :focus-visible)::before { width: 9px; background: repeating-linear-gradient(to bottom, var(--focus) 0 1px, transparent 1px 9px); }
+/* Dollar bars as slanted hatch marks ending in a lit point. */
+:root[data-theme^="fx-"] .half .b { position: relative; border-radius: 0; height: 12px; }
+:root[data-theme^="fx-"] .half.l .b { background: repeating-linear-gradient(115deg, var(--sell) 0 2px, transparent 2px 5px); }
+:root[data-theme^="fx-"] .half.r .b { background: repeating-linear-gradient(115deg, var(--buy) 0 2px, transparent 2px 5px); }
+:root[data-theme^="fx-"] .half .b::after { content: ""; position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
+:root[data-theme^="fx-"] .half.l .b::after { left: -2px; background: var(--sell); box-shadow: 0 0 6px var(--sell); }
+:root[data-theme^="fx-"] .half.r .b::after { right: -2px; background: var(--buy); box-shadow: 0 0 6px var(--buy); }
+:root[data-theme^="fx-"] .bar-row::after { background: linear-gradient(to bottom, transparent, var(--line-2), transparent); }
+/* Price chart: the fill gives way to fans of fine lines, one per stretch of the range,
+   teal where the price rose over that stretch and coral where it fell. */
+.d-chart .fil { display: none; }
+:root[data-theme^="fx-"] .d-chart .fil { display: inline; }
+:root[data-theme^="fx-"] .d-chart .area { display: none; }
+:root[data-theme^="fx-"] .d-chart .pl { filter: drop-shadow(0 0 6px currentColor); }
+:root[data-theme^="fx-"] .d-chart .grid { stroke-dasharray: 2 5; }
+:root[data-theme^="fx-"] .since.up .spark-dot { filter: drop-shadow(0 0 3px var(--up)); }
+:root[data-theme^="fx-"] .since.down .spark-dot { filter: drop-shadow(0 0 3px var(--down)); }
+:root[data-theme^="fx-"] .qbars .bar { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--buy) 45%, transparent)); }
+:root[data-theme^="fx-"] .oxbars .b.hot { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--spike) 55%, transparent)); }
+:root[data-theme^="fx-"] .qbars .bar.neg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sell) 45%, transparent)); }
+:root[data-theme^="fx-"] #rows tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--sel-edge), inset 14px 0 18px -12px var(--sel-edge); }
+/* theme picker */
+#themeSeg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border: 0; background: none; overflow: visible; }
+#themeSeg button { border: 0; border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; gap: 7px; box-shadow: inset 0 0 0 1px var(--line-2); }
+#themeSeg .sw { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.5); }
+@media (prefers-reduced-transparency: reduce) { :root[data-theme^="fx-"] { --glass: var(--surface); --glass-2: var(--surface); } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); font-variant-numeric: tabular-nums; }
@@ -413,7 +500,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
     <div class="pop" id="mePop" hidden>
       <h3>Your settings</h3>
       <p>Your watchlist, recently viewed stocks and these settings are saved in this browser only.</p>
-      <div><p style="margin-bottom:6px">Theme</p><div class="seg" id="themeSeg" role="group" aria-label="Theme"><button type="button" data-theme="">System</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></div></div>
+      <div><p style="margin-bottom:6px">Theme</p><div class="seg" id="themeSeg" role="group" aria-label="Theme"><button type="button" data-theme=""><i class="sw" style="background:linear-gradient(135deg,#fff 50%,#14181d 50%)"></i>System</button><button type="button" data-theme="light"><i class="sw" style="background:#fff"></i>Light</button><button type="button" data-theme="dark"><i class="sw" style="background:#14181d"></i>Dark</button><button type="button" data-theme="fx-orbit"><i class="sw" style="background:linear-gradient(135deg,#4fb6f0,#19232b 55%,#f0714f)"></i>Orbit</button><button type="button" data-theme="fx-ember"><i class="sw" style="background:linear-gradient(135deg,#ff7a45,#1e1a18 55%,#7cc4d8)"></i>Ember</button><button type="button" data-theme="fx-mist"><i class="sw" style="background:linear-gradient(135deg,#9fd0e6,#f6f9fb 55%,#f0a98c)"></i>Mist</button></div></div>
       <div class="row"><button type="button" class="linkish" id="resetCols">Reset column widths</button><button type="button" class="linkish" id="clearSaved">Clear watchlist and recently viewed</button></div>
     </div>
   </div>
@@ -1072,12 +1159,30 @@ function drawPrice(box, pts, base, range, dir) {
     lastLbl = lbl;
   }
   const gid = `g${Math.random().toString(36).slice(2, 8)}`;
+  // Glass themes: fans of fine lines from the price line down to a point, one fan per stretch
+  // of the range, coloured by whether the price rose or fell over that stretch.
+  const K = Math.min(4, Math.max(1, Math.floor(pts.length / 10)));
+  let fans = '';
+  for (let k = 0; k < K; k++) {
+    const a = Math.round((k / K) * (pts.length - 1)), b = Math.round(((k + 1) / K) * (pts.length - 1));
+    const c = pts[b][1] >= pts[a][1] ? 'var(--up)' : 'var(--down)';
+    const fx = x(a + (b - a) * 0.62), fy = H - B - 3;
+    const n = Math.min(28, b - a + 1);
+    let d = '';
+    for (let j = 0; j < n; j++) {
+      const i = Math.round(a + (j / Math.max(1, n - 1)) * (b - a));
+      const x0 = x(i), y0 = y(pts[i][1]);
+      d += `M${x0.toFixed(1)},${y0.toFixed(1)}Q${(x0 + (fx - x0) * 0.12).toFixed(1)},${(fy - (fy - y0) * 0.3).toFixed(1)} ${fx.toFixed(1)},${fy}`;
+    }
+    fans += `<path d="${d}" stroke="${c}"/><circle cx="${fx.toFixed(1)}" cy="${fy}" r="2.4" fill="${c}" stroke="none" style="color:${c};filter:drop-shadow(0 0 5px currentColor)"/>`;
+  }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(drawer.ticker)} price, ${range}">
     <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity="0.18"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${ticks.map((v) => `${svgEl('line', { class: 'grid', x1: L, x2: W - R, y1: y(v).toFixed(1), y2: y(v).toFixed(1) })}<text class="axis" x="${W - R + 8}" y="${(y(v) + 4).toFixed(1)}">${px(v)}</text>`).join('')}
     ${range === '1D' && base != null ? `${svgEl('line', { class: 'base', x1: L, x2: W - R, y1: y(base).toFixed(1), y2: y(base).toFixed(1) })}<text class="axis" x="${W - R + 8}" y="${(y(base) - 6).toFixed(1)}">Prev</text>` : ''}
-    <path d="${area}" fill="url(#${gid})"/>
-    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="area" d="${area}" fill="url(#${gid})"/>
+    <g class="fil" fill="none" stroke-width="0.7" stroke-opacity="0.34" aria-hidden="true">${fans}</g>
+    <path class="pl" d="${line}" fill="none" stroke="${color}" style="color:${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     ${svgEl('circle', { cx: x(pts.length - 1).toFixed(1), cy: y(pts.at(-1)[1]).toFixed(1), r: 4, fill: color, stroke: 'var(--surface)', 'stroke-width': 2 })}
     ${xLabels.map(([i, l], k) => `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${l}</text>`).join('')}
     <line id="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-2)" stroke-width="1" visibility="hidden"/>
