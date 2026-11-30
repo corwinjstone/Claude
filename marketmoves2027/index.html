@@ -70,7 +70,7 @@
   --depth: inset 0 1px 0 var(--rim), 0 24px 48px -28px rgba(0, 0, 0, 0.55);
 }
 :root[data-theme^="fx-"] body { background: var(--haze) fixed, var(--bg); }
-:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
+:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner, .rail-watch, .scard) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
 :root[data-theme^="fx-"] :is(.gh, .pop, .drawer, [id="tip"], .lookup ul, th) { background: var(--glass-2); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
 :root[data-theme^="fx-"] :is(.pop, .lookup ul, [id="tip"]) { border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--depth), 0 30px 60px -20px rgba(0, 0, 0, 0.5); }
 :root[data-theme^="fx-"] #tip { color: var(--ink); }
@@ -85,6 +85,9 @@
 :root[data-theme^="fx-"] #win { background: none; gap: 4px; border: 0; overflow: visible; }
 :root[data-theme^="fx-"] #win button { background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-theme^="fx-"] :is(.seg, #win) button[aria-pressed="true"] { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel-edge) 55%, transparent), 0 0 18px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vchip { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+:root[data-theme^="fx-"] .vchip.on { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); box-shadow: 0 0 16px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vsave button[type="submit"] { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); }
 :root[data-theme^="fx-"] .open-tk { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); border-radius: 8px; box-shadow: 0 6px 20px -8px var(--sel-edge); }
 :root[data-theme^="fx-"] .gh-logo { background: linear-gradient(135deg, var(--buy), var(--up)); color: var(--on-accent); box-shadow: 0 0 22px -4px var(--buy); }
 :root[data-theme^="fx-"] :is(.about, .sig) { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: var(--rim); border-radius: 10px; }
@@ -271,6 +274,28 @@ h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .banner b { font-weight: 600; }
 
 /* sources */
+.nav .sources { margin-bottom: 18px; max-height: none; }
+.src-strip, .m-ago { display: none; }
+.sources .src { width: 100%; }
+/* saved views */
+.vlist { display: flex; flex-wrap: wrap; gap: 6px; }
+.vlist:empty { display: none; }
+.vchip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); font-size: 13px; }
+.vchip.on { background: var(--sel); border-color: var(--sel-edge); }
+.vchip button { all: unset; cursor: pointer; padding: 4px 4px 4px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vchip button.vdel { padding: 4px 9px 4px 5px; color: var(--ink-2); flex: none; }
+.vchip button.vdel:hover { color: var(--bad); }
+.vchip button:focus-visible { outline: 2px solid var(--focus); border-radius: 16px; }
+.views .clear { align-self: flex-start; }
+.vsave { display: flex; gap: 6px; align-items: center; }
+.vsave input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; }
+.vsave button[type="submit"] { font: inherit; font-size: 13px; font-weight: 600; color: var(--surface); background: var(--ink); border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.vsave .vcancel { all: unset; cursor: pointer; color: var(--ink-2); font-size: 18px; padding: 0 4px; }
+.rail-watch { flex: none; max-height: 220px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.rail-watch h2 { font-size: 14px; }
+.rail-watch ul { margin-top: 4px; }
+.rail-watch li:last-child { border-bottom: 0; }
+.rail-watch .empty-note { margin-top: 4px; }
 .sources { flex: none; max-height: 248px; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .rail-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .src { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 12px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: center; border-top: 1px solid var(--line); min-width: 0; }
@@ -451,11 +476,27 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer.open, .scrim { transition: none; } }
 @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .d-px .px { font-size: 28px; } }
 @media (max-width: 1099px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "main" "side"; gap: 0; }
+  /* Phones and tablets: small cards first (sources, watchlist, dollar flows), then the
+     filter bar and the tape, then the summary. */
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "src" "watch" "chart" "nav" "main" "sum"; gap: 0; }
+  .side { display: contents; }
+  .src-strip { grid-area: src; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 4px; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); scrollbar-width: none; overscroll-behavior-x: contain; }
+  .src-strip::-webkit-scrollbar { display: none; }
+  .scard { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 152px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .scard[aria-pressed="true"] { border-color: var(--sel-edge); background: var(--sel); }
+  .scard:focus-visible { outline: 2px solid var(--focus); }
+  .sc-name { font-size: 13px; font-weight: 600; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sc-n { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .sc-meta { font-size: 11px; color: var(--ink-2); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-meta .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-2); }
+  .sc-meta .dot.ok { background: var(--ok); } .sc-meta .dot.error { background: var(--bad); } .sc-meta .dot.stale { background: var(--warn); }
+  .nav .sources { display: none; }
+  .rail-watch { grid-area: watch; margin-top: 12px; max-height: none; }
+  #chartPanel { grid-area: chart; margin-top: 12px; height: auto; max-height: 300px; }
+  #summary { grid-area: sum; margin-top: 12px; margin-bottom: 32px; }
   /* Selecting a row pops the summary up as a card over the page. */
   .side.has-sel .side-box { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 560px); z-index: 25; box-shadow: 0 12px 40px rgba(12, 18, 26, 0.22); }
   .gut { display: none; }
-  .side { position: static; height: auto; overflow: visible; padding-block: 12px 0; }
   .side .side-box { max-height: 60vh; }
   .sources { max-height: none; }
   .nav { z-index: 15; top: var(--top); height: auto; background: var(--bg); padding-block: 10px; max-height: 80vh; border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
@@ -472,6 +513,29 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
 @media (max-width: 640px) {
   .gh-title { display: none; }
   .gh { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); gap: 8px; }
+}
+/* Phones: a compact tape that scrolls sideways under a frozen ticker column. */
+@media (max-width: 760px) {
+  .main { padding-top: 12px; gap: 12px; }
+  .main > .panel { padding: 12px 0 4px; border-radius: 12px; }
+  .main > .panel > .panel-head, .main > .panel > .tape-note { padding-inline: 12px; }
+  .scroll { margin: 0; padding: 0; max-height: 75vh; }
+  table { min-width: 860px; }
+  th[data-k="time"], td.when { display: none; }
+  td { padding: 8px 10px 8px 0; }
+  th button { padding: 4px 10px 8px 0; }
+  #rows td { white-space: nowrap; }
+  #rows td .dim { white-space: nowrap; }
+  .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; min-width: 0; }
+  .clip br { display: none; }
+  .clip .tag { margin-top: 0; }
+  th[data-k="ticker"], td.tick { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-left: 12px; min-width: 76px; box-shadow: 1px 0 0 var(--line); }
+  th[data-k="ticker"] { z-index: 3; }
+  td.tick + td { padding-left: 10px; }
+  #rows tr[data-id]:hover td.tick { background: var(--hover); }
+  #rows tr.sel td.tick { background: var(--sel); box-shadow: inset 3px 0 0 var(--sel-edge), 1px 0 0 var(--line); }
+  .m-ago { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; margin: 2px 0 0 24px; }
+  .since svg { width: 56px; }
 }
 @media (max-width: 440px) {
   .half span { font-size: 11px; }
@@ -506,11 +570,22 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
   </div>
 </header>
 <div class="app" id="app">
-<nav class="nav" aria-label="Filters">
+<div class="src-strip" id="srcStrip" role="group" aria-label="Data sources, tap one to filter the tape"></div>
+<nav class="nav" aria-label="Sources and filters">
   <details class="nav-box" id="navBox" open>
-    <summary>Filters <span class="dim" id="fcountMobile"></span></summary>
+    <summary>Sources and filters <span class="dim" id="fcountMobile"></span></summary>
+    <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
     <div class="filters" role="group" aria-label="Filters">
       <h2>Filters <span id="fcount"></span></h2>
+      <div class="fgroup views"><span class="lbl" id="viewsLbl">Saved views</span>
+        <div class="vlist" id="viewList" role="group" aria-labelledby="viewsLbl"></div>
+        <button type="button" class="clear" id="viewAdd">Save current view</button>
+        <form class="vsave" id="viewForm" hidden>
+          <label for="viewName" class="sr">Name for this view</label>
+          <input type="text" id="viewName" maxlength="40" placeholder="Name this view" autocomplete="off">
+          <button type="submit">Save</button><button type="button" class="vcancel" id="viewCancel" aria-label="Cancel">×</button>
+        </form>
+      </div>
       <div class="fgroup"><span class="lbl" id="winLbl">Time window</span>
         <div class="seg" id="win" role="group" aria-labelledby="winLbl">
           <button type="button" data-d="1">24h</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button>
@@ -539,7 +614,6 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
       <button type="button" class="clear" id="clear" hidden>Clear filters</button>
     </div>
     <div class="mylists">
-      <section class="mylist" aria-labelledby="favH"><h2 id="favH">Watchlist <span id="favCount"></span></h2><ul id="favList"></ul><p class="empty-note" id="favEmpty">Tap the heart next to any ticker to save it here.</p></section>
       <section class="mylist" aria-labelledby="recH"><h2 id="recH">Recently viewed <button type="button" class="clear" id="recentClear" hidden>Clear</button></h2><ul id="recentList"></ul><p class="empty-note" id="recentEmpty">Stocks you open show up here.</p></section>
     </div>
   </details>
@@ -580,8 +654,8 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
   </footer>
 </div>
 <div class="gut" data-col="side" role="separator" aria-orientation="vertical" aria-label="Resize the right column" tabindex="0"></div>
-<aside class="side" id="side" aria-label="Sources, dollar flows and summary">
-  <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
+<aside class="side" id="side" aria-label="Watchlist, dollar flows and summary">
+  <section class="mylist rail-watch" aria-labelledby="favH"><h2 id="favH">Watchlist <span id="favCount"></span></h2><ul id="favList"></ul><p class="empty-note" id="favEmpty">Tap the heart next to any ticker to save it here.</p></section>
   <section class="panel rail-chart" id="chartPanel">
     <div class="panel-head">
       <h2 title="Disclosed dollar value by ticker, largest first. ETF trades, Form 4 and 13F.">Where the dollars went</h2>
@@ -727,6 +801,17 @@ function renderSources() {
     </button>`;
   }).join('');
   $('srcWin').textContent = `in ${WIN_LABEL[f.days] ?? f.days + ' days'}`;
+  // Phones: the same sources as a row of cards that scrolls sideways, at the top of the page.
+  $('srcStrip').innerHTML = SOURCES.map((s) => {
+    const meta = data.sources[s.key] ?? { status: 'off' };
+    const n = data.events.filter((e) => s.ev.includes(e.source) && Date.parse(e.time) >= cut).length;
+    const label = { ok: 'Live', off: 'Not connected', error: 'Failing', stale: 'Stale' }[meta.status] ?? meta.status;
+    return `<button type="button" class="scard" data-src="${s.key}" aria-pressed="${f.src === s.key}">
+      <span class="sc-name">${s.name}</span>
+      <span class="sc-n">${n.toLocaleString('en-US')}</span>
+      <span class="sc-meta"><i class="dot ${meta.status}" aria-hidden="true"></i>${label} · ${WIN_LABEL[f.days] ?? f.days + ' days'}</span>
+    </button>`;
+  }).join('');
 }
 
 function firmLines(map, side, label) {
@@ -785,7 +870,7 @@ function renderRows(list) {
     const tags = (e.tags ?? []).map((t) => `<span class="tag${/10% owner|activist|New position|Sweep/.test(t) ? ' hot' : ''}">${esc(t)}</span>`).join('');
     return `<tr data-id="${esc(e.id)}" tabindex="0"${e.id === selId ? ' class="sel"' : ''}>
       <td class="when"><b>${ago(e.time)}</b>${stamp(e.time)}</td>
-      <td class="tick">${e.ticker ? `${heart(e.ticker)}<button type="button" class="tk-btn" data-ticker="${esc(e.ticker)}">${esc(e.ticker)}</button>` : '<span class="dim">–</span>'}</td>
+      <td class="tick">${e.ticker ? `${heart(e.ticker)}<button type="button" class="tk-btn" data-ticker="${esc(e.ticker)}">${esc(e.ticker)}</button>` : '<span class="dim">–</span>'}<span class="m-ago">${ago(e.time)}</span></td>
       <td class="n">${e.price ? '$' + e.price.toFixed(2) : '–'}</td>
       <td class="n">${prices?.[e.ticker]?.p != null ? '$' + px(prices[e.ticker].p) : '–'}</td>
       <td class="n">${sinceHtml(e)}</td>
@@ -817,15 +902,56 @@ function render() {
   if (f.days > keepDays()) ensureHistory();
   tapeNote();
   const list = visible();
-  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell();
+  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell(); renderViews();
 }
 
+// ------------------------------------------------ saved views: named filter and sort settings
+const F_DEFAULT = { src: '', days: 7, dir: '', min: 0, who: '', q: '', grp: '', sector: '' };
+const viewKey = (vf, vs) => JSON.stringify([Object.keys(F_DEFAULT).map((k) => vf[k] ?? F_DEFAULT[k]), vs?.key ?? 'time', vs?.dir ?? 'desc']);
+function renderViews() {
+  const views = store.get('mm-views', []);
+  const cur = viewKey(f, sort);
+  $('viewList').innerHTML = views.map((v, i) => {
+    const on = viewKey(v.f, v.sort) === cur;
+    return `<span class="vchip${on ? ' on' : ''}"><button type="button" data-view="${i}" aria-pressed="${on}" title="Show ${esc(v.name)}">${esc(v.name)}</button><button type="button" class="vdel" data-vdel="${i}" aria-label="Delete the ${esc(v.name)} view">×</button></span>`;
+  }).join('');
+}
+function openViewForm(open) {
+  $('viewForm').hidden = !open; $('viewAdd').hidden = open;
+  if (open) { $('viewName').value = ''; $('viewName').focus(); }
+}
+$('viewAdd').addEventListener('click', () => openViewForm(true));
+$('viewCancel').addEventListener('click', () => openViewForm(false));
+$('viewName').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openViewForm(false); });
+$('viewForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = $('viewName').value.trim().slice(0, 40);
+  if (!name) { $('viewName').focus(); return; }
+  const views = store.get('mm-views', []).filter((v) => v.name.toLowerCase() !== name.toLowerCase());
+  views.push({ name, f: { ...f }, sort: { ...sort } });
+  store.set('mm-views', views);
+  openViewForm(false);
+  renderViews();
+});
+$('viewList').addEventListener('click', (ev) => {
+  const views = store.get('mm-views', []);
+  const del = ev.target.closest('[data-vdel]');
+  if (del) { views.splice(Number(del.dataset.vdel), 1); store.set('mm-views', views); renderViews(); return; }
+  const b = ev.target.closest('[data-view]');
+  const v = b && views[Number(b.dataset.view)];
+  if (!v) return;
+  Object.assign(f, F_DEFAULT, v.f);
+  if (v.sort) { Object.assign(sort, v.sort); try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {} }
+  render();
+});
+
+$('srcStrip').addEventListener('click', (ev) => { const b = ev.target.closest('.scard'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
 $('sources').addEventListener('click', (ev) => { const b = ev.target.closest('.src'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
 $('win').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { f.days = Number(b.dataset.d); render(); } });
 $('dir').addEventListener('change', (ev) => { f.dir = ev.target.value; render(); });
 $('min').addEventListener('change', (ev) => { f.min = Number(ev.target.value); render(); });
 $('who').addEventListener('change', (ev) => { f.who = ev.target.value; render(); });
-$('q').addEventListener('input', (ev) => { f.q = ev.target.value; const list = visible(); renderBars(list); renderRows(list); renderSummary(list); $('clear').hidden = false; });
+$('q').addEventListener('input', (ev) => { f.q = ev.target.value; const list = visible(); renderBars(list); renderRows(list); renderSummary(list); $('clear').hidden = false; renderViews(); });
 $('srcSel').addEventListener('change', (ev) => { f.src = ev.target.value; render(); });
 $('grp').addEventListener('change', (ev) => { f.grp = ev.target.value; render(); });
 $('sector').addEventListener('change', (ev) => { f.sector = ev.target.value; render(); });
@@ -851,7 +977,7 @@ $('heads').addEventListener('click', (ev) => {
   if (sort.key === k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
   else Object.assign(sort, { key: k, dir: TEXT_KEYS.has(k) ? 'asc' : 'desc' });
   try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {}
-  renderRows(visible());
+  renderRows(visible()); renderViews();
 });
 
 const tip = $('tip');
