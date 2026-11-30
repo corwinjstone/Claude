@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Market Moves 2027</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: full width, three columns. Sticky filters on the left, the dashboard in the middle,
    a sticky 300px plain-English summary on the right. Collapses to two, then one column. */
@@ -15,7 +14,8 @@
   --ok: #006c10; --warn: #8a5a00; --bad: #b3261e;
   --up: #0a7d32; --down: #c9302c; --scrim: rgba(12, 18, 26, 0.16); --shadow: -16px 0 40px rgba(12, 18, 26, 0.14);
   --hover: #f6f8fa; --sel: #e8f1fc; --sel-edge: #257de0; --heart: #d6336c; --spike: #6a4ce2;
-  --sans: "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* San Francisco: Apple's system font. Apple devices use it; others fall back to their own system font. */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", system-ui, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
   --mono: var(--sans); /* one family everywhere; numbers use tabular figures */
 }
 @media (prefers-color-scheme: dark) {
