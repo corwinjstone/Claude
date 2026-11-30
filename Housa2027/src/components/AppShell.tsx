@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
-  AppBar, Box, Button, Container, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, Popover, Toolbar, Tooltip, Typography, useColorScheme,
+  AppBar, Box, Button, Container, Divider, Drawer, GlobalStyles, IconButton, List, ListItemButton, ListItemText, Popover, Toolbar, Tooltip, Typography, useColorScheme,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import PersonOutline from '@mui/icons-material/PersonOutline';
@@ -17,7 +17,9 @@ const SELLER_NAV = [
   { href: '/seller/bids', label: 'Offers from agents' },
   { href: '/admin', label: 'Admin' },
 ];
-const AGENT_NAV = [{ href: '/agent', label: 'Requests' }];
+const AGENT_NAV = [{ href: '/agent', label: 'Requests' }, { href: '/agent/profile', label: 'My profile' }];
+// The agent console sits on a deeper blue than the seller pages (Housa agent designs), in the dark theme.
+const AGENT_BLUE = '#003381';
 
 /** The avatar in the top right. It shows who you are viewing as and switches between the seller and agent views. */
 function ProfileMenu({ agentMode, agentName }: { agentMode: boolean; agentName: string }) {
@@ -41,7 +43,8 @@ function ProfileMenu({ agentMode, agentName }: { agentMode: boolean; agentName: 
       >
         <Typography sx={{ fontSize: '0.75rem', fontWeight: 800, color: 'text.secondary' }}>Viewing as</Typography>
         <Typography sx={{ fontWeight: 800, fontSize: '1.0625rem' }}>{agentMode ? `${agentName}, agent` : 'Home seller'}</Typography>
-        <Button component={Link} href={agentMode ? '/sell' : '/agent'} onClick={() => setAnchor(null)} variant="contained" fullWidth sx={{ mt: 2 }}>
+        {agentMode && <Button component={Link} href="/agent/profile" onClick={() => setAnchor(null)} variant="outlined" fullWidth sx={{ mt: 2 }}>Your profile</Button>}
+        <Button component={Link} href={agentMode ? '/sell' : '/agent'} onClick={() => setAnchor(null)} variant="contained" fullWidth sx={{ mt: agentMode ? 1 : 2 }}>
           {agentMode ? 'Switch to seller view' : 'Switch to agent view'}
         </Button>
       </Popover>
@@ -70,7 +73,7 @@ export function AppShell({ children, agentName }: { children: React.ReactNode; a
   const agentMode = clean.startsWith('/agent');
   const NAV = agentMode ? AGENT_NAV : SELLER_NAV;
   // Exact page or a page under it. Every seller page after the listing belongs to "Offers from agents".
-  const isActive = (href: string) => (href === '/seller/bids' ? clean.startsWith('/seller') : clean === href || clean.startsWith(`${href}/`));
+  const isActive = (href: string) => (href === '/seller/bids' ? clean.startsWith('/seller') : href === '/agent' ? clean === '/agent' || clean.startsWith('/agent/requests') : clean === href || clean.startsWith(`${href}/`));
   // The home page is a full-bleed brand page with its own header and footer.
   if (path === '/') {
     return (
@@ -93,6 +96,7 @@ export function AppShell({ children, agentName }: { children: React.ReactNode; a
       >
         Skip to main content
       </Box>
+      {agentMode && <GlobalStyles styles={{ 'html.dark': { '--mui-palette-m3-surface': AGENT_BLUE, '--mui-palette-background-default': AGENT_BLUE } }} />}
       <AppBar position="sticky">
         <Toolbar sx={{ gap: 1 }}>
           <IconButton aria-label="Open menu" onClick={() => setOpen(true)} sx={{ display: { md: 'none' }, ml: -1 }}>

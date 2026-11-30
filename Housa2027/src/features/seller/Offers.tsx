@@ -23,6 +23,22 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
   );
 }
 
+/**
+ * In this prototype both views share the browser. If the agent view sent a bid on this listing, that agent's
+ * sample offer is replaced by the real one: their price, their commission and their note.
+ */
+function withRealBid(offers: Offer[], listing: Listing): Offer[] {
+  let b: { kind: 'percent' | 'flat'; fee: number; price: number; plan: string } | undefined;
+  try { b = JSON.parse(localStorage.getItem('housa.agent.bids.v2') ?? '{}')['req-mine']; } catch { /* none */ }
+  if (!b) return offers;
+  return offers.map((o) => {
+    if (o.agent.id !== 'agt-012') return o;
+    const pct = b.kind === 'percent' ? b.fee : Math.round(((b.fee / b.price) * 100) / 0.05) * 0.05;
+    const r5k = (n: number) => Math.round(n / 5000) * 5000;
+    return { ...o, price: b.price, pct, note: b.plan, agreed: b.price === listing.price && pct === listing.pct, low: r5k(b.price * 0.97), high: r5k(b.price * 1.03), score: o.score + 100 };
+  }).sort((a, z) => z.score - a.score);
+}
+
 export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listing }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -55,7 +71,7 @@ export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listin
     );
   }
 
-  const offers = makeOffers(agents, listing);
+  const offers = withRealBid(makeOffers(agents, listing), listing);
   const mine = net(listing.price, listing.pct, listing.payoff);
   const review = (o: Offer) => { write(CHOICE, { offer: o, listing } satisfies Choice); router.push('/seller/accept'); };
 

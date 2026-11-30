@@ -41,6 +41,7 @@ export function listingToReq(l: Listing, zips: ZipPoint[], windowHours: number):
       street: l.hide ? street.replace(/^\d+\s+/, '') : street,
       condition: 'Not given', notes: l.type ? 'Home type: ' + l.type.toLowerCase() + '.' : 'None yet.',
       feePreference: pctText(l.pct) + ' total, for both agents',
+      askPrice: l.price, pct: l.pct,
       packageWanted: pkg.id, services: services[pkg.id],
     },
   };

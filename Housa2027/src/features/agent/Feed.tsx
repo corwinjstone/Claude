@@ -15,6 +15,7 @@ import { RegionMap } from './RegionMap';
 import { RequestDetail } from './RequestDetail';
 import { MY_REQUEST_ID, listingToReq, type ZipPoint } from './fromListing';
 import { STORE, type Listing } from '@/features/sell/listing';
+import { ACCEPTED, type Choice } from '@/features/seller/terms';
 import { BIDS, GATES, VIEWLOG, read, type Gate, type Me, type MyBid, type Place, type Req } from './types';
 
 const quiet = { fontSize: '0.75rem', fontWeight: 800, color: 'text.secondary' } as const;
@@ -29,6 +30,7 @@ export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rule
   const [gates, setGates] = useState<Record<string, Gate>>({});
   const [bids, setBids] = useState<Record<string, MyBid>>({});
   const [seen, setSeen] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState(false); // the seller picked this agent for their own listing
   const [scope, setScope] = useState<'all' | 'mine' | 'new'>('all');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rule
   const [sort, setSort] = useState<{ col: Col; dir: 'asc' | 'desc' }>({ col: 'posted', dir: 'asc' });
 
   const refresh = () => {
+    setPicked(read<Choice | null>(ACCEPTED, null)?.offer.agent.id === me.id);
     setGates(read(GATES, {}));
     setBids(read(BIDS, {}));
     setSeen(new Set(read<{ agentId: string; requestId: string }[]>(VIEWLOG, []).filter((e) => e.agentId === me.id).map((e) => e.requestId)));
@@ -62,11 +65,8 @@ export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rule
     try { const w = Number(localStorage.getItem('housa.agent.split')); if (w) setInboxW(clampW(w)); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    setGates(read(GATES, {}));
-    setBids(read(BIDS, {}));
-    setSeen(new Set(read<{ agentId: string; requestId: string }[]>(VIEWLOG, []).filter((e) => e.agentId === me.id).map((e) => e.requestId)));
-  }, [me.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => refresh(), [me.id]);
 
   const bidIds = useMemo(() => new Set(requests.filter((r) => r.alreadyBid || bids[r.id]).map((r) => r.id)), [requests, bids]);
   const isNew = (r: Req) => !seen.has(r.id);
@@ -93,6 +93,7 @@ export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rule
   const newCount = requests.filter(isNew).length;
 
   const status = (r: Req) => {
+    if (picked && r.id === MY_REQUEST_ID) return <Chip size="small" label="Picked you" sx={{ bgcolor: 'success.main', color: 'success.contrastText', height: 24 }} />;
     if (bidIds.has(r.id)) return <Chip size="small" label="You bid" sx={{ bgcolor: 'success.main', color: 'success.contrastText', height: 24 }} />;
     if (gates[r.id]?.answer === 'yes') return <Chip size="small" variant="outlined" label="Not available" sx={{ height: 24 }} />;
     if (r.bids >= rules.bidSlotsPerRequest) return <Chip size="small" variant="outlined" label="Full" sx={{ height: 24 }} />;
@@ -199,7 +200,7 @@ export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rule
 
         {/* ---------- Right column: the request, like an email reading pane ---------- */}
         {open && requests.some((r) => r.id === open) && (
-          <Box ref={paneRef} component="section" aria-label="Request" sx={{ minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 }, overflowY: { lg: 'auto' }, scrollMarginTop: 80, pr: { lg: 0.5 } }}>
+          <Box ref={paneRef} component="section" aria-label="Request" sx={{ minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 }, overflowY: { lg: 'auto' }, scrollMarginTop: 80 }}>
             <RequestDetail key={open} pane me={me} rules={rules} r={requests.find((r) => r.id === open)!} onClose={() => openReq(null)} onChange={refresh} />
           </Box>
         )}

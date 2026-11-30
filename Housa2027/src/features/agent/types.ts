@@ -21,7 +21,11 @@ export interface Req {
   address?: string;
   hoursAgo: number; windowLeft: number; bids: number; risingBids: number; alreadyBid: boolean;
   // Stage 2: after the attribution gate
-  stage2: { street: string; condition: string; notes: string; feePreference: string; packageWanted: PackageId; services: string[] };
+  stage2: {
+    street: string; condition: string; notes: string; feePreference: string; packageWanted: PackageId; services: string[];
+    /** The seller's price and total commission, as numbers, for the side-by-side terms. pct is absent when the seller is open to offers. */
+    askPrice: number; pct?: number;
+  };
 }
 
 /** A city label for the map. */
@@ -40,7 +44,7 @@ export const GATES = 'housa.agent.gates';
 export const BIDS = 'housa.agent.bids.v2';
 export const VIEWLOG = 'housa.viewlog';
 export interface Gate { answer: 'yes' | 'no'; signedBy?: string; at: string; proof?: string }
-export interface MyBid { packageId: PackageId; kind: 'percent' | 'flat'; fee: number; price: number; coversFee: boolean; plan: string; at: string }
+export interface MyBid { packageId: PackageId; kind: 'percent' | 'flat'; fee: number; price: number; coversFee: boolean; plan: string; at: string; files?: string[] }
 
 /** Why this agent cannot bid right now, from the fair-share rules. Empty means they can. */
 export function blocks(me: Me, r: Req, rules: FairShareRules, myBidsThisWeek: number): string[] {

@@ -15,11 +15,12 @@ const parse = (raw: string, unit: Unit) => {
  * A number you can type, paired with a slider. While you type, your text is left alone (so "1." or "1,2" are fine);
  * every valid number updates the value right away, and the text is tidied when you leave the field.
  */
-export function NumberField({ label, value, onChange, unit, min = 0, max = Number.MAX_SAFE_INTEGER, helperText, sx, id, inline }: {
+export function NumberField({ label, value, onChange, unit, min = 0, max = Number.MAX_SAFE_INTEGER, helperText, sx, id, inline, disabled }: {
   label: string; value: number; onChange: (v: number) => void; unit: Unit; min?: number; max?: number;
   helperText?: React.ReactNode; sx?: SxProps<Theme>; id?: string;
   /** A small value box with no visible label (the label is read by screen readers). For use beside a visible heading. */
   inline?: boolean;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(format(value, unit));
   const [editing, setEditing] = useState(false);
@@ -31,6 +32,7 @@ export function NumberField({ label, value, onChange, unit, min = 0, max = Numbe
       label={inline ? undefined : label}
       size={inline ? 'small' : 'medium'}
       fullWidth={!inline}
+      disabled={disabled}
       value={text}
       sx={sx}
       helperText={helperText}
