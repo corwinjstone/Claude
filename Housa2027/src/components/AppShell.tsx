@@ -11,7 +11,6 @@ import DarkMode from '@mui/icons-material/DarkModeOutlined';
 import LightMode from '@mui/icons-material/LightModeOutlined';
 
 export const NAV = [
-  { href: '/calculator', label: 'Home value' },
   { href: '/sell', label: 'Sell my home' },
   { href: '/seller/bids', label: 'Offers from agents' },
   { href: '/agent', label: 'Agent console' },

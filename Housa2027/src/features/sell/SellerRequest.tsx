@@ -3,7 +3,7 @@
 // one big number, one button. Layout follows the "My listings" frame in the Housa Figma file.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Box, Button, Card, Checkbox, Container, FormControlLabel, MenuItem, Select, Slider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, Collapse, Container, FormControlLabel, MenuItem, Select, Slider, Stack, Typography } from '@mui/material';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import { AddressSearch } from '@/components/AddressSearch';
 import { HelpTip } from '@/components/HelpTip';
@@ -14,6 +14,8 @@ import { money } from '@/lib/money';
 import type { AddressSuggestion } from '@/lib/types';
 import { defaultClosingCosts, pctText } from '@/features/calculator/scenarios';
 import { EMPTY, STORE, type Listing } from './listing';
+import { net } from '@/features/seller/terms';
+import { Breakdown } from '@/features/seller/TermsPanels';
 
 const DEFAULT_BOUNDS = { price: { min: 100_000, max: 1_000_000 }, pct: { min: 1, max: 4 } };
 
@@ -48,6 +50,7 @@ export function SellerRequest() {
   const [view, setView] = useState<'form' | 'done'>('form');
   const [error, setError] = useState<string | null>(null);
   const [searchKey, setSearchKey] = useState(0);
+  const [showMath, setShowMath] = useState(false);
   const set = (patch: Partial<Listing>) => setL((x) => ({ ...x, ...patch }));
   const fit = (x: Listing) =>
     setBounds((b) => ({
@@ -226,8 +229,23 @@ export function SellerRequest() {
               <HelpTip k="platformFee" /> and about {money(closing)} in closing costs.{' '}
             </>
           ) : 'Free to list. Agents bid, you choose. '}
-          <Link href="/calculator">See the full breakdown</Link>
+          {l.price > 0 && (
+            <Box component="button" type="button" onClick={() => setShowMath((x) => !x)} aria-expanded={showMath} aria-controls="sell-breakdown" sx={{ all: 'unset', cursor: 'pointer', color: 'success.main', textDecoration: 'underline', '&:focus-visible': { outline: '3px solid', outlineOffset: 2 } }}>
+              {showMath ? 'Hide the full breakdown' : 'See the full breakdown'}
+            </Box>
+          )}
         </Typography>
+        <Collapse in={showMath && l.price > 0} id="sell-breakdown" unmountOnExit>
+          <Box sx={{ mt: 2 }}>
+            <Breakdown
+              cols={[
+                // A traditional sale: 3% to each agent and no platform fee.
+                { name: 'Traditional 6%', n: (() => { const t = net(l.price, 3, l.payoff, 3); return { ...t, platform: 0, cash: t.cash + PLATFORM_FEE }; })() },
+                { name: 'Your terms', n: net(l.price, l.pct, l.payoff, l.buyerPct), strong: true },
+              ]}
+            />
+          </Box>
+        </Collapse>
       </Card>
     </Container>
   );

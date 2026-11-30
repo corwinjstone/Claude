@@ -41,7 +41,7 @@ export function Breakdown({ cols }: { cols: { name: string; n: Net; strong?: boo
     { k: 'Mortgage balance', help: 'payoff', v: (n) => `− ${money(n.payoff)}` },
     { k: 'Your agent', help: 'listingFee', v: (n) => `− ${money(n.agent)}`, sub: (n) => pctText(n.pct) },
     { k: "Buyer's agent", help: 'buyerAgent', v: (n) => (n.buyer ? `− ${money(n.buyer)}` : '$0'), sub: (n) => (n.buyer ? pctText(n.buyerPct) : '') },
-    { k: PLATFORM_FEE_NAME, help: 'platformFee', v: (n) => `− ${money(n.platform)}` },
+    { k: PLATFORM_FEE_NAME, help: 'platformFee', v: (n) => (n.platform ? `− ${money(n.platform)}` : "$0") },
     { k: 'Estimated closing costs', help: 'closingCosts', v: (n) => `− ${money(n.closing)}` },
     { k: 'Cash at close', help: 'cashAtClose', v: (n) => money(n.cash), total: true },
   ];
