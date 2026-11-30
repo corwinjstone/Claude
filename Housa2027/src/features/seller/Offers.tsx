@@ -56,7 +56,7 @@ export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listin
   }
 
   const offers = makeOffers(agents, listing);
-  const mine = net(listing.price, listing.pct, listing.payoff, listing.buyerPct);
+  const mine = net(listing.price, listing.pct, listing.payoff);
   const review = (o: Offer) => { write(CHOICE, { offer: o, listing } satisfies Choice); router.push('/seller/accept'); };
 
   return (
@@ -78,14 +78,14 @@ export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listin
       <Card sx={{ mt: 3, px: 2.5, py: 2, display: 'flex', alignItems: 'center', columnGap: 3, rowGap: 1, flexWrap: 'wrap' }}>
         <Typography sx={quiet}>Your terms</Typography>
         <Typography sx={{ flex: 1, minWidth: 220, fontVariantNumeric: 'tabular-nums' }}>
-          {money(listing.price)} · {pctText(listing.pct)} to your agent · <Box component="strong" sx={{ color: 'success.main' }}>{money(mine.cash)}</Box> cash at close
+          {money(listing.price)} · {pctText(listing.pct)} total commission · <Box component="strong" sx={{ color: 'success.main' }}>{money(mine.cash)}</Box> cash at close
         </Typography>
         <Button component={Link} href="/sell" variant="text" size="small">Edit</Button>
       </Card>
 
       <Box sx={{ mt: 3 }}>
         {offers.map((o) => {
-          const n = net(o.price, o.pct, listing.payoff, listing.buyerPct);
+          const n = net(o.price, o.pct, listing.payoff);
           const diff = n.cash - mine.cash;
           const a = o.agent;
           return (
@@ -127,7 +127,7 @@ export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listin
                       {[o.low, o.price, o.high].map((p, i) => (
                         <Box key={p} sx={{ borderRadius: 2, p: 1.5, textAlign: 'center', bgcolor: i === 1 ? 'm3.surfaceContainerHighest' : 'transparent', border: 1, borderColor: i === 1 ? 'transparent' : 'divider' }}>
                           <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{money(p)}</Typography>
-                          <Typography sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', fontSize: { xs: '0.9375rem', sm: '1.125rem' } }}>{money(net(p, o.pct, listing.payoff, listing.buyerPct).cash)}</Typography>
+                          <Typography sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', fontSize: { xs: '0.9375rem', sm: '1.125rem' } }}>{money(net(p, o.pct, listing.payoff).cash)}</Typography>
                         </Box>
                       ))}
                     </Box>

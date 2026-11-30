@@ -14,10 +14,10 @@ import { money } from '@/lib/money';
 import type { AddressSuggestion } from '@/lib/types';
 import { defaultClosingCosts, pctText } from '@/features/calculator/scenarios';
 import { EMPTY, STORE, type Listing } from './listing';
-import { net } from '@/features/seller/terms';
+import { net, traditional } from '@/features/seller/terms';
 import { Breakdown } from '@/features/seller/TermsPanels';
 
-const DEFAULT_BOUNDS = { price: { min: 100_000, max: 1_000_000 }, pct: { min: 1, max: 4 } };
+const DEFAULT_BOUNDS = { price: { min: 100_000, max: 1_000_000 }, pct: { min: 2, max: 6 } };
 
 const opts = (...v: string[]) => v.map((x) => ({ value: x, label: x }));
 const BEDS = [...['1', '2', '3', '4', '5'].map((v) => ({ value: v, label: `${v} bed${v === '1' ? '' : 's'}` })), { value: '6', label: '6+ beds' }];
@@ -69,7 +69,7 @@ export function SellerRequest() {
         const x: Listing = {
           ...EMPTY, address: calc.estimate.label, zip: calc.estimate.zip, neighborhood: d?.neighborhood ?? '',
           beds: d?.beds ? String(Math.min(d.beds, 6)) : '', baths: d?.baths ? String(Math.min(d.baths, 4)) : '', sqft: d?.sqft ? sqftRange(d.sqft) : '',
-          price: calc.price, payoff: calc.payoff, buyerPct: calc.buyerPct ?? 0,
+          price: calc.price, payoff: calc.payoff,
         };
         setL(x);
         setSearchKey((k) => k + 1);
@@ -94,11 +94,10 @@ export function SellerRequest() {
     }
   }
 
-  // Same rules as the calculator: agent fees, the $995 platform fee and about 1% closing costs all come out.
+  // One total commission for both agents, the $995 platform fee and about 1% closing costs all come out.
   const agent = (l.price * l.pct) / 100;
-  const buyer = (l.price * l.buyerPct) / 100;
   const closing = l.price > 0 ? defaultClosingCosts(l.price) : 0;
-  const cash = l.price > 0 ? l.price - l.payoff - agent - buyer - PLATFORM_FEE - closing : 0;
+  const cash = l.price > 0 ? l.price - l.payoff - agent - PLATFORM_FEE - closing : 0;
 
   function save() {
     if (!l.address) return setError('Add your home address first.');
@@ -134,7 +133,7 @@ export function SellerRequest() {
           <Typography sx={{ ...quiet, mt: 6 }}>Estimated cash at close</Typography>
           {cashFigure}
           <Typography sx={{ color: 'text.secondary' }}>
-            {money(l.price)} sale price · {pctText(l.pct)} to your agent
+            {money(l.price)} sale price · {pctText(l.pct)} total commission
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center" sx={{ mt: 6 }}>
             <Button component={Link} href="/seller/bids" variant="contained" size="large" sx={{ minWidth: 240 }}>See offers from agents</Button>
@@ -196,15 +195,18 @@ export function SellerRequest() {
             <Box>
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Stack direction="row" alignItems="center" spacing={0.25}>
-                  <Typography sx={quiet}>Commission to agent</Typography>
-                  <HelpTip k="listingFee" />
+                  <Typography sx={quiet}>Total commission</Typography>
+                  <HelpTip k="totalCommission" />
                 </Stack>
-                <NumberField inline label="Commission to agent, percent" unit="percent" value={l.pct} max={20} onChange={(v) => { set({ pct: v }); fit({ ...l, pct: v }); }} sx={{ width: 120 }} />
+                <NumberField inline label="Total commission, percent" unit="percent" value={l.pct} max={20} onChange={(v) => { set({ pct: v }); fit({ ...l, pct: v }); }} sx={{ width: 120 }} />
               </Stack>
-              <Slider aria-label="Commission to agent" getAriaValueText={(v) => `${v}%`} value={l.pct} min={bounds.pct.min} max={bounds.pct.max} step={0.05} onChange={(_, v) => set({ pct: v as number })} sx={{ display: 'block', py: '16px' }} />
+              <Slider aria-label="Total commission" getAriaValueText={(v) => `${v}%`} value={l.pct} min={bounds.pct.min} max={bounds.pct.max} step={0.05} onChange={(_, v) => set({ pct: v as number })} sx={{ display: 'block', py: '16px' }} />
               <Stack direction="row" justifyContent="space-between" sx={{ fontSize: '0.75rem', fontWeight: 800 }}>
                 <span>{pctText(bounds.pct.min)}</span><span>{money(agent)}</span><span>{pctText(bounds.pct.max)}</span>
               </Stack>
+              <Typography sx={{ mt: 1.5, fontSize: '0.8125rem', color: 'text.secondary', lineHeight: 1.6 }}>
+                One commission for both agents. Your listing agent shares it with the buyer’s agent. A traditional sale is 6%.
+              </Typography>
             </Box>
           </Stack>
 
@@ -225,7 +227,7 @@ export function SellerRequest() {
         <Typography sx={{ mt: { xs: 5, md: 8 }, fontSize: '0.8125rem', lineHeight: 1.7, color: 'text.secondary' }}>
           {l.price > 0 ? (
             <>
-              After your mortgage, {money(agent)} to your agent{buyer > 0 ? `, ${money(buyer)} to the buyer’s agent` : ''}, the {money(PLATFORM_FEE)} platform fee
+              After your mortgage, {money(agent)} total commission for both agents, the {money(PLATFORM_FEE)} platform fee
               <HelpTip k="platformFee" /> and about {money(closing)} in closing costs.{' '}
             </>
           ) : 'Free to list. Agents bid, you choose. '}
@@ -239,9 +241,8 @@ export function SellerRequest() {
           <Box sx={{ mt: 2 }}>
             <Breakdown
               cols={[
-                // A traditional sale: 3% to each agent and no platform fee.
-                { name: 'Traditional 6%', n: (() => { const t = net(l.price, 3, l.payoff, 3); return { ...t, platform: 0, cash: t.cash + PLATFORM_FEE }; })() },
-                { name: 'Your terms', n: net(l.price, l.pct, l.payoff, l.buyerPct), strong: true },
+                { name: 'Traditional 6%', n: traditional(l.price, l.payoff) },
+                { name: 'Your terms', n: net(l.price, l.pct, l.payoff), strong: true },
               ]}
             />
           </Box>

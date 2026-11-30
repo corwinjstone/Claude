@@ -17,7 +17,7 @@ export function TermsCompare({ mine, theirs }: { mine: Net; theirs: Net }) {
       <Typography component="p" sx={{ mt: 1.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, fontSize: { xs: '1.75rem', sm: '2.5rem' }, color: muted ? 'inherit' : 'success.main' }}>{money(n.cash)}</Typography>
       <Typography sx={{ fontSize: '0.8125rem' }}>Estimated cash at close</Typography>
       <Box component="dl" sx={{ m: 0, mt: 3, display: 'grid', rowGap: 1.5 }}>
-        {[['Home price', money(n.price)], ['Commission to agent', `${money(n.agent)} · ${pctText(n.pct)}`]].map(([k, v]) => (
+        {[['Home price', money(n.price)], ['Total commission', `${money(n.commission)} · ${pctText(n.pct)}`]].map(([k, v]) => (
           <Box key={k}>
             <Typography component="dt" sx={{ fontSize: '0.75rem' }}>{k}</Typography>
             <Typography component="dd" sx={{ m: 0, fontWeight: 800, fontSize: { xs: '1rem', sm: '1.25rem' }, fontVariantNumeric: 'tabular-nums' }}>{v}</Typography>
@@ -39,8 +39,7 @@ export function Breakdown({ cols }: { cols: { name: string; n: Net; strong?: boo
   const rows: { k: string; help?: GlossaryKey; v: (n: Net) => string; total?: boolean; sub?: (n: Net) => string }[] = [
     { k: 'Sale price', v: (n) => money(n.price) },
     { k: 'Mortgage balance', help: 'payoff', v: (n) => `− ${money(n.payoff)}` },
-    { k: 'Your agent', help: 'listingFee', v: (n) => `− ${money(n.agent)}`, sub: (n) => pctText(n.pct) },
-    { k: "Buyer's agent", help: 'buyerAgent', v: (n) => (n.buyer ? `− ${money(n.buyer)}` : '$0'), sub: (n) => (n.buyer ? pctText(n.buyerPct) : '') },
+    { k: 'Total commission', help: 'totalCommission', v: (n) => `− ${money(n.commission)}`, sub: (n) => pctText(n.pct) + ', both agents' },
     { k: PLATFORM_FEE_NAME, help: 'platformFee', v: (n) => (n.platform ? `− ${money(n.platform)}` : "$0") },
     { k: 'Estimated closing costs', help: 'closingCosts', v: (n) => `− ${money(n.closing)}` },
     { k: 'Cash at close', help: 'cashAtClose', v: (n) => money(n.cash), total: true },

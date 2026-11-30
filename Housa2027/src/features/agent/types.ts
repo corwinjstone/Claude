@@ -21,7 +21,7 @@ export interface Req {
 }
 
 export const PACKAGES: { id: PackageId; name: string; agent: string; seller: string; kind: 'percent' | 'flat'; start: number }[] = [
-  { id: 'full-service', name: 'Full service', agent: 'Pricing, photos, MLS, showings, offers, negotiation, paperwork to closing', seller: 'Nothing extra', kind: 'percent', start: 1.5 },
+  { id: 'full-service', name: 'Full service', agent: 'Pricing, photos, MLS, showings, offers, negotiation, paperwork to closing', seller: 'Nothing extra', kind: 'percent', start: 4 },
   { id: 'list-negotiate', name: 'List & Negotiate', agent: 'Pricing, MLS listing, offers, negotiation, paperwork to closing', seller: 'Shows the home', kind: 'flat', start: 4500 },
   { id: 'price-negotiate', name: 'Price & Negotiate', agent: 'Pricing report, reviews and negotiates offers, paperwork to closing', seller: 'Lists and shows the home', kind: 'flat', start: 2500 },
   { id: 'contract-to-close', name: 'Contract to Close', agent: 'Writes the contract, tracks deadlines, handles inspection and closing', seller: 'Already found a buyer', kind: 'flat', start: 1500 },
@@ -30,7 +30,7 @@ export const PACKAGES: { id: PackageId; name: string; agent: string; seller: str
 
 // Browser storage for this prototype
 export const GATES = 'housa.agent.gates';
-export const BIDS = 'housa.agent.bids';
+export const BIDS = 'housa.agent.bids.v2';
 export const VIEWLOG = 'housa.viewlog';
 export interface Gate { answer: 'yes' | 'no'; signedBy?: string; at: string; proof?: string }
 export interface MyBid { packageId: PackageId; kind: 'percent' | 'flat'; fee: number; price: number; coversFee: boolean; plan: string; at: string }

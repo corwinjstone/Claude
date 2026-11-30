@@ -7,7 +7,6 @@ const DATA_NOW = Date.parse('2026-11-11T15:00:00Z'); // the moment the dummy dat
 const TIMELINE: Record<string, string> = { asap: 'As soon as possible', '1-3-months': 'In 1–3 months', '3-6-months': 'In 3–6 months', '6-12-months': 'In 6–12 months' };
 const CONDITION: Record<string, string> = { 'move-in-ready': 'Move-in ready', 'needs-minor-updates': 'Needs minor updates', 'needs-major-work': 'Needs major work' };
 const SERVICES: Record<string, string> = { pricing: 'Pricing', photos: 'Photos', 'mls-listing': 'MLS listing', showings: 'Showings', 'offers-negotiation': 'Offers and negotiation', 'paperwork-to-close': 'Paperwork to closing', 'staging-advice': 'Staging advice' };
-const usd = (n: number) => '$' + n.toLocaleString('en-US');
 
 export function getMe(): Me {
   const a = db.agents.find((x) => x.id === DEMO_AGENT_ID)!;
@@ -38,7 +37,8 @@ export function getRequests(): Req[] {
         stage2: {
           street: p.address.street.replace(/^\d+\s+/, ''), // street name only, never the house number
           condition: CONDITION[r.condition], notes: r.conditionNotes,
-          feePreference: f.kind === 'percent' ? 'Up to ' + f.maxPercent + '% of the sale price' : f.kind === 'flat' ? 'Up to ' + usd(f.maxFlat) + ' flat' : 'Open to offers',
+          // The seller offers one total commission for both agents.
+          feePreference: f.kind === 'percent' ? (f.maxPercent + 2.5) + '% total, for both agents' : f.kind === 'flat' ? '4.5% total, for both agents' : 'Open to offers',
           packageWanted: r.packageWanted, services: r.servicesWanted.map((s) => SERVICES[s] ?? s),
         },
       };

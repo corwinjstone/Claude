@@ -3,8 +3,8 @@ import { PLATFORM_FEE } from '@/lib/fees';
 import { defaultClosingCosts } from '@/features/calculator/scenarios';
 import type { Listing } from '@/features/sell/listing';
 
-export const CHOICE = 'housa.choice'; // the offer being reviewed
-export const ACCEPTED = 'housa.accepted'; // the signed choice
+export const CHOICE = 'housa.choice.v2'; // the offer being reviewed
+export const ACCEPTED = 'housa.accepted.v2'; // the signed choice
 
 export interface AgentCard {
   id: string; name: string; brokerage: string; broker: string;
@@ -14,11 +14,19 @@ export interface AgentCard {
 export interface Offer { id: string; agent: AgentCard; price: number; pct: number; low: number; high: number; note: string; agreed: boolean; score: number }
 export interface Choice { offer: Offer; listing: Listing; signedBy?: string; signedAt?: string }
 
-export interface Net { price: number; payoff: number; equity: number; agent: number; pct: number; buyer: number; buyerPct: number; platform: number; closing: number; cash: number }
-/** Sale price minus mortgage, agent fees, the $995 platform fee and about 1% closing costs. */
-export function net(price: number, pct: number, payoff: number, buyerPct: number): Net {
-  const agent = (price * pct) / 100, buyer = (price * buyerPct) / 100, closing = defaultClosingCosts(price);
-  return { price, payoff, equity: price - payoff, agent, pct, buyer, buyerPct, platform: PLATFORM_FEE, closing, cash: price - payoff - agent - buyer - PLATFORM_FEE - closing };
+export interface Net { price: number; payoff: number; equity: number; commission: number; pct: number; platform: number; closing: number; cash: number }
+/**
+ * Sale price minus mortgage, the total commission, the $995 platform fee and about 1% closing costs.
+ * pct is ONE commission for both agents: the seller offers it and the listing agent shares it with the buyer's agent.
+ */
+export function net(price: number, pct: number, payoff: number): Net {
+  const commission = (price * pct) / 100, closing = defaultClosingCosts(price);
+  return { price, payoff, equity: price - payoff, commission, pct, platform: PLATFORM_FEE, closing, cash: price - payoff - commission - PLATFORM_FEE - closing };
+}
+/** A traditional sale: 6% in total and no platform fee. */
+export function traditional(price: number, payoff: number): Net {
+  const t = net(price, 6, payoff);
+  return { ...t, platform: 0, cash: t.cash + PLATFORM_FEE };
 }
 
 const r5k = (n: number) => Math.round(n / 5000) * 5000;
@@ -39,7 +47,7 @@ export function makeOffers(agents: AgentCard[], l: Listing): Offer[] {
           ? `Hello, I have looked at homes like yours that sold nearby. I believe we can list at ${usd(price)}, which is ${usd(price - l.price)} more than your price. If these terms work for you, accept them and let's get your home sold. ${first}`
           : price < l.price
             ? `Hello, to sell on your timeline I suggest a price of ${usd(price)}. Homes priced right from day one sell faster and for more. Happy to walk you through the numbers. ${first}`
-            : `Hello, your price looks right to me. My fee covers photos, the MLS listing, showings and all the paperwork to closing. ${first}`;
+            : `Hello, your price looks right to me. The commission covers photos, the MLS listing, showings, all the paperwork to closing and the buyer’s agent. ${first}`;
       const score = agent.rating * 10 + agent.onTimeReportRate * 10 - Math.min(agent.avgResponseHours, 12) * 0.5 + Math.min(agent.reviewCount, 100) / 50;
       return { id: `offer-${agent.id}`, agent, price, pct, low: r5k(price * 0.97), high: r5k(price * 1.03), note, agreed, score };
     })

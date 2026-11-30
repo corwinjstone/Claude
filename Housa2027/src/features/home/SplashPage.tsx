@@ -20,11 +20,11 @@ const img = (name: string) => asset(`/brand/splash/${name}`);
 
 // ---------- Sample numbers for the mini calculator ----------
 // The same rules as the calculators: the $995 fee and about 1% closing costs are in every net sheet.
-// A traditional sale is 6% (3% + 3%). To keep the demo to two sliders, the buyer's agent offer is $0.
+// The commission is one total for both agents. A traditional sale is 6%.
 const SAMPLE_MORTGAGE = 215_000;
 const SAMPLE_ADDRESS = '732 Caspian Way, Grand Prairie, TX 75052';
 const DEFAULT_PRICE = 250_000;
-const DEFAULT_COMMISSION = 2.25;
+const DEFAULT_COMMISSION = 4.25;
 function demo(price: number, commissionPct: number) {
   const closing = defaultClosingCosts(price);
   const cash = price - SAMPLE_MORTGAGE - (price * commissionPct) / 100 - PLATFORM_FEE - closing;
@@ -145,7 +145,7 @@ export function SplashPage() {
               <Stack direction="row" alignItems="center" justifyContent="center" spacing={2} sx={{ mb: { xs: 3, md: 5 } }}>
                 <StepBadge n={1} />
                 <Typography id="step-1" component="h2" sx={{ fontSize: { xs: '1.375rem', md: '1.5rem' }, lineHeight: 1.3, fontWeight: 400 }}>
-                  You set price and commission fee
+                  You set the price and the total commission
                 </Typography>
               </Stack>
 
@@ -172,12 +172,12 @@ export function SplashPage() {
                     </Stack>
 
                     <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mt: 2 }}>
-                      <Typography id="home-commission-label" sx={{ fontSize: '0.75rem', color: tokens.dark.onSurfaceVariant }}>Commission to your agent</Typography>
+                      <Typography id="home-commission-label" sx={{ fontSize: '0.75rem', color: tokens.dark.onSurfaceVariant }}>Total commission, both agents</Typography>
                       <Typography sx={{ fontSize: '1rem', fontVariantNumeric: 'tabular-nums' }}>{pctText(commission)}</Typography>
                     </Stack>
-                    <Slider aria-labelledby="home-commission-label" getAriaValueText={(v) => `${v}%`} value={commission} min={1} max={4} step={0.05} onChange={(_, v) => setCommission(v as number)} />
+                    <Slider aria-labelledby="home-commission-label" getAriaValueText={(v) => `${v}%`} value={commission} min={2} max={6} step={0.05} onChange={(_, v) => setCommission(v as number)} />
                     <Stack direction="row" justifyContent="space-between" sx={{ fontSize: '0.75rem', color: tokens.dark.onSurfaceVariant, mt: -0.5 }}>
-                      <span>1%</span><span>4%</span>
+                      <span>2%</span><span>6%</span>
                     </Stack>
                   </Box>
 
@@ -201,7 +201,7 @@ export function SplashPage() {
                 </Box>
               </Box>
               <Typography sx={{ mt: 4, fontSize: '0.75rem', lineHeight: 1.6, color: tokens.dark.onSurfaceVariant }}>
-                Sample numbers: a {money(SAMPLE_MORTGAGE)} mortgage, about 1% for estimated closing costs, $0 offered to the buyer’s agent. Includes the {money(PLATFORM_FEE)} {PLATFORM_FEE_NAME}. A traditional sale is 6%.
+                Sample numbers: a {money(SAMPLE_MORTGAGE)} mortgage, about 1% for estimated closing costs. Your listing agent shares the commission with the buyer’s agent. Includes the {money(PLATFORM_FEE)} {PLATFORM_FEE_NAME}. A traditional sale is 6%.
               </Typography>
             </Box>
           </Container>

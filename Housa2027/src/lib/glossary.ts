@@ -16,6 +16,10 @@ export const glossary = {
     term: "Buyer's agent offer",
     text: "Money you choose to offer toward the buyer's agent. Since 2024 this is up to you, and it can be $0. Offering some can bring more buyers.",
   },
+  totalCommission: {
+    term: 'Total commission',
+    text: 'One amount for both agents. You offer it, and your listing agent is paid from it. Your listing agent agrees with the buyer’s agent how to share it. A traditional sale is 6% in total.',
+  },
   platformFee: {
     term: 'Platform Technology & Transaction Coordination Fee',
     text: 'A flat $995 fee for the software and coordination Housa provides: milestone tracking, the digital closing packet for the title company, a secure document locker and tracking of the money you keep. You pay it from your sale money at closing, and only if your home sells. It is never a percentage and never changes with your price.',

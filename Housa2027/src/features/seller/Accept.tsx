@@ -61,8 +61,8 @@ export function Accept() {
 
   const { offer: o, listing: l } = choice;
   const a = o.agent;
-  const mine = net(l.price, l.pct, l.payoff, l.buyerPct);
-  const theirs = net(o.price, o.pct, l.payoff, l.buyerPct);
+  const mine = net(l.price, l.pct, l.payoff);
+  const theirs = net(o.price, o.pct, l.payoff);
   const street = l.address.split(',')[0];
 
   const agentLine = (
@@ -92,7 +92,7 @@ export function Accept() {
 
           <Typography sx={{ ...quiet, mt: 6 }}>Estimated cash at close</Typography>
           <Typography component="p" sx={{ color: 'success.main', fontWeight: 800, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', lineHeight: 1.05, fontSize: { xs: '3.25rem', sm: '4.5rem' }, my: 1 }}>{money(theirs.cash)}</Typography>
-          <Typography sx={{ color: 'text.secondary' }}>{money(o.price)} home price · {money(theirs.agent)} commission · {pctText(o.pct)}</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>{money(o.price)} home price · {money(theirs.commission)} total commission · {pctText(o.pct)}</Typography>
 
           <Box sx={{ mt: 6, textAlign: 'left', maxWidth: 560, mx: 'auto' }}>
             <Typography sx={{ ...quiet, mb: 1.5 }}>What happens next</Typography>
@@ -110,7 +110,7 @@ export function Accept() {
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center" sx={{ mt: 5 }}>
             <Button component={Link} href="/seller/progress" variant="contained" size="large" sx={{ minWidth: 240 }}>Track your sale</Button>
-            <Button variant="text" size="large" sx={{ color: 'error.main' }} onClick={() => { write(ACCEPTED, null); write(CHOICE, null); write('housa.progress', null); setChoice(null); }}>Start over (prototype)</Button>
+            <Button variant="text" size="large" sx={{ color: 'error.main' }} onClick={() => { write(ACCEPTED, null); write(CHOICE, null); write('housa.progress.v2', null); setChoice(null); }}>Start over (prototype)</Button>
           </Stack>
         </Card>
       </Container>
@@ -134,7 +134,8 @@ export function Accept() {
             <Doc
               name="Listing Representation Addendum" checked={signed.addendum} onChange={(v) => setSigned((s) => ({ ...s, addendum: v }))}
               points={[
-                `${a.name} sells your home for ${pctText(o.pct)} of the sale price, about ${money(theirs.agent)} at ${money(o.price)}.`,
+                `${a.name} sells your home for a total commission of ${pctText(o.pct)}, about ${money(theirs.commission)} at ${money(o.price)}.`,
+                `That is the whole commission. ${a.name} pays the buyer’s agent out of it.`,
                 'Your home is on the MLS within 5 days.',
                 'You get a written report every week, and replies within 24 hours.',
                 'If these promises are broken, you can end the listing.',

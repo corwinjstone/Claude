@@ -10,7 +10,7 @@ import { money } from '@/lib/money';
 import { Avatar } from './Offers';
 import { ACCEPTED, contact, net, read, write, type Choice } from './terms';
 
-export const PROGRESS = 'housa.progress';
+export const PROGRESS = 'housa.progress.v2';
 
 const STEPS = [
   { name: 'Signed', next: 'You and your agent agreed to terms.' },
@@ -81,7 +81,7 @@ export function Progress() {
   const { offer: o, listing: l } = choice;
   const a = o.agent, c = contact(a);
   const street = l.address.split(',')[0];
-  const cash = net(o.price, o.pct, l.payoff, l.buyerPct).cash;
+  const cash = net(o.price, o.pct, l.payoff).cash;
   const p = s.problem;
   const now = () => new Date().toISOString();
   const closed = s.done >= STEPS.length;

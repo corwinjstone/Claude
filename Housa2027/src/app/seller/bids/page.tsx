@@ -14,7 +14,7 @@ export default function Page() {
     return {
       id: a.id, name: a.name, brokerage: b.name, broker: b.broker, rating: a.rating, reviewCount: a.reviewCount,
       activeHousaClients: a.activeHousaClients, avgResponseHours: a.avgResponseHours, onTimeReportRate: a.onTimeReportRate,
-      sidesLast12Months: a.sidesLast12Months, medianDaysOnMarket: a.medianDaysOnMarket, pct: fee.kind === 'percent' ? fee.value : 1.75,
+      sidesLast12Months: a.sidesLast12Months, medianDaysOnMarket: a.medianDaysOnMarket, pct: Math.round(((fee.kind === 'percent' ? fee.value : 1.75) + 2.25) * 20) / 20, // total commission
     };
   });
   const p = db.properties.find((x) => x.id === 'prop-001')!;

@@ -82,7 +82,7 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
   };
   const feeDollars = kind === 'percent' ? (price * fee) / 100 : fee;
   const send = () => {
-    if (fee <= 0) return setError('Enter your fee.');
+    if (fee <= 0) return setError('Enter the total commission.');
     if (price <= 0) return setError('Enter the list price you suggest.');
     if (plan.trim().length < 40) return setError('Tell the seller your plan in a sentence or two (at least 40 letters).');
     saveBid({ packageId, kind, fee, price, coversFee, plan: plan.trim(), at: new Date().toISOString() });
@@ -175,7 +175,7 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
                 <Box sx={{ mt: 2.5 }}>
                   <Facts rows={[
                     ['Street', r.stage2.street], ['Condition', r.stage2.condition], ['Seller’s notes', r.stage2.notes],
-                    ['Fee they want', r.stage2.feePreference], ['Help they want', wanted.name], ['Services', r.stage2.services.join(', ')],
+                    ['Commission offered', r.stage2.feePreference], ['Help they want', wanted.name], ['Services', r.stage2.services.join(', ')],
                   ]} />
                 </Box>
               </Card>
@@ -189,7 +189,7 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
                     <Box sx={{ mt: 3 }}>
                       <Facts rows={[
                         ['Package', PACKAGES.find((p) => p.id === bid.packageId)!.name],
-                        ['Your fee', bid.kind === 'percent' ? pctText(bid.fee) + ' · ' + money((bid.price * bid.fee) / 100) : money(bid.fee) + ' flat'],
+                        ['Total commission', bid.kind === 'percent' ? pctText(bid.fee) + ' · ' + money((bid.price * bid.fee) / 100) : money(bid.fee) + ' flat'],
                         ['List price', money(bid.price)],
                         ['Platform fee', bid.coversFee ? 'You credit the seller ' + money(PLATFORM_FEE) : 'Paid by the seller'],
                         ['Your plan', bid.plan],
@@ -227,19 +227,19 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
                         </ToggleButtonGroup>
                         <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr' } }}>
                           <NumberField
-                            label={kind === 'percent' ? 'Your fee, percent of the sale price' : 'Your fee, flat'} unit={kind === 'percent' ? 'percent' : 'money'} value={fee} max={kind === 'percent' ? 20 : 10_000_000} onChange={setFee}
-                            helperText={'Seller wants: ' + r.stage2.feePreference.toLowerCase()}
+                            label={kind === 'percent' ? 'Total commission, percent' : 'Total commission, flat'} unit={kind === 'percent' ? 'percent' : 'money'} value={fee} max={kind === 'percent' ? 20 : 10_000_000} onChange={setFee}
+                            helperText={'Seller offers: ' + r.stage2.feePreference.toLowerCase()}
                           />
                           <NumberField label="List price you suggest" unit="money" value={price} max={100_000_000} onChange={setPrice} helperText={'Estimate: ' + band} />
                         </Box>
                         <Box role="status" sx={{ mt: 2, borderRadius: 2, px: 2.5, py: 1.75, bgcolor: 'm3.surfaceContainerHighest', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
-                          <Typography sx={{ fontSize: '0.9375rem' }}>You earn at this price</Typography>
+                          <Typography sx={{ fontSize: '0.9375rem' }}>Total commission at this price</Typography>
                           <Typography sx={{ fontWeight: 800, fontSize: '1.375rem', fontVariantNumeric: 'tabular-nums' }}>
                             {money(feeDollars - (coversFee ? PLATFORM_FEE : 0))}
                             <Box component="span" sx={{ ml: 1, fontWeight: 400, fontSize: '0.875rem', color: 'text.secondary' }}>{pctText((feeDollars / price) * 100)} of the price</Box>
                           </Typography>
                         </Box>
-                        <Typography sx={{ mt: 1, fontSize: '0.8125rem', color: 'text.secondary' }}>You keep your whole fee. The seller pays Housa’s {money(PLATFORM_FEE)} {PLATFORM_FEE_NAME}, not you.</Typography>
+                        <Typography sx={{ mt: 1, fontSize: '0.8125rem', color: 'text.secondary' }}>This is the whole commission for both sides. You agree the buyer’s agent’s share with them and pay it out of this. Housa takes none of it: the seller pays the {money(PLATFORM_FEE)} {PLATFORM_FEE_NAME}.</Typography>
                       </Box>
 
                       <FormControlLabel
