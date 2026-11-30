@@ -13,20 +13,8 @@ import { PLATFORM_FEE } from '@/lib/fees';
 import { money } from '@/lib/money';
 import type { AddressSuggestion } from '@/lib/types';
 import { defaultClosingCosts, pctText } from '@/features/calculator/scenarios';
+import { EMPTY, STORE, type Listing } from './listing';
 
-interface Listing {
-  address: string; zip: string | null; neighborhood: string;
-  hide: boolean;
-  beds: string; baths: string; sqft: string; type: string; timeline: string; help: string;
-  price: number; payoff: number; pct: number; buyerPct: number;
-  savedAt: string | null;
-}
-const EMPTY: Listing = {
-  address: '', zip: null, neighborhood: '', hide: true,
-  beds: '', baths: '', sqft: '', type: 'House', timeline: '', help: '',
-  price: 0, payoff: 0, pct: 2.25, buyerPct: 0, savedAt: null,
-};
-const STORE = 'housa.listing';
 const DEFAULT_BOUNDS = { price: { min: 100_000, max: 1_000_000 }, pct: { min: 1, max: 4 } };
 
 const opts = (...v: string[]) => v.map((x) => ({ value: x, label: x }));

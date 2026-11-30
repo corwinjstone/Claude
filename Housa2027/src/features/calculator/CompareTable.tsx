@@ -18,7 +18,7 @@ interface Row {
 
 /** Side-by-side breakdown. On phones each row's label sits above its three values. */
 export function CompareTable({ scenarios, price, selected, onSelect }: {
-  scenarios: Scenario[]; price: number; selected: ScenarioKey; onSelect: (k: ScenarioKey) => void;
+  scenarios: Scenario[]; price: number; selected: ScenarioKey; /** Leave out for plain column headings. */ onSelect?: (k: ScenarioKey) => void;
 }) {
   const rows: Row[] = [
     { key: 'price', label: 'Sale price', value: () => money(price) },
@@ -46,6 +46,9 @@ export function CompareTable({ scenarios, price, selected, onSelect }: {
           const on = s.key === selected;
           return (
             <Box role="columnheader" key={s.key} aria-sort={undefined}>
+              {!onSelect ? (
+                <Typography variant="subtitle2" component="span" sx={{ display: 'block', textAlign: 'right', px: 1, py: 1.5, whiteSpace: 'nowrap', color: on ? 'success.main' : 'text.primary' }}>{s.shortName}</Typography>
+              ) : (
               <ButtonBase
                 onClick={() => onSelect(s.key)}
                 aria-pressed={on}
@@ -60,6 +63,7 @@ export function CompareTable({ scenarios, price, selected, onSelect }: {
                   {on ? <><CheckCircle sx={{ fontSize: 14 }} aria-hidden />Shown</> : 'Show'}
                 </Typography>
               </ButtonBase>
+              )}
             </Box>
           );
         })}
