@@ -1,0 +1,2107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Market Moves 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: full width, three columns. Sticky filters on the left, the dashboard in the middle,
+   a sticky 300px plain-English summary on the right. Collapses to two, then one column. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --ink: #14181d; --ink-2: #5b6570; --line: #e1e5ea; --line-2: #c3cad2;
+  --buy: #257de0; --sell: #ec4647; --focus: #1b64be; --chip: #e9edf1;
+  --ok: #006c10; --warn: #8a5a00; --bad: #b3261e;
+  --up: #0a7d32; --down: #c9302c; --scrim: rgba(12, 18, 26, 0.16); --shadow: -16px 0 40px rgba(12, 18, 26, 0.14);
+  --hover: #f6f8fa; --sel: #e8f1fc; --sel-edge: #257de0; --heart: #d6336c; --spike: #6a4ce2;
+  --sans: "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: var(--sans); /* one family everywhere; numbers use tabular figures */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0f12; --surface: #14181d; --ink: #edf0f3; --ink-2: #98a2ad; --line: #252b33; --line-2: #3b444f;
+    --buy: #338ced; --sell: #eb6263; --focus: #84b9f3; --chip: #1e242b;
+    --ok: #53c556; --warn: #fbb315; --bad: #eb6263; color-scheme: dark;
+    --up: #53c556; --down: #eb6263; --scrim: rgba(0, 0, 0, 0.42); --shadow: -16px 0 40px rgba(0, 0, 0, 0.5);
+    --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595; --spike: #9887ef;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0f12; --surface: #14181d; --ink: #edf0f3; --ink-2: #98a2ad; --line: #252b33; --line-2: #3b444f;
+  --buy: #338ced; --sell: #eb6263; --focus: #84b9f3; --chip: #1e242b;
+  --ok: #53c556; --warn: #fbb315; --bad: #eb6263; color-scheme: dark;
+  --up: #53c556; --down: #eb6263; --scrim: rgba(0, 0, 0, 0.42); --shadow: -16px 0 40px rgba(0, 0, 0, 0.5);
+  --hover: #192028; --sel: #15263b; --sel-edge: #338ced; --heart: #f06595; --spike: #9887ef;
+}
+/* ---- Glass themes (Orbit, Ember, Mist): chosen under Your settings, like light and dark.
+   Each sets the colour tokens; the shared rules below add the haze behind the page, frosted
+   panels, hatched bars, glowing chart lines and the blur behind the drawer. */
+:root[data-theme="fx-orbit"] {
+  --bg: #0d141a; --surface: #19232b; --ink: #e8eef2; --ink-2: #91a2af; --line: #27343f; --line-2: #3b4a57;
+  --buy: #4fb6f0; --sell: #f0714f; --focus: #7fd6e6; --chip: #222e38;
+  --ok: #5fd4c0; --warn: #f2b950; --bad: #f0714f; color-scheme: dark;
+  --up: #5fd4c0; --down: #f0714f; --scrim: rgba(5, 10, 14, 0.4); --shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+  --hover: #1f2b35; --sel: #1b3440; --sel-edge: #5fd4c0; --heart: #ff7aa0; --spike: #a99cf5;
+  --on-accent: #08161a; --glass-a: 56%; --rim: rgba(255, 255, 255, 0.09);
+  --haze: radial-gradient(60vw 70vh at 36% 34%, rgba(74, 156, 198, 0.4), transparent 68%), radial-gradient(40vw 50vh at 100% 0%, rgba(240, 113, 79, 0.1), transparent 70%), linear-gradient(160deg, #0b1116, #111c24);
+}
+:root[data-theme="fx-ember"] {
+  --bg: #110f0e; --surface: #1e1a18; --ink: #f1ebe6; --ink-2: #ab9d93; --line: #2f2824; --line-2: #473c36;
+  --buy: #7cc4d8; --sell: #ff7a45; --focus: #ffb38a; --chip: #2a2421;
+  --ok: #8fd6c4; --warn: #f2b950; --bad: #ff6b5a; color-scheme: dark;
+  --up: #8fd6c4; --down: #ff7a45; --scrim: rgba(8, 5, 4, 0.42); --shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
+  --hover: #27201d; --sel: #3a261c; --sel-edge: #ff8a55; --heart: #ff7aa0; --spike: #c4a6ff;
+  --on-accent: #1a0c05; --glass-a: 58%; --rim: rgba(255, 235, 220, 0.09);
+  --haze: radial-gradient(55vw 60vh at 72% 18%, rgba(255, 122, 69, 0.2), transparent 68%), radial-gradient(45vw 60vh at 0% 62%, rgba(84, 170, 190, 0.16), transparent 70%), linear-gradient(160deg, #0f0d0c, #181412);
+}
+:root[data-theme="fx-mist"] {
+  --bg: #dde6ec; --surface: #f6f9fb; --ink: #17222b; --ink-2: #53636f; --line: #d0dbe3; --line-2: #b1c0cb;
+  --buy: #1672b0; --sell: #c8421f; --focus: #0f6f8a; --chip: #e2eaef;
+  --ok: #0b7a63; --warn: #8a5a00; --bad: #c23a1c; color-scheme: light;
+  --up: #0b7a63; --down: #c8421f; --scrim: rgba(40, 60, 75, 0.16); --shadow: -24px 0 60px rgba(40, 60, 75, 0.22);
+  --hover: #ecf2f6; --sel: #d8ecf2; --sel-edge: #0f8f9c; --heart: #d6336c; --spike: #6a4ce2;
+  --on-accent: #ffffff; --glass-a: 60%; --rim: rgba(255, 255, 255, 0.8);
+  --haze: radial-gradient(60vw 70vh at 34% 30%, rgba(96, 176, 214, 0.45), transparent 68%), radial-gradient(40vw 50vh at 100% 0%, rgba(240, 140, 100, 0.2), transparent 70%), linear-gradient(160deg, #e6edf2, #d3dfe7);
+}
+:root[data-theme^="fx-"] {
+  --glass: color-mix(in srgb, var(--surface) var(--glass-a), transparent);
+  --glass-2: color-mix(in srgb, var(--surface) 82%, transparent);
+  --depth: inset 0 1px 0 var(--rim), 0 24px 48px -28px rgba(0, 0, 0, 0.55);
+}
+:root[data-theme^="fx-"] body { background: var(--haze) fixed, var(--bg); }
+:root[data-theme^="fx-"] :is(.panel, .side-box, .sources, .banner, .rail-watch, .scard) { background: var(--glass); border-color: var(--rim); border-radius: 14px; box-shadow: var(--depth); }
+:root[data-theme^="fx-"] :is(.gh, .pop, .drawer, [id="tip"], .lookup ul, th) { background: var(--glass-2); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+:root[data-theme^="fx-"] :is(.pop, .lookup ul, [id="tip"]) { border: 1px solid var(--rim); border-radius: 14px; box-shadow: var(--depth), 0 30px 60px -20px rgba(0, 0, 0, 0.5); }
+:root[data-theme^="fx-"] #tip { color: var(--ink); }
+/* These open inside the blurred header, where a second blur can't reach the page, so they are near solid. */
+:root[data-theme^="fx-"] :is(.pop, .lookup ul) { background: color-mix(in srgb, var(--surface) 96%, transparent); }
+:root[data-theme^="fx-"] #tip .tt-foot { border-top-color: var(--line-2); }
+:root[data-theme^="fx-"] .gh { border-bottom-color: var(--rim); }
+:root[data-theme^="fx-"] .drawer { border-left-color: var(--rim); }
+/* Depth of field: the page softens behind the open drawer (it stays clickable). */
+:root[data-theme^="fx-"] .scrim { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+:root[data-theme^="fx-"] :is(select, input[type="search"], .seg, .lookup input[type="search"]) { background: color-mix(in srgb, var(--surface) 70%, transparent); border-color: var(--line-2); border-radius: 10px; }
+:root[data-theme^="fx-"] #win { background: none; gap: 4px; border: 0; overflow: visible; }
+:root[data-theme^="fx-"] #win button { background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme^="fx-"] :is(.seg, #win) button[aria-pressed="true"] { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel-edge) 55%, transparent), 0 0 18px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vchip { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+:root[data-theme^="fx-"] .vchip.on { background: color-mix(in srgb, var(--sel-edge) 22%, transparent); box-shadow: 0 0 16px -6px var(--sel-edge); }
+:root[data-theme^="fx-"] .vsave button[type="submit"] { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); }
+:root[data-theme^="fx-"] .open-tk { background: linear-gradient(135deg, var(--sel-edge), var(--buy)); color: var(--on-accent); border-radius: 8px; box-shadow: 0 6px 20px -8px var(--sel-edge); }
+:root[data-theme^="fx-"] .gh-logo { background: linear-gradient(135deg, var(--buy), var(--up)); color: var(--on-accent); box-shadow: 0 0 22px -4px var(--buy); }
+:root[data-theme^="fx-"] :is(.about, .sig) { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: var(--rim); border-radius: 10px; }
+:root[data-theme^="fx-"] .readout { background: none; }
+:root[data-theme^="fx-"] .src .dot:is(.ok, .error, .stale) { box-shadow: 0 0 8px 1px currentColor; }
+:root[data-theme^="fx-"] .src .dot.ok { color: var(--ok); } :root[data-theme^="fx-"] .src .dot.error { color: var(--bad); } :root[data-theme^="fx-"] .src .dot.stale { color: var(--warn); }
+:root[data-theme^="fx-"] .src[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--sel-edge); background: color-mix(in srgb, var(--sel-edge) 10%, transparent); }
+/* The column dividers read as ruler ticks. */
+:root[data-theme^="fx-"] .gut::before { width: 7px; background: repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 9px); }
+:root[data-theme^="fx-"] .gut:is(:hover, .drag, :focus-visible)::before { width: 9px; background: repeating-linear-gradient(to bottom, var(--focus) 0 1px, transparent 1px 9px); }
+/* Dollar bars as slanted hatch marks ending in a lit point. */
+:root[data-theme^="fx-"] .half .b { position: relative; border-radius: 0; height: 12px; }
+:root[data-theme^="fx-"] .half.l .b { background: repeating-linear-gradient(115deg, var(--sell) 0 2px, transparent 2px 5px); }
+:root[data-theme^="fx-"] .half.r .b { background: repeating-linear-gradient(115deg, var(--buy) 0 2px, transparent 2px 5px); }
+:root[data-theme^="fx-"] .half .b::after { content: ""; position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
+:root[data-theme^="fx-"] .half.l .b::after { left: -2px; background: var(--sell); box-shadow: 0 0 6px var(--sell); }
+:root[data-theme^="fx-"] .half.r .b::after { right: -2px; background: var(--buy); box-shadow: 0 0 6px var(--buy); }
+:root[data-theme^="fx-"] .bar-row::after { background: linear-gradient(to bottom, transparent, var(--line-2), transparent); }
+/* Price chart: the fill gives way to fans of fine lines, one per stretch of the range,
+   teal where the price rose over that stretch and coral where it fell. */
+.d-chart .fil { display: none; }
+:root[data-theme^="fx-"] .d-chart .fil { display: inline; }
+:root[data-theme^="fx-"] .d-chart .area { display: none; }
+:root[data-theme^="fx-"] .d-chart .pl { filter: drop-shadow(0 0 6px currentColor); }
+:root[data-theme^="fx-"] .d-chart .grid { stroke-dasharray: 2 5; }
+:root[data-theme^="fx-"] .since.up .spark-dot { filter: drop-shadow(0 0 3px var(--up)); }
+:root[data-theme^="fx-"] .since.down .spark-dot { filter: drop-shadow(0 0 3px var(--down)); }
+:root[data-theme^="fx-"] .qbars .bar { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--buy) 45%, transparent)); }
+:root[data-theme^="fx-"] .oxbars .b.hot { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--spike) 55%, transparent)); }
+:root[data-theme^="fx-"] .qbars .bar.neg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sell) 45%, transparent)); }
+:root[data-theme^="fx-"] #rows tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--sel-edge), inset 14px 0 18px -12px var(--sel-edge); }
+/* theme picker */
+#themeSeg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border: 0; background: none; overflow: visible; }
+#themeSeg button { border: 0; border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; gap: 7px; box-shadow: inset 0 0 0 1px var(--line-2); }
+#themeSeg .sw { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.5); }
+@media (prefers-reduced-transparency: reduce) { :root[data-theme^="fx-"] { --glass: var(--surface); --glass-2: var(--surface); } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); font-variant-numeric: tabular-nums; }
+/* Global header (75px), then three columns: filters | tape | right rail. The rail stacks the
+   source cards (under 250px), the dollar chart (250px) and the summary, which fills the rest.
+   The column dividers drag to resize; widths are remembered in this browser. */
+:root { --gh: 75px; --top: calc(var(--gh) + env(safe-area-inset-top, 0px)); }
+.gh { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 22; height: var(--gh); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 580px) minmax(0, 1fr); align-items: center; gap: 20px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 23; background: var(--surface); }
+.gh-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gh-logo { width: 34px; height: 34px; border-radius: 8px; background: var(--ink); color: var(--surface); display: grid; place-items: center; flex: none; }
+.gh-logo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gh-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-title small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+.gh-c { min-width: 0; }
+.gh-c .lookup { width: 100%; }
+.gh-r { display: flex; justify-content: flex-end; align-items: center; gap: 6px; position: relative; min-width: 0; }
+.gh-upd { font-size: 12px; color: var(--ink-2); white-space: nowrap; margin-right: 6px; overflow: hidden; text-overflow: ellipsis; }
+.gh-btn { all: unset; box-sizing: border-box; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); position: relative; flex: none; }
+.gh-btn:hover, .gh-btn[aria-expanded="true"] { background: var(--chip); color: var(--ink); }
+.gh-btn:focus-visible { outline: 2px solid var(--focus); }
+.gh-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gh-btn .badge { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; box-sizing: border-box; border-radius: 9px; background: var(--heart); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--surface); }
+.gh-btn.avatar { background: var(--chip); color: var(--ink); }
+.pop { position: absolute; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 16px 40px rgba(12, 18, 26, 0.18); padding: 12px; z-index: 30; display: flex; flex-direction: column; gap: 10px; }
+.pop h3 { margin: 0; font-size: 14px; }
+.pop p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+.pop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pop li button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 6px; border-radius: 6px; font-size: 13px; }
+.pop li button:hover, .pop li button:focus-visible { background: var(--hover); outline: none; }
+.pop li .when { font-size: 11px; }
+.pop li.new button { background: var(--sel); }
+.pop .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pop .seg button { padding: 5px 10px; }
+.pop .linkish { all: unset; cursor: pointer; color: var(--focus); font-size: 13px; text-decoration: underline; }
+.app { display: grid; grid-template-columns: var(--navw, 236px) 12px minmax(0, 1fr) 12px var(--sidew, 340px); grid-template-areas: "nav g1 main g2 side"; align-items: start; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding-block: 16px 48px; }
+.nav, .side { position: sticky; top: var(--top); height: calc(100vh - var(--top)); box-sizing: border-box; overscroll-behavior: contain; padding-block: 16px; }
+.nav { grid-area: nav; overflow-y: auto; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.gut { position: sticky; top: var(--top); height: calc(100vh - var(--top)); cursor: col-resize; display: flex; justify-content: center; touch-action: none; }
+.gut::before { content: ""; width: 1px; height: 100%; background: var(--line); transition: background 0.15s, width 0.15s; }
+.gut:hover::before, .gut.drag::before, .gut:focus-visible::before { width: 3px; background: var(--focus); }
+.gut:focus-visible { outline: none; }
+.gut[data-col="nav"] { grid-area: g1; } .gut[data-col="side"] { grid-area: g2; }
+body.resizing { cursor: col-resize; user-select: none; }
+
+/* filters (left column) */
+.nav-box > summary { display: none; }
+.filters { display: flex; flex-direction: column; gap: 18px; }
+.filters h2 { display: flex; justify-content: space-between; align-items: baseline; }
+.filters h2 span { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.fgroup { display: flex; flex-direction: column; gap: 6px; }
+.fgroup > label, .fgroup > .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.fgroup select, .fgroup input { width: 100%; }
+.fgroup .seg { display: flex; }
+.fgroup .seg button { flex: 1; text-align: center; }
+#win { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line-2); }
+#win button { border-left: 0; background: var(--surface); padding: 6px 4px; }
+#win button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.tape-note { color: var(--ink-2); font-size: 12px; margin: -4px 0 0; }
+
+/* look up any stock */
+.lookup { position: relative; width: min(380px, 100%); }
+.lookup input[type="search"] { width: 100%; font: inherit; font-size: 14px; padding: 9px 12px 9px 34px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.lookup svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: none; stroke: var(--ink-2); stroke-width: 2; pointer-events: none; }
+.lookup ul { position: absolute; z-index: 26; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 12px 32px rgba(12, 18, 26, 0.16); max-height: 360px; overflow-y: auto; }
+.lookup li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.lookup li[aria-selected="true"], .lookup li:hover { background: var(--sel); }
+.lookup li b { font-weight: 700; }
+.lookup li span { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lookup li i { font-style: normal; font-size: 11px; color: var(--ink-2); background: var(--chip); border-radius: 9px; padding: 0 6px; }
+.lookup li.none { display: block; color: var(--ink-2); cursor: default; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* hearts, watchlist, recently viewed */
+.fav { all: unset; cursor: pointer; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--ink-2); vertical-align: -5px; flex: none; }
+.fav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.fav:hover { color: var(--heart); background: var(--chip); }
+.fav[aria-pressed="true"] { color: var(--heart); }
+.fav[aria-pressed="true"] svg { fill: currentColor; }
+.fav:focus-visible { outline: 2px solid var(--focus); }
+.tick .fav { margin-right: 2px; margin-left: -4px; }
+.mylists { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.mylist h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.mylist h2 span { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.mylist ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.mylist li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.ml-open { all: unset; cursor: pointer; flex: 1; min-width: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 7px 0; font-size: 13px; }
+.ml-open:hover .ml-t { color: var(--focus); }
+.ml-open:focus-visible { outline: 2px solid var(--focus); }
+.ml-t { font-weight: 700; }
+.ml-c { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.ml-n { font-size: 11px; color: var(--ink-2); background: var(--chip); border-radius: 9px; padding: 0 6px; }
+.mylist .empty-note { color: var(--ink-2); font-size: 12px; margin: 8px 0 0; line-height: 1.5; }
+.d-titlerow { display: flex; align-items: center; gap: 6px; }
+.d-titlerow .fav { width: 28px; height: 28px; }
+.d-titlerow .fav svg { width: 19px; height: 19px; }
+.sig { border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sig-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.sig-v { font-size: 15px; font-weight: 700; }
+.sig-v.bullish, .sig-v.leans_bullish { color: var(--up); } .sig-v.bearish, .sig-v.leans_bearish { color: var(--down); } .sig-v.neutral { color: var(--ink); }
+.meter { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--down), var(--line) 42%, var(--line) 58%, var(--up)); }
+.meter i { position: absolute; top: -4px; width: 3px; height: 14px; border-radius: 1.5px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.meter-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); }
+.sig ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.sig li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; line-height: 1.4; }
+.sig li b { font-weight: 600; text-align: right; }
+.sig li b.pos { color: var(--up); } .sig li b.neg { color: var(--down); } .sig li b.zero { color: var(--ink-2); }
+.sig li span small { display: block; color: var(--ink-2); font-size: 12px; }
+.sig h4 { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.sig .pts li { display: list-item; list-style: disc; margin-left: 16px; }
+.sig .pts { gap: 3px; }
+.sig p { margin: 0; font-size: 13px; line-height: 1.55; }
+.sig .fine { color: var(--ink-2); font-size: 11px; }
+.about { background: var(--bg); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.about-h { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.about p { margin: 0; font-size: 13px; line-height: 1.55; }
+.about .about-meta, .about .about-src { color: var(--ink-2); font-size: 12px; }
+
+/* summary (right column) */
+.side-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.side-box h2 { font-size: 16px; line-height: 1.3; text-wrap: balance; }
+.side-box p { margin: 0; line-height: 1.55; }
+.side-box .hint { color: var(--ink-2); font-size: 12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.sum-top { display: flex; justify-content: space-between; align-items: center; }
+.sum-top > span { display: inline-flex; align-items: center; gap: 2px; }
+.sum-x { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); font-size: 20px; }
+.sum-x:hover { background: var(--chip); color: var(--ink); }
+.facts { margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.facts div { padding: 7px 0; border-top: 1px solid var(--line); min-width: 0; }
+.facts dt { font-size: 11px; color: var(--ink-2); }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sum-links { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 13px; }
+.open-tk { font: inherit; font-weight: 600; color: var(--surface); background: var(--ink); border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.open-tk:hover { opacity: 0.9; }
+#rows tr[data-id] { cursor: pointer; }
+#rows tr[data-id]:hover td { background: var(--hover); }
+#rows tr.sel td { background: var(--sel); }
+#rows tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--sel-edge); }
+#rows tr[data-id]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#rows td:first-child { padding-left: 8px; }
+h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.sub { color: var(--ink-2); margin: 0; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.banner { border: 1px dashed var(--line-2); border-radius: 6px; padding: 10px 12px; background: var(--surface); }
+.banner b { font-weight: 600; }
+
+/* sources */
+.nav .sources { margin-bottom: 18px; max-height: none; }
+.src-strip, .m-ago { display: none; }
+.sources .src { width: 100%; }
+/* saved views */
+.vlist { display: flex; flex-wrap: wrap; gap: 6px; }
+.vlist:empty { display: none; }
+.vchip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); font-size: 13px; }
+.vchip.on { background: var(--sel); border-color: var(--sel-edge); }
+.vchip button { all: unset; cursor: pointer; padding: 4px 4px 4px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vchip button.vdel { padding: 4px 9px 4px 5px; color: var(--ink-2); flex: none; }
+.vchip button.vdel:hover { color: var(--bad); }
+.vchip button:focus-visible { outline: 2px solid var(--focus); border-radius: 16px; }
+.views .clear { align-self: flex-start; }
+.vsave { display: flex; gap: 6px; align-items: center; }
+.vsave input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; }
+.vsave button[type="submit"] { font: inherit; font-size: 13px; font-weight: 600; color: var(--surface); background: var(--ink); border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.vsave .vcancel { all: unset; cursor: pointer; color: var(--ink-2); font-size: 18px; padding: 0 4px; }
+.rail-watch { flex: none; max-height: 220px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.rail-watch h2 { font-size: 14px; }
+.rail-watch ul { margin-top: 4px; }
+.rail-watch li:last-child { border-bottom: 0; }
+.rail-watch .empty-note { margin-top: 4px; }
+.sources { flex: none; max-height: 248px; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.rail-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.src { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 12px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: center; border-top: 1px solid var(--line); min-width: 0; }
+.src .dot { grid-row: 1 / 3; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--ink-2); }
+.src .dot.ok { background: var(--ok); border-color: var(--ok); } .src .dot.error { background: var(--bad); border-color: var(--bad); } .src .dot.stale { background: var(--warn); border-color: var(--warn); }
+.src .sname { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .sn { font-weight: 700; font-size: 14px; text-align: right; }
+.src .smeta { grid-column: 2 / 4; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hold { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 0; }
+.hold th { position: static; padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: none; text-align: right; }
+.hold th:first-child, .hold td:first-child { text-align: left; }
+.hold td { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.hold td.up { color: var(--up); } .hold td.down { color: var(--down); }
+.src:hover { background: var(--chip); }
+.src:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.src[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
+.rail-chart { flex: none; height: 250px; box-sizing: border-box; padding: 10px 12px; gap: 6px; }
+.rail-chart h2 { font-size: 14px; }
+.rail-chart .panel-head { flex-wrap: nowrap; }
+.rail-chart .bars { flex: 1; min-height: 0; overflow-y: auto; grid-template-columns: 50px minmax(0, 1fr); row-gap: 5px; align-content: start; }
+.rail-chart .bars .tk { font-size: 12px; }
+.rail-chart .half span { font-size: 11px; }
+.rail-chart .empty-note { color: var(--ink-2); font-size: 12px; grid-column: 1 / -1; margin: 8px 0 0; }
+.side .side-box { flex: 1; min-height: 0; overflow-y: auto; }
+.status { font-size: 12px; font-weight: 600; }
+.status.ok { color: var(--ok); } .status.off { color: var(--ink-2); } .status.error { color: var(--bad); } .status.stale { color: var(--warn); }
+
+/* filters */
+select, input[type="search"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { all: unset; cursor: pointer; padding: 6px 10px; font-size: 13px; border-left: 1px solid var(--line-2); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.clear { all: unset; cursor: pointer; color: var(--focus); font-size: 13px; text-decoration: underline; }
+
+/* panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; }
+.legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+/* diverging bars: sells grow left from the centre line, buys grow right */
+.bars { display: grid; grid-template-columns: 64px minmax(0, 1fr); row-gap: 6px; align-items: center; }
+.bars .tk { font: 600 13px var(--mono); }
+.bar-row { display: grid; grid-template-columns: 1fr 1fr; position: relative; height: 18px; cursor: default; }
+.bar-row::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line-2); }
+.half { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.half.l { flex-direction: row-reverse; }
+.half .b { height: 14px; flex: none; min-width: 2px; }
+.half.l .b { background: var(--sell); border-radius: 4px 0 0 4px; }
+.half.r .b { background: var(--buy); border-radius: 0 4px 4px 0; }
+.half span { font: 12px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.bar-row:hover .b { filter: brightness(1.12); }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 1.5; width: max-content; max-width: min(340px, calc(100vw - 16px)); }
+#tip .tt-h { font-weight: 600; font-size: 13px; }
+#tip .tt-sec { margin-top: 6px; font-weight: 600; }
+#tip .tt-sec.buy::before, #tip .tt-sec.sell::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+#tip .tt-sec.buy::before { background: var(--buy); } #tip .tt-sec.sell::before { background: var(--sell); }
+#tip .tt-row { display: flex; justify-content: space-between; gap: 16px; }
+#tip .tt-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px; opacity: 0.85; }
+#tip .tt-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--surface) 25%, transparent); }
+
+/* tape */
+.scroll { overflow: auto; max-height: min(80vh, 1100px); margin: 0 -16px; padding: 0 16px; overscroll-behavior: contain; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1080px; }
+.since { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
+.since svg { width: 76px; height: 24px; flex: none; overflow: visible; }
+.since .spark-base { stroke: var(--line-2); stroke-dasharray: 2 3; stroke-width: 1; }
+.since .spark { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.since.up .spark, .since.up .spark-dot { stroke: var(--up); fill: var(--up); }
+.since.down .spark, .since.down .spark-dot { stroke: var(--down); fill: var(--down); }
+.since .spark { fill: none !important; }
+.since b { font-weight: 600; min-width: 52px; text-align: right; }
+.since.up b { color: var(--up); } .since.down b { color: var(--down); }
+th { position: sticky; top: 0; z-index: 2; background: var(--surface); text-align: left; padding: 0; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+th button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 4px; width: 100%; padding: 4px 10px 8px 0; font: 600 12px var(--sans); color: var(--ink-2); }
+th.n button { justify-content: flex-end; }
+th button:hover, th[aria-sort] button { color: var(--ink); }
+th button::after { content: "↕"; opacity: 0.35; font-size: 11px; }
+th[aria-sort="ascending"] button::after { content: "↑"; opacity: 1; }
+th[aria-sort="descending"] button::after { content: "↓"; opacity: 1; }
+td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th.n, td.n { text-align: right; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.when { white-space: nowrap; color: var(--ink-2); font-size: 12px; }
+.when b { display: block; color: var(--ink); font-weight: 500; font-size: 13px; }
+.tick { font: 700 13px var(--sans); letter-spacing: 0.02em; white-space: nowrap; }
+.dim { color: var(--ink-2); font-size: 12px; }
+.clip { min-width: 150px; max-width: 240px; overflow-wrap: break-word; }
+.act { display: inline-block; font: 600 12px var(--sans); padding: 1px 7px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.act.buy, .act.call { color: var(--buy); } .act.sell, .act.put { color: var(--sell); } .act.stake, .act.block { color: var(--ink-2); }
+.act.spike { color: var(--spike); }
+.oxbars { height: 110px; }
+.oxbars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.oxbars .b { fill: var(--buy); opacity: 0.55; }
+.oxbars .b.hot { fill: var(--spike); opacity: 1; }
+.oxbars .avg { stroke: var(--ink-2); stroke-dasharray: 3 3; }
+.oxbars text { fill: var(--ink-2); font-size: 11px; }
+.tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 1px 6px; font-size: 11px; margin: 2px 4px 0 0; white-space: nowrap; }
+.tag.hot { background: var(--ink); color: var(--surface); }
+a { color: inherit; text-underline-offset: 2px; }
+.empty { color: var(--ink-2); padding: 24px 0; text-align: center; }
+footer { color: var(--ink-2); font-size: 12px; max-width: 75ch; }
+/* ---- stock drawer: slides in from the right; the scrim dims the page but never blocks it */
+.tk-btn { all: unset; cursor: pointer; font: inherit; color: inherit; border-bottom: 1px dotted var(--line-2); }
+.who-btn { all: unset; cursor: pointer; font: inherit; color: inherit; border-bottom: 1px dotted var(--line-2); overflow-wrap: anywhere; }
+.who-btn:hover { color: var(--focus); border-bottom-color: var(--focus); }
+.who-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.d-body .legend { margin-top: -4px; }
+.tk-btn:hover { color: var(--focus); border-bottom-color: var(--focus); }
+.tk-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.scrim.on { opacity: 1; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: min(600px, 100vw); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); transform: translateX(100%); visibility: hidden; transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s; }
+.drawer.open { transform: none; visibility: visible; transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 18px) max(24px, env(safe-area-inset-right, 0px)) 14px 24px; border-bottom: 1px solid var(--line); }
+.d-sym { font-size: 22px; font-weight: 700; letter-spacing: 0.01em; }
+.d-name { color: var(--ink-2); font-size: 13px; }
+.d-close { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); font-size: 22px; line-height: 1; flex: none; }
+.d-close:hover { background: var(--chip); color: var(--ink); }
+.d-close:focus-visible { outline: 2px solid var(--focus); }
+.d-body > * { flex-shrink: 0; }
+.d-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px max(24px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) 24px; display: flex; flex-direction: column; gap: 22px; }
+.d-px { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.d-px .px { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
+.d-px .px small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+.chg { font-size: 15px; font-weight: 600; }
+.chg.up { color: var(--up); } .chg.down { color: var(--down); }
+.chg .dim { font-weight: 400; }
+.d-asof { color: var(--ink-2); font-size: 12px; width: 100%; }
+.ranges { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
+.ranges button { all: unset; cursor: pointer; padding: 6px 10px 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ranges button:hover { color: var(--ink); }
+.ranges button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.ranges button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.d-chart { position: relative; height: 250px; touch-action: pan-y; }
+.d-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.d-chart .axis { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.d-chart .grid { stroke: var(--line); stroke-width: 1; }
+.d-chart .base { stroke: var(--line-2); stroke-dasharray: 3 4; }
+.readout { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--ink-2); background: var(--surface); padding: 0 6px 2px 0; pointer-events: none; }
+.readout b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.readout .vs { display: block; font-size: 13px; font-weight: 600; margin-top: 1px; }
+.readout .vs.up { color: var(--up); } .readout .vs.down { color: var(--down); } .readout .vs.flat, .readout .vs.hint { color: var(--ink-2); font-weight: 400; }
+.d-msg { color: var(--ink-2); padding: 24px 0; text-align: center; margin: 0; }
+.d-sec { display: flex; flex-direction: column; gap: 10px; }
+.d-sec h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.d-sec .note { color: var(--ink-2); font-size: 12px; margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.stat span:first-child { color: var(--ink-2); }
+.stat span:last-child { font-weight: 600; text-align: right; }
+.rng { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; grid-column: 1 / -1; }
+.rng .lbl { display: flex; justify-content: space-between; }
+.rng .lbl span:first-child { color: var(--ink-2); }
+.rng .track { position: relative; height: 4px; border-radius: 2px; background: var(--line); }
+.rng .mark { position: absolute; top: -4px; width: 2px; height: 12px; background: var(--ink); border-radius: 1px; }
+.rng .ends { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 12px; }
+.qbars { height: 140px; }
+.qbars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.qbars .bar { fill: var(--buy); }
+.qbars .bar.neg { fill: var(--sell); }
+.qbars .qb:hover .bar { filter: brightness(1.12); }
+.qbars .lbl { fill: var(--ink-2); font-size: 11px; }
+.qbars .val { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.qtable { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
+.qtable th { position: static; padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: none; }
+.qtable td { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.qtable td:not(:first-child), .qtable th:not(:first-child) { text-align: right; }
+.yoy.up { color: var(--up); } .yoy.down { color: var(--down); }
+.acts { display: flex; flex-direction: column; }
+.acts > div { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.acts .who { overflow-wrap: anywhere; }
+.acts .v { text-align: right; white-space: nowrap; font-weight: 600; }
+.d-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; }
+.d-foot { color: var(--ink-2); font-size: 11px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .drawer, .drawer.open, .scrim { transition: none; } }
+@media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .d-px .px { font-size: 28px; } }
+@media (max-width: 1099px) {
+  /* Phones and tablets: small cards first (sources, watchlist, dollar flows), then the
+     filter bar and the tape, then the summary. */
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "src" "watch" "chart" "nav" "main" "sum"; gap: 0; }
+  .side { display: contents; }
+  .src-strip { grid-area: src; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 4px; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); scrollbar-width: none; overscroll-behavior-x: contain; }
+  .src-strip::-webkit-scrollbar { display: none; }
+  .scard { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 152px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .scard[aria-pressed="true"] { border-color: var(--sel-edge); background: var(--sel); }
+  .scard:focus-visible { outline: 2px solid var(--focus); }
+  .sc-name { font-size: 13px; font-weight: 600; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sc-n { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .sc-meta { font-size: 11px; color: var(--ink-2); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sc-meta .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-2); }
+  .sc-meta .dot.ok { background: var(--ok); } .sc-meta .dot.error { background: var(--bad); } .sc-meta .dot.stale { background: var(--warn); }
+  .nav .sources { display: none; }
+  .rail-watch { grid-area: watch; margin-top: 12px; max-height: none; }
+  #chartPanel { grid-area: chart; margin-top: 12px; height: auto; max-height: 300px; }
+  #summary { grid-area: sum; margin-top: 12px; margin-bottom: 32px; }
+  /* Selecting a row pops the summary up as a card over the page. */
+  .side.has-sel .side-box { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 560px); z-index: 25; box-shadow: 0 12px 40px rgba(12, 18, 26, 0.22); }
+  .gut { display: none; }
+  .side .side-box { max-height: 60vh; }
+  .sources { max-height: none; }
+  .nav { z-index: 15; top: var(--top); height: auto; background: var(--bg); padding-block: 10px; max-height: 80vh; border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+  .gh { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .gh-upd, .gh-title small { display: none; }
+  .nav-box > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; padding: 4px 0; list-style: none; }
+  .nav-box > summary::-webkit-details-marker { display: none; }
+  .nav-box > summary::after { content: "Show ▾"; font-weight: 400; color: var(--ink-2); font-size: 13px; }
+  .nav-box[open] > summary::after { content: "Hide ▴"; }
+  .nav-box[open] > summary { margin-bottom: 12px; }
+  .filters h2 { display: none; }
+  .main { padding-top: 16px; }
+}
+@media (max-width: 640px) {
+  .gh-title { display: none; }
+  .gh { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); gap: 8px; }
+}
+/* Phones: a compact tape that scrolls sideways under a frozen ticker column. */
+@media (max-width: 760px) {
+  .main { padding-top: 12px; gap: 12px; }
+  .main > .panel { padding: 12px 0 4px; border-radius: 12px; }
+  .main > .panel > .panel-head, .main > .panel > .tape-note { padding-inline: 12px; }
+  .scroll { margin: 0; padding: 0; max-height: 75vh; }
+  table { min-width: 860px; }
+  th[data-k="time"], td.when { display: none; }
+  td { padding: 8px 10px 8px 0; }
+  th button { padding: 4px 10px 8px 0; }
+  #rows td { white-space: nowrap; }
+  #rows td .dim { white-space: nowrap; }
+  .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; min-width: 0; }
+  .clip br { display: none; }
+  .clip .tag { margin-top: 0; }
+  th[data-k="ticker"], td.tick { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-left: 12px; min-width: 76px; box-shadow: 1px 0 0 var(--line); }
+  th[data-k="ticker"] { z-index: 3; }
+  td.tick + td { padding-left: 10px; }
+  #rows tr[data-id]:hover td.tick { background: var(--hover); }
+  #rows tr.sel td.tick { background: var(--sel); box-shadow: inset 3px 0 0 var(--sel-edge), 1px 0 0 var(--line); }
+  .m-ago { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; margin: 2px 0 0 24px; }
+  .since svg { width: 56px; }
+}
+@media (max-width: 440px) {
+  .half span { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+<header class="gh">
+  <div class="gh-l">
+    <span class="gh-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span>
+    <div class="gh-title">Market Moves 2027<small>Institutional buying and selling, from the fastest public disclosures</small></div>
+  </div>
+  <div class="gh-c">
+    <div class="lookup" role="search">
+      <label for="look" class="sr">Look up any stock</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="look" type="search" placeholder="Look up any stock by ticker or name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="lookList" aria-autocomplete="list">
+      <ul id="lookList" role="listbox" aria-label="Matching stocks" hidden></ul>
+    </div>
+  </div>
+  <div class="gh-r">
+    <span class="gh-upd mono" id="updated">Loading…</span>
+    <button type="button" class="gh-btn" id="bellBtn" aria-label="Alerts for your watchlist" aria-expanded="false" aria-controls="bellPop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
+    <button type="button" class="gh-btn avatar" id="meBtn" aria-label="Your settings" aria-expanded="false" aria-controls="mePop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <div class="pop" id="bellPop" hidden></div>
+    <div class="pop" id="mePop" hidden>
+      <h3>Your settings</h3>
+      <p>Your watchlist, recently viewed stocks and these settings are saved in this browser only.</p>
+      <div><p style="margin-bottom:6px">Theme</p><div class="seg" id="themeSeg" role="group" aria-label="Theme"><button type="button" data-theme=""><i class="sw" style="background:linear-gradient(135deg,#fff 50%,#14181d 50%)"></i>System</button><button type="button" data-theme="light"><i class="sw" style="background:#fff"></i>Light</button><button type="button" data-theme="dark"><i class="sw" style="background:#14181d"></i>Dark</button><button type="button" data-theme="fx-orbit"><i class="sw" style="background:linear-gradient(135deg,#4fb6f0,#19232b 55%,#f0714f)"></i>Orbit</button><button type="button" data-theme="fx-ember"><i class="sw" style="background:linear-gradient(135deg,#ff7a45,#1e1a18 55%,#7cc4d8)"></i>Ember</button><button type="button" data-theme="fx-mist"><i class="sw" style="background:linear-gradient(135deg,#9fd0e6,#f6f9fb 55%,#f0a98c)"></i>Mist</button></div></div>
+      <div class="row"><button type="button" class="linkish" id="resetCols">Reset column widths</button><button type="button" class="linkish" id="clearSaved">Clear watchlist and recently viewed</button></div>
+    </div>
+  </div>
+</header>
+<div class="app" id="app">
+<div class="src-strip" id="srcStrip" role="group" aria-label="Data sources, tap one to filter the tape"></div>
+<nav class="nav" aria-label="Sources and filters">
+  <details class="nav-box" id="navBox" open>
+    <summary>Sources and filters <span class="dim" id="fcountMobile"></span></summary>
+    <section class="sources" aria-label="Data sources"><div class="rail-h"><span>Sources</span><span id="srcWin"></span></div><div id="sources"></div></section>
+    <div class="filters" role="group" aria-label="Filters">
+      <h2>Filters <span id="fcount"></span></h2>
+      <div class="fgroup views"><span class="lbl" id="viewsLbl">Saved views</span>
+        <div class="vlist" id="viewList" role="group" aria-labelledby="viewsLbl"></div>
+        <button type="button" class="clear" id="viewAdd">Save current view</button>
+        <form class="vsave" id="viewForm" hidden>
+          <label for="viewName" class="sr">Name for this view</label>
+          <input type="text" id="viewName" maxlength="40" placeholder="Name this view" autocomplete="off">
+          <button type="submit">Save</button><button type="button" class="vcancel" id="viewCancel" aria-label="Cancel">×</button>
+        </form>
+      </div>
+      <div class="fgroup"><span class="lbl" id="winLbl">Time window</span>
+        <div class="seg" id="win" role="group" aria-labelledby="winLbl">
+          <button type="button" data-d="1">24h</button><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button>
+          <button type="button" data-d="90">90 days</button><button type="button" data-d="182">6 months</button><button type="button" data-d="365">1 year</button>
+        </div>
+      </div>
+      <div class="fgroup"><label for="q">Search</label><input type="search" id="q" placeholder="Ticker, company or filer"></div>
+      <div class="fgroup"><label for="grp">Group</label>
+        <select id="grp"><option value="">All stocks</option><option value="mag7">Magnificent 7</option><option value="watch">My watchlist</option></select>
+      </div>
+      <div class="fgroup"><label for="sector">Sector</label>
+        <select id="sector"><option value="">All sectors</option></select>
+      </div>
+      <div class="fgroup"><label for="srcSel">Source</label>
+        <select id="srcSel"><option value="">All sources</option><option value="etf">Active ETF trades</option><option value="form4">Form 4 insiders and 10% owners</option><option value="sched13">13D / 13G stakes</option><option value="offex">Off-exchange volume spikes</option><option value="f13">13F fund holdings</option></select>
+      </div>
+      <div class="fgroup"><label for="dir">Direction</label>
+        <select id="dir"><option value="">Buying and selling</option><option value="buy">Buying</option><option value="sell">Selling</option></select>
+      </div>
+      <div class="fgroup"><label for="min">Size</label>
+        <select id="min"><option value="0">Any size</option><option value="1000000">$1M or more</option><option value="10000000">$10M or more</option><option value="50000000">$50M or more</option></select>
+      </div>
+      <div class="fgroup"><label for="who">Filer</label>
+        <select id="who"><option value="">Anyone</option><option value="fund">Funds and 10% owners only</option></select>
+      </div>
+      <button type="button" class="clear" id="clear" hidden>Clear filters</button>
+    </div>
+    <div class="mylists">
+      <section class="mylist" aria-labelledby="recH"><h2 id="recH">Recently viewed <button type="button" class="clear" id="recentClear" hidden>Clear</button></h2><ul id="recentList"></ul><p class="empty-note" id="recentEmpty">Stocks you open show up here.</p></section>
+    </div>
+  </details>
+</nav>
+<div class="gut" data-col="nav" role="separator" aria-orientation="vertical" aria-label="Resize the filters column" tabindex="0"></div>
+<div class="main">
+
+  <div class="banner" id="sample" hidden><b>Sample rows, not real trades.</b> No real events have been collected yet, so the page is showing made-up companies to demonstrate the layout. They disappear as soon as the first real event arrives.</div>
+
+
+
+
+  <section class="panel">
+    <div class="panel-head"><h2>The tape</h2><p class="sub" id="tapeCount"></p></div>
+    <p class="tape-note" id="tapeNote" hidden></p>
+    <div class="scroll">
+      <table>
+        <thead><tr id="heads">
+          <th data-k="time"><button type="button">Disclosed</button></th>
+          <th data-k="ticker"><button type="button">Ticker</button></th>
+          <th data-k="price" class="n"><button type="button" title="Average price of the trade">Price</button></th>
+          <th data-k="today" class="n"><button type="button" title="Latest price, delayed">Today</button></th>
+          <th data-k="since" class="n"><button type="button" title="Price move from the trade to today">Since</button></th>
+          <th data-k="company"><button type="button">Company</button></th>
+          <th data-k="actor"><button type="button">Who</button></th>
+          <th data-k="action"><button type="button">Action</button></th>
+          <th data-k="source"><button type="button">Source</button></th>
+          <th data-k="shares" class="n"><button type="button">Shares</button></th>
+          <th data-k="value" class="n"><button type="button">Value</button></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Hedge funds only have to reveal full portfolios quarterly (13F), so nothing here shows a private fund's live order book. These are the faster windows: daily active-ETF holdings, Form 4 filings from insiders and 10% owners, and 13D/13G filings when someone crosses 5% of a company. Dark-pool and options prints show size but never who traded. Not investment advice.
+  </footer>
+</div>
+<div class="gut" data-col="side" role="separator" aria-orientation="vertical" aria-label="Resize the right column" tabindex="0"></div>
+<aside class="side" id="side" aria-label="Watchlist, dollar flows and summary">
+  <section class="mylist rail-watch" aria-labelledby="favH"><h2 id="favH">Watchlist <span id="favCount"></span></h2><ul id="favList"></ul><p class="empty-note" id="favEmpty">Tap the heart next to any ticker to save it here.</p></section>
+  <section class="panel rail-chart" id="chartPanel">
+    <div class="panel-head">
+      <h2 title="Disclosed dollar value by ticker, largest first. ETF trades, Form 4 and 13F.">Where the dollars went</h2>
+      <div class="legend"><span><i style="background:var(--sell)"></i>Sold</span><span><i style="background:var(--buy)"></i>Bought</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+  </section>
+  <div class="side-box" id="summary" aria-live="polite"></div>
+</aside>
+</div>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="dSym" inert>
+  <header class="d-head">
+    <div><div class="d-titlerow"><div class="d-sym" id="dSym"></div><span id="dFav"></span></div><div class="d-name" id="dName"></div></div>
+    <button type="button" class="d-close" id="dClose" aria-label="Close stock details">×</button>
+  </header>
+  <div class="d-body" id="dBody"></div>
+</aside>
+<div id="tip" hidden></div>
+
+<script>
+const SOURCES = [
+  { key: 'etf', name: 'Active ETF trades', delay: 'Same day, after close', named: 'Names the fund', ev: ['etf'] },
+  { key: 'form4', name: 'Form 4 insiders and 10% owners', delay: 'Within 2 business days', named: 'Names the filer', ev: ['form4'] },
+  { key: 'sched13', name: '13D / 13G stakes over 5%', delay: '5 to 10 days', named: 'Names the fund', ev: ['sched13'] },
+  { key: 'offex', name: 'Off-exchange volume spikes', delay: 'Next morning', named: 'Anonymous totals', ev: ['offex', 'darkpool', 'options'] },
+  { key: 'f13', name: '13F fund holdings', delay: 'Quarterly, up to 45 days', named: 'Names the fund', ev: ['13f'] },
+];
+const SRC_LABEL = { etf: 'ETF', form4: 'Form 4', sched13: '13D/G', offex: 'FINRA', '13f': '13F', darkpool: 'Dark pool', options: 'Options' };
+const STATUS = { ok: '● Live', off: '○ Not connected', error: '▲ Failing', stale: '▲ Stale' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (v) => v == null ? '–' : v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}K` : `$${Math.round(v)}`;
+const count = (v) => v == null ? '–' : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.round(v).toLocaleString('en-US');
+const ago = (t) => { const m = (Date.now() - Date.parse(t)) / 6e4; return m < 1 ? 'just now' : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+const stamp = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+let data = { sources: {}, events: [], quotesBase: 'quotes/' };
+let sample = false;
+// Sorting. Empty values always sink to the bottom, whichever direction.
+const sort = { key: 'time', dir: 'desc' };
+const SORT_VAL = {
+  time: (e) => Date.parse(e.time), ticker: (e) => e.ticker, price: (e) => e.price, company: (e) => e.company?.toLowerCase(),
+  actor: (e) => e.actor?.toLowerCase(), action: (e) => e.action, source: (e) => SRC_LABEL[e.source],
+  shares: (e) => e.shares, value: (e) => e.value,
+  today: (e) => prices?.[e.ticker]?.p ?? null, since: (e) => trend(e)?.chg ?? null,
+};
+const TEXT_KEYS = new Set(['ticker', 'company', 'actor', 'action', 'source']);
+function sorted(list) {
+  const get = SORT_VAL[sort.key];
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    const x = get(a), y = get(b);
+    const xe = x == null || x === '' || Number.isNaN(x), ye = y == null || y === '' || Number.isNaN(y);
+    if (xe || ye) return xe - ye;
+    return sign * (typeof x === 'string' ? x.localeCompare(y) : x - y);
+  });
+}
+const f = { src: '', days: 7, dir: '', min: 0, who: '', q: '', grp: '', sector: '' };
+const MAG7 = new Set(['AAPL', 'MSFT', 'GOOGL', 'GOOG', 'AMZN', 'META', 'NVDA', 'TSLA']);
+const sectorFor = (t) => data.profiles?.[t]?.sector ?? null;
+try { Object.assign(f, JSON.parse(localStorage.getItem('bmt-filters') || '{}')); Object.assign(sort, JSON.parse(localStorage.getItem('bmt-sort') || '{}')); } catch {}
+
+function sampleEvents() {
+  const h = (n) => new Date(Date.now() - n * 36e5).toISOString();
+  const e = (id, source, hrs, ticker, company, actor, action, shares, price, tags, extra = {}) =>
+    ({ id, source, time: h(hrs), ticker, company, actor, action, shares, price, value: price ? shares * price : null, tags, url: '', ...extra });
+  return [
+    e('s1', 'etf', 3, 'EXMP', 'Example Robotics Inc', 'Sample Active ETF', 'buy', 412000, 48.2, ['Added'], { detail: '3.10% of fund' }),
+    e('s2', 'etf', 3, 'DEMO', 'Demo Genomics Corp', 'Sample Active ETF', 'sell', 950000, 21.75, ['Trimmed'], { detail: '1.42% of fund' }),
+    e('s3', 'form4', 7, 'ACME', 'Acme Holdings (sample)', 'Sample Capital Partners LP', 'buy', 1250000, 14.6, ['10% owner'], { tenPct: true, detail: 'Holds 18,400,000 after' }),
+    e('s4', 'form4', 20, 'WDGT', 'Widget Works (sample)', 'J. Placeholder', 'sell', 80000, 132.4, ['Director']),
+    e('s5', 'sched13', 28, null, 'Northwind Sample Co', 'Placeholder Activist Fund', 'stake', 6200000, null, ['13D activist', 'New filing'], { pct: 7.4, activist: true }),
+    e('s6', 'form4', 52, 'DEMO', 'Demo Genomics Corp', 'Sample Capital Partners LP', 'sell', 2100000, 22.1, ['10% owner'], { tenPct: true }),
+    e('s7', 'etf', 27, 'ACME', 'Acme Holdings (sample)', 'Sample Active ETF', 'buy', 300000, 14.9, ['New position'], { detail: '0.55% of fund' }),
+    e('s8', 'sched13', 75, null, 'Contoso Sample Ltd', 'Example Index Advisors', 'stake', 11800000, null, ['13G passive', 'Amended'], { pct: 5.2 }),
+  ];
+}
+
+// Form 4s with a mistyped price or share count can claim absurd values; set those aside.
+const implausible = (e) => e.source === 'form4' && (e.value ?? 0) > 2e10;
+const isFund = (e) => e.source === 'etf' || e.source === 'sched13' || e.source === '13f' || e.tenPct;
+const WIN_LABEL = { 1: '24 hours', 7: '7 days', 30: '30 days', 90: '90 days', 182: '6 months', 365: '1 year' };
+
+// ------------------------------------------------ a year of history, on demand
+// data.json holds every event from the last ~45 days. Longer windows add
+// history.json: a year of the larger trades, loaded the first time it's needed.
+let histEvents = null, histLoading = null;
+const keepDays = () => data.history?.keepDays ?? 45;
+function mergeHistory() {
+  if (!histEvents) return;
+  const ids = new Set(data.events.map((e) => e.id));
+  data.events = data.events.concat(histEvents.filter((e) => !ids.has(e.id))).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+}
+function ensureHistory() {
+  if (histEvents || histLoading || !data.history?.url || sample) return histLoading;
+  histLoading = fetch(data.history.url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((h) => {
+    histEvents = h; mergeHistory(); render();
+    if (drawer.ticker && drawer.quote) renderDrawer();
+  }).catch(() => { histLoading = null; $('tapeNote').textContent = 'The year of history could not be loaded. Try again in a minute.'; });
+  return histLoading;
+}
+function tapeNote() {
+  const long = f.days > keepDays();
+  const n = $('tapeNote');
+  n.hidden = !long;
+  if (!long) return;
+  const h = data.history ?? {};
+  const fromTxt = h.from ? new Date(h.from + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null;
+  const scope = /^Trades/.test(h.note ?? '')
+    ? `Beyond the last ${keepDays()} days, the tape shows only ${h.note.charAt(0).toLowerCase()}${h.note.slice(1)}`
+    : `The year of history is still being collected${fromTxt ? `; for now the tape reaches back to ${fromTxt}` : ''}. Beyond the last ${keepDays()} days it shows insider trades of $${(h.minValue ?? 1e6) / 1e6}M or more.`;
+  n.textContent = !histEvents ? 'Loading a year of history…' : `${scope} Older 13D/13G stakes and off-exchange spikes are still being filled in, a few hundred per update; the source cards show progress. ARK ETF trades start from when this dashboard began, because ARK publishes no history.`;
+}
+function visible() {
+  const cut = Date.now() - f.days * 864e5;
+  const q = f.q.trim().toLowerCase();
+  const group = SOURCES.find((s) => s.key === f.src)?.ev;
+  return data.events.filter((e) =>
+    Date.parse(e.time) >= cut &&
+    (!group || group.includes(e.source)) &&
+    (!f.dir || e.action === f.dir || (f.dir === 'buy' && e.action === 'call') || (f.dir === 'sell' && e.action === 'put')) &&
+    (!f.min || (e.value ?? 0) >= f.min) &&
+    !implausible(e) &&
+    (!f.who || isFund(e)) &&
+    (!f.grp || (f.grp === 'watch' ? favs.includes(e.ticker) : MAG7.has(e.ticker))) &&
+    (!f.sector || sectorFor(e.ticker) === f.sector) &&
+    (!q || `${e.ticker} ${e.company} ${e.actor}`.toLowerCase().includes(q)));
+}
+
+function renderSources() {
+  const cut = Date.now() - f.days * 864e5;
+  $('sources').innerHTML = SOURCES.map((s) => {
+    const meta = data.sources[s.key] ?? { status: 'off', note: 'No data yet.' };
+    const n = data.events.filter((e) => s.ev.includes(e.source) && Date.parse(e.time) >= cut).length;
+    const status = meta.status;
+    const label = { ok: 'Live', off: 'Not connected', error: 'Failing', stale: 'Stale' }[status] ?? status;
+    return `<button type="button" class="src" data-src="${s.key}" aria-pressed="${f.src === s.key}" title="${esc(`${s.name}. ${s.delay}; ${s.named.toLowerCase()}. ${meta.note ?? ''}`)}">
+      <span class="dot ${status}" aria-hidden="true"></span>
+      <span class="sname">${s.name}</span>
+      <span class="sn">${n.toLocaleString('en-US')}</span>
+      <span class="smeta">${label} · ${s.delay}</span>
+    </button>`;
+  }).join('');
+  $('srcWin').textContent = `in ${WIN_LABEL[f.days] ?? f.days + ' days'}`;
+  // Phones: the same sources as a row of cards that scrolls sideways, at the top of the page.
+  $('srcStrip').innerHTML = SOURCES.map((s) => {
+    const meta = data.sources[s.key] ?? { status: 'off' };
+    const n = data.events.filter((e) => s.ev.includes(e.source) && Date.parse(e.time) >= cut).length;
+    const label = { ok: 'Live', off: 'Not connected', error: 'Failing', stale: 'Stale' }[meta.status] ?? meta.status;
+    return `<button type="button" class="scard" data-src="${s.key}" aria-pressed="${f.src === s.key}">
+      <span class="sc-name">${s.name}</span>
+      <span class="sc-n">${n.toLocaleString('en-US')}</span>
+      <span class="sc-meta"><i class="dot ${meta.status}" aria-hidden="true"></i>${label} · ${WIN_LABEL[f.days] ?? f.days + ' days'}</span>
+    </button>`;
+  }).join('');
+}
+
+function firmLines(map, side, label) {
+  if (!map.size) return '';
+  const rows = [...map].sort((a, b) => b[1] - a[1]);
+  const shown = rows.slice(0, 5).map(([who, v]) => `<div class="tt-row"><span>${esc(nice(who))}</span><span>${money(v)}</span></div>`).join('');
+  const rest = rows.length > 5 ? `<div class="tt-row"><span>+${rows.length - 5} more</span><span>${money(rows.slice(5).reduce((s, x) => s + x[1], 0))}</span></div>` : '';
+  return `<div class="tt-sec ${side}">${label} ${money([...map.values()].reduce((s, v) => s + v, 0))}</div>${shown}${rest}`;
+}
+function tipHtml(r) {
+  const net = r.buy - r.sell;
+  return `<div class="tt-h">${esc(r.ticker)} · ${esc(nice(r.company))}</div>` +
+    firmLines(r.firms.buy, 'buy', 'Bought') + firmLines(r.firms.sell, 'sell', 'Sold') +
+    `<div class="tt-foot">Net ${net >= 0 ? '+' : '−'}${money(Math.abs(net))} across ${r.n} disclosure${r.n > 1 ? 's' : ''}</div>`;
+}
+
+function renderBars(list) {
+  const by = new Map();
+  for (const e of list) {
+    if (!e.ticker || !e.value || !['etf', 'form4', '13f'].includes(e.source) || !['buy', 'sell'].includes(e.action)) continue;
+    const r = by.get(e.ticker) ?? { ticker: e.ticker, company: e.company, buy: 0, sell: 0, n: 0, firms: { buy: new Map(), sell: new Map() } };
+    r[e.action] += e.value; r.n++;
+    const who = e.actor || 'Undisclosed';
+    r.firms[e.action].set(who, (r.firms[e.action].get(who) ?? 0) + e.value);
+    by.set(e.ticker, r);
+  }
+  const rows = [...by.values()].sort((a, b) => (b.buy + b.sell) - (a.buy + a.sell)).slice(0, 12);
+  if (!rows.length) { $('bars').innerHTML = '<p class="empty-note">No disclosed buying or selling in this view.</p>'; return; }
+  const max = Math.max(1, ...rows.flatMap((r) => [r.buy, r.sell]));
+  // Each half reserves ~64px for its value label, so a full-scale bar is calc(100% - 64px).
+  const w = (v) => `calc((100% - 64px) * ${(v / max).toFixed(4)})`;
+  $('bars').innerHTML = rows.map((r) => `
+    <span class="tk"><button type="button" class="tk-btn" data-ticker="${esc(r.ticker)}">${esc(r.ticker)}</button></span>
+    <div class="bar-row" data-tip="${esc(tipHtml(r))}">
+      <div class="half l">${r.sell ? `<i class="b" style="width:${w(r.sell)}"></i><span>${money(r.sell)}</span>` : ''}</div>
+      <div class="half r">${r.buy ? `<i class="b" style="width:${w(r.buy)}"></i><span>${money(r.buy)}</span>` : ''}</div>
+    </div>`).join('');
+}
+
+function renderRows(list) {
+  $('tapeCount').textContent = `${list.length} event${list.length === 1 ? '' : 's'}`;
+  $('fcount').textContent = $('fcountMobile').textContent = `${list.length} match`;
+  if (!list.length) {
+    $('rows').innerHTML = `<tr><td colspan="11" class="empty">Nothing matches these filters. Widen the time window or clear the filters.</td></tr>`;
+    return;
+  }
+  document.querySelectorAll('#heads th').forEach((th) => {
+    if (th.dataset.k === sort.key) th.setAttribute('aria-sort', sort.dir === 'asc' ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+  });
+  // Long windows can hold thousands of rows: draw the first screenful now, the rest in batches.
+  const rows = sorted(list);
+  const token = (renderRows.token = (renderRows.token ?? 0) + 1);
+  const html = (e) => {
+    const size = e.source === 'sched13' ? (e.pct != null ? `${e.pct}% of company` : '') : '';
+    const tags = (e.tags ?? []).map((t) => `<span class="tag${/10% owner|activist|New position|Sweep/.test(t) ? ' hot' : ''}">${esc(t)}</span>`).join('');
+    return `<tr data-id="${esc(e.id)}" tabindex="0"${e.id === selId ? ' class="sel"' : ''}>
+      <td class="when"><b>${ago(e.time)}</b>${stamp(e.time)}</td>
+      <td class="tick">${e.ticker ? `${heart(e.ticker)}<button type="button" class="tk-btn" data-ticker="${esc(e.ticker)}">${esc(e.ticker)}</button>` : '<span class="dim">–</span>'}<span class="m-ago">${ago(e.time)}</span></td>
+      <td class="n">${e.price ? '$' + e.price.toFixed(2) : '–'}</td>
+      <td class="n">${prices?.[e.ticker]?.p != null ? '$' + px(prices[e.ticker].p) : '–'}</td>
+      <td class="n">${sinceHtml(e)}</td>
+      <td class="clip">${esc(nice(e.company))}${sectorFor(e.ticker) ? `<div class="dim">${esc(sectorFor(e.ticker))}</div>` : ''}</td>
+      <td class="clip">${whoHtml(e)}<br>${tags}</td>
+      <td><span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span>${size || e.detail ? `<div class="dim">${esc(size || e.detail)}</div>` : ''}</td>
+      <td>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${SRC_LABEL[e.source]}</a>` : SRC_LABEL[e.source]}</td>
+      <td class="n">${count(e.shares)}</td>
+      <td class="n">${money(e.value)}</td>
+    </tr>`;
+  };
+  $('rows').innerHTML = rows.slice(0, 200).map(html).join('');
+  let i = 200;
+  const more = () => {
+    if (token !== renderRows.token || i >= rows.length) return;
+    $('rows').insertAdjacentHTML('beforeend', rows.slice(i, i + 800).map(html).join(''));
+    i += 800;
+    setTimeout(more, 0);
+  };
+  setTimeout(more, 0);
+}
+
+function render() {
+  try { localStorage.setItem('bmt-filters', JSON.stringify(f)); } catch {}
+  document.querySelectorAll('#win button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.d) === f.days)));
+  renderSectorOptions();
+  $('dir').value = f.dir; $('min').value = String(f.min); $('who').value = f.who; $('q').value = f.q; $('srcSel').value = f.src; $('grp').value = f.grp; $('sector').value = f.sector;
+  $('clear').hidden = !(f.src || f.dir || f.min || f.who || f.q || f.grp || f.sector);
+  if (f.days > keepDays()) ensureHistory();
+  tapeNote();
+  const list = visible();
+  renderSources(); renderBars(list); renderRows(list); renderSummary(list); renderMyLists(); renderBell(); renderViews();
+}
+
+// ------------------------------------------------ saved views: named filter and sort settings
+const F_DEFAULT = { src: '', days: 7, dir: '', min: 0, who: '', q: '', grp: '', sector: '' };
+const viewKey = (vf, vs) => JSON.stringify([Object.keys(F_DEFAULT).map((k) => vf[k] ?? F_DEFAULT[k]), vs?.key ?? 'time', vs?.dir ?? 'desc']);
+function renderViews() {
+  const views = store.get('mm-views', []);
+  const cur = viewKey(f, sort);
+  $('viewList').innerHTML = views.map((v, i) => {
+    const on = viewKey(v.f, v.sort) === cur;
+    return `<span class="vchip${on ? ' on' : ''}"><button type="button" data-view="${i}" aria-pressed="${on}" title="Show ${esc(v.name)}">${esc(v.name)}</button><button type="button" class="vdel" data-vdel="${i}" aria-label="Delete the ${esc(v.name)} view">×</button></span>`;
+  }).join('');
+}
+function openViewForm(open) {
+  $('viewForm').hidden = !open; $('viewAdd').hidden = open;
+  if (open) { $('viewName').value = ''; $('viewName').focus(); }
+}
+$('viewAdd').addEventListener('click', () => openViewForm(true));
+$('viewCancel').addEventListener('click', () => openViewForm(false));
+$('viewName').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') openViewForm(false); });
+$('viewForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = $('viewName').value.trim().slice(0, 40);
+  if (!name) { $('viewName').focus(); return; }
+  const views = store.get('mm-views', []).filter((v) => v.name.toLowerCase() !== name.toLowerCase());
+  views.push({ name, f: { ...f }, sort: { ...sort } });
+  store.set('mm-views', views);
+  openViewForm(false);
+  renderViews();
+});
+$('viewList').addEventListener('click', (ev) => {
+  const views = store.get('mm-views', []);
+  const del = ev.target.closest('[data-vdel]');
+  if (del) { views.splice(Number(del.dataset.vdel), 1); store.set('mm-views', views); renderViews(); return; }
+  const b = ev.target.closest('[data-view]');
+  const v = b && views[Number(b.dataset.view)];
+  if (!v) return;
+  Object.assign(f, F_DEFAULT, v.f);
+  if (v.sort) { Object.assign(sort, v.sort); try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {} }
+  render();
+});
+
+$('srcStrip').addEventListener('click', (ev) => { const b = ev.target.closest('.scard'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
+$('sources').addEventListener('click', (ev) => { const b = ev.target.closest('.src'); if (b) { f.src = f.src === b.dataset.src ? '' : b.dataset.src; render(); } });
+$('win').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { f.days = Number(b.dataset.d); render(); } });
+$('dir').addEventListener('change', (ev) => { f.dir = ev.target.value; render(); });
+$('min').addEventListener('change', (ev) => { f.min = Number(ev.target.value); render(); });
+$('who').addEventListener('change', (ev) => { f.who = ev.target.value; render(); });
+$('q').addEventListener('input', (ev) => { f.q = ev.target.value; const list = visible(); renderBars(list); renderRows(list); renderSummary(list); $('clear').hidden = false; renderViews(); });
+$('srcSel').addEventListener('change', (ev) => { f.src = ev.target.value; render(); });
+$('grp').addEventListener('change', (ev) => { f.grp = ev.target.value; render(); });
+$('sector').addEventListener('change', (ev) => { f.sector = ev.target.value; render(); });
+
+/** Sector choices with how many disclosures each has in the time window. */
+function renderSectorOptions() {
+  const cut = Date.now() - f.days * 864e5;
+  const counts = new Map();
+  for (const e of data.events) {
+    const s = sectorFor(e.ticker);
+    if (s && Date.parse(e.time) >= cut) counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  if (f.sector && !counts.has(f.sector)) counts.set(f.sector, 0);
+  const opts = [...counts].sort((a, b) => (a[0] === 'Semiconductors' ? -1 : b[0] === 'Semiconductors' ? 1 : a[0].localeCompare(b[0])));
+  $('sector').innerHTML = `<option value="">All sectors</option>` + opts.map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join('');
+  $('sector').value = f.sector;
+}
+$('clear').addEventListener('click', () => { Object.assign(f, { src: '', dir: '', min: 0, who: '', q: '', grp: '', sector: '' }); render(); });
+$('heads').addEventListener('click', (ev) => {
+  const th = ev.target.closest('th');
+  if (!th) return;
+  const k = th.dataset.k;
+  if (sort.key === k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
+  else Object.assign(sort, { key: k, dir: TEXT_KEYS.has(k) ? 'asc' : 'desc' });
+  try { localStorage.setItem('bmt-sort', JSON.stringify(sort)); } catch {}
+  renderRows(visible()); renderViews();
+});
+
+const tip = $('tip');
+function showTip(ev) {
+  const row = ev.target.closest('.bar-row');
+  if (!row) { tip.hidden = true; return; }
+  tip.innerHTML = row.dataset.tip; tip.hidden = false;
+  tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+  const below = ev.clientY + 16;
+  tip.style.top = (below + tip.offsetHeight > innerHeight - 8 ? Math.max(8, ev.clientY - tip.offsetHeight - 12) : below) + 'px';
+}
+$('bars').addEventListener('pointermove', showTip);
+$('bars').addEventListener('pointerdown', showTip);
+$('bars').addEventListener('pointerleave', () => { tip.hidden = true; });
+addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+
+// ------------------------------------------------------------ stock drawer
+// Opens from a ticker click and from the URL hash (#stock-COHR), so a drawer
+// can be linked to and the browser's Back button closes it.
+
+const RANGES = ['1H', '1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y'];
+const drawer = { ticker: null, range: '1D', quote: null, trigger: null };
+const quoteCache = new Map();
+const pct = (v, d = 2) => v == null || !Number.isFinite(v) ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(d)}%`;
+const px = (v) => v == null ? '–' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 });
+const signed = (v) => v == null ? '–' : `${v >= 0 ? '+' : '−'}${px(Math.abs(v))}`;
+const bigNum = (v) => v == null ? '–' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : String(Math.round(v));
+const usd = (v) => v == null ? '–' : (v < 0 ? '−' : '') + money(Math.abs(v));
+const hashFor = (t) => `stock-${t.replace(/[^A-Za-z0-9-]/g, '-')}`;
+const ET = 'America/New_York';
+const fmtT = (sec, opts) => new Date(sec * 1000).toLocaleString('en-US', { timeZone: ET, ...opts });
+
+function openStock(ticker, trigger) {
+  drawer.trigger = trigger ?? document.activeElement;
+  if (location.hash === `#${hashFor(ticker)}`) showDrawer(ticker);
+  else location.hash = hashFor(ticker);
+}
+function closeStock() {
+  if (location.hash.startsWith('#stock-') || location.hash.startsWith('#person-')) location.hash = 'tape';
+  else hideDrawer();
+}
+function syncHash() {
+  const pm = /^#person-(\d+)$/.exec(location.hash);
+  if (pm) { showPerson(pm[1], drawer.personName); drawer.personName = null; return; }
+  const m = /^#stock-([A-Za-z0-9-]+)$/.exec(location.hash);
+  if (!m) { if (!drawer.ticker?.startsWith('person:null')) hideDrawer(); return; }
+  const want = m[1].toUpperCase();
+  const known = data.events.find((e) => e.ticker && hashFor(e.ticker).slice(6) === want)?.ticker;
+  showDrawer(known ?? want);
+}
+function hideDrawer() {
+  if (!drawer.ticker) return;
+  drawer.ticker = null;
+  $('drawer').classList.remove('open');
+  $('drawer').inert = true;
+  $('scrim').classList.remove('on');
+  tip.hidden = true;
+  if (drawer.trigger?.isConnected) drawer.trigger.focus({ preventScroll: true });
+}
+async function showDrawer(ticker) {
+  const first = !drawer.ticker;
+  drawer.ticker = ticker;
+  drawer.quote = null;
+  const ev = data.events.find((e) => e.ticker === ticker);
+  $('dSym').textContent = ticker;
+  $('dFav').innerHTML = heart(ticker);
+  addRecent(ticker);
+  $('dName').textContent = nice(ev?.company);
+  $('dBody').innerHTML = `<p class="d-msg">Loading ${esc(ticker)}…</p>`;
+  $('dBody').scrollTop = 0;
+  $('drawer').inert = false;
+  $('drawer').classList.add('open');
+  $('scrim').classList.add('on');
+  if (first) $('dClose').focus({ preventScroll: true });
+  try {
+    if (!quoteCache.has(ticker)) {
+      quoteCache.set(ticker, fetch(`${data.quotesBase}${encodeURIComponent(ticker)}.json`, { cache: 'no-cache' }).then((r) => {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }));
+    }
+    const q = await quoteCache.get(ticker);
+    if (drawer.ticker !== ticker) return;
+    drawer.quote = q;
+    $('dName').textContent = [q.name ?? nice(ev?.company), q.exchange].filter(Boolean).join(' · ');
+    renderDrawer();
+  } catch {
+    quoteCache.delete(ticker);
+    if (drawer.ticker !== ticker) return;
+    await (loadTickers() ?? Promise.resolve()).catch(() => {});
+    if (drawer.ticker !== ticker) return;
+    const listed = lookupRow(ticker);
+    if (!ev && listed) $('dName').textContent = listed[1];
+    if (!histEvents) ensureHistory();
+    $('dBody').innerHTML = `${aboutHtml(ticker, nice(ev?.company) || listed?.[1])}<p class="d-msg">Market Moves keeps price charts and financials for stocks with big-money activity in the past year, plus the Magnificent 7 and large chipmakers. ${esc(ticker)} isn’t one of them right now; it’s added automatically if it shows up on the tape. Heart it to keep it in your watchlist.</p>
+      <div class="d-links" style="justify-content:center">
+        <a href="https://finance.yahoo.com/quote/${encodeURIComponent(ticker.replace('.', '-'))}" target="_blank" rel="noopener">Price chart on Yahoo Finance ↗</a>
+        ${listed?.[2] ? `<a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${listed[2]}&owner=include&count=40" target="_blank" rel="noopener">SEC filings ↗</a>` : ''}
+      </div>
+      ${activityHtml(ticker)}`;
+  }
+}
+
+/** Points for the chosen range, and the value its change is measured from. */
+function seriesFor(q, range) {
+  const last = (q.i1m.at(-1) ?? q.daily.at(-1) ?? [0])[0];
+  const since = (months) => { const d = new Date(last * 1000); d.setMonth(d.getMonth() - months); return d.getTime() / 1000; };
+  let pts;
+  switch (range) {
+    case '1H': pts = q.i1m.filter((p) => p[0] >= last - 3600); break;
+    case '1D': pts = q.i1m; break;
+    case '5D': pts = q.i15m; break;
+    case '1M': pts = q.daily.filter((p) => p[0] >= since(1)); break;
+    case '6M': pts = q.daily.filter((p) => p[0] >= since(6)); break;
+    case 'YTD': { const y = fmtT(last, { year: 'numeric' }); pts = q.daily.filter((p) => fmtT(p[0], { year: 'numeric' }) === y); break; }
+    case '1Y': pts = q.daily.filter((p) => p[0] >= since(12)); break;
+    default: pts = q.daily.filter((p, i, a) => i % 5 === 0 || i === a.length - 1);
+  }
+  if (range !== '1H' && range !== '1D' && q.price != null && pts.length) pts = [...pts.slice(0, -1), [pts.at(-1)[0], q.price]];
+  const base = range === '1D' ? q.prevClose ?? pts[0]?.[1] : pts[0]?.[1];
+  return { pts, base };
+}
+
+function renderDrawer() {
+  const q = drawer.quote;
+  const { pts, base } = seriesFor(q, drawer.range);
+  const end = pts.at(-1)?.[1] ?? q.price;
+  const diff = end != null && base != null ? end - base : null;
+  const dir = diff == null || diff >= 0 ? 'up' : 'down';
+  const open = (Date.now() - Date.parse(q.asOf)) < 20 * 60e3;
+  const f = q.fundamentals;
+  const eps = f?.ttm?.eps;
+  const cap = f?.shares && q.price ? f.shares * q.price : null;
+  const pe = eps > 0 && q.price ? q.price / eps : null;
+  const margin = f?.ttm?.revenue ? f.ttm.netIncome / f.ttm.revenue : null;
+  const pos = q.wk52High > q.wk52Low ? Math.min(1, Math.max(0, (q.price - q.wk52Low) / (q.wk52High - q.wk52Low))) : null;
+  const stat = (k, v) => `<div class="stat"><span>${k}</span><span>${v}</span></div>`;
+  $('dBody').innerHTML = `
+    <section class="d-px">
+      <span class="px">${px(q.price)}<small>${esc(q.currency)}</small></span>
+      <span class="chg ${dir}">${diff == null ? '' : `${dir === 'up' ? '▲' : '▼'} ${signed(diff)} (${pct(diff / base)})`} <span class="dim">${drawer.range === '1D' ? 'today' : drawer.range}</span></span>
+      <span class="d-asof">${q.asOf ? `As of ${new Date(q.asOf).toLocaleString('en-US', { timeZone: ET, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET` : ''}${open ? '' : ' · Market closed'} · Delayed, refreshed every 15 minutes</span>
+    </section>
+    <div class="ranges" role="tablist" aria-label="Chart range">
+      ${RANGES.map((r) => `<button type="button" role="tab" data-range="${r}" aria-selected="${r === drawer.range}">${r}</button>`).join('')}
+    </div>
+    <div class="d-chart" id="dChart">${pts.length > 1 ? '' : '<p class="d-msg">No trades in this window.</p>'}</div>
+    <section class="d-sec">
+      <h3>Key statistics</h3>
+      <div class="stats">
+        ${stat('Previous close', px(q.prevClose))}
+        ${stat('Open', px(q.open))}
+        ${stat('Day’s range', q.dayLow != null ? `${px(q.dayLow)} – ${px(q.dayHigh)}` : '–')}
+        ${stat('Volume', bigNum(q.volume))}
+        ${stat('Market cap', cap ? money(cap) : '–')}
+        ${stat('P/E ratio (TTM)', pe ? pe.toFixed(1) + '×' : eps != null && eps <= 0 ? 'n/m (loss)' : '–')}
+        ${stat('EPS (TTM, diluted)', eps != null ? (eps < 0 ? '−$' : '$') + Math.abs(eps).toFixed(2) : '–')}
+        ${stat('Revenue (TTM)', usd(f?.ttm?.revenue))}
+        ${stat('Net margin (TTM)', margin != null ? pct(margin, 1).replace('+', '') : '–')}
+        ${stat('Shares outstanding', bigNum(f?.shares))}
+        ${pos != null ? `<div class="rng"><div class="lbl"><span>52-week range</span><span>${Math.round(pos * 100)}% of range</span></div>
+          <div class="track"><i class="mark" style="left:calc(${(pos * 100).toFixed(1)}% - 1px)"></i></div>
+          <div class="ends"><span>${px(q.wk52Low)}</span><span>${px(q.wk52High)}</span></div></div>` : ''}
+      </div>
+      ${f ? '' : '<p class="note">Earnings and ratios come from SEC filings and are added within a few days of a ticker reaching the tape. Funds, foreign listings and private companies have none.</p>'}
+    </section>
+    ${offexHtml(drawer.ticker)}
+    ${holdersHtml(drawer.ticker)}
+    ${aboutHtml(drawer.ticker, q.name ?? nice(data.events.find((x) => x.ticker === drawer.ticker)?.company))}
+    ${earningsHtml(f)}
+    ${activityHtml(drawer.ticker)}
+    <section class="d-sec">
+      <div class="d-links">
+        <a href="https://finance.yahoo.com/quote/${encodeURIComponent(drawer.ticker.replace('.', '-'))}" target="_blank" rel="noopener">Yahoo Finance ↗</a>
+        ${f?.cik ? `<a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${f.cik}&type=10-&dateb=&owner=include&count=40" target="_blank" rel="noopener">SEC filings ↗</a>` : ''}
+      </div>
+      <p class="d-foot">Prices from Yahoo Finance, delayed. Financials from SEC XBRL filings${f?.lastFiled ? `, latest filed ${f.lastFiled}` : ''}. P/E uses diluted EPS over the last four reported quarters. Not investment advice.</p>
+    </section>`;
+  if (pts.length > 1) drawPrice($('dChart'), pts, base, drawer.range, dir);
+  if (f?.quarters?.length) drawQuarters($('dQbars'), f.quarters);
+}
+
+/** Last 20 trading days of FINRA off-exchange volume, with spike days highlighted. */
+/** Which funds hold the stock and how many bought or sold last quarter (13F). */
+let holders = null, holdersLoading = null;
+function loadHolders() {
+  if (holders || holdersLoading || !data.holdersUrl) return;
+  holdersLoading = fetch(data.holdersUrl, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((h) => { holders = h; if (drawer.ticker && drawer.quote) renderDrawer(); }).catch(() => { holdersLoading = null; });
+}
+function holdersHtml(t) {
+  if (!holders) { loadHolders(); return ''; }
+  const h = holders[t];
+  if (!h?.top?.length) return '';
+  const q = (iso) => `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1} ${iso.slice(0, 4)}`;
+  return `<section class="d-sec">
+    <h3>Funds (13F)</h3>
+    <p class="note">${h.funds.toLocaleString('en-US')} large managers reported holding ${esc(t)} at the end of ${q(h.period)}. Compared with ${q(h.prev)}, ${h.buyers.toLocaleString('en-US')} added (${h.opened} new) and ${h.sellers.toLocaleString('en-US')} cut (${h.closed} sold out), a net ${h.netShares >= 0 ? 'gain' : 'drop'} of ${count(Math.abs(h.netShares))} shares.</p>
+    <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="hold">
+      <thead><tr><th>Largest holders</th><th>Shares</th><th>Value</th><th>Change in ${q(h.period)}</th></tr></thead>
+      <tbody>${h.top.map(([name, cik, shares, value, chg]) => `<tr>
+        <td>${personBtn(cik, name)}</td><td>${count(shares)}</td><td>${money(value)}</td>
+        <td class="${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}">${chg ? `${chg > 0 ? '+' : '−'}${count(Math.abs(chg))}` : '–'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+}
+
+function offexHtml(t) {
+  const o = prices?.[t]?.o;
+  if (!o?.t?.length) return '';
+  const n = o.t.length, W = 552, H = 110, top = 14, bot = 16, gap = 3;
+  const max = Math.max(...o.t, 1);
+  const bw = (W - gap * (n - 1)) / n;
+  const avgAt = (i) => (i >= 10 ? o.t.slice(0, i).reduce((a, b) => a + b, 0) / i : null);
+  const avgAll = o.t.slice(0, -1).reduce((a, b) => a + b, 0) / Math.max(1, n - 1);
+  const yv = (v) => top + (1 - v / max) * (H - top - bot);
+  const last = o.t.at(-1), lastShort = o.s?.at(-1);
+  const endTxt = new Date(o.d + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `<section class="d-sec">
+    <h3>Off-exchange volume</h3>
+    <p class="note">Shares traded away from public exchanges (dark pools and internal broker fills) each day, from FINRA. Last 20 trading days through ${endTxt}; highlighted days were 3× or more the average before them.</p>
+    <div class="oxbars"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(t)} off-exchange volume, last ${n} trading days">
+      ${o.t.map((v, i) => { const a = avgAt(i); const hot = a && v >= 3 * a; const x = i * (bw + gap); const y = yv(v);
+        return `<path class="b${hot ? ' hot' : ''}" d="M${x.toFixed(1)},${H - bot}V${(y + 2).toFixed(1)}q0,-2 2,-2H${(x + bw - 2).toFixed(1)}q2,0 2,2V${H - bot}Z"><title>${count(v)} shares${o.s?.[i] != null ? `, ${Math.round((o.s[i] / v) * 100)}% short` : ''}${hot ? ` (${(v / a).toFixed(1)}× its average)` : ''}</title></path>`; }).join('')}
+      <line class="avg" x1="0" x2="${W}" y1="${yv(avgAll).toFixed(1)}" y2="${yv(avgAll).toFixed(1)}"/>
+      <text x="0" y="${H - 2}">20 days ago</text><text x="${W}" y="${H - 2}" text-anchor="end">${endTxt}</text>
+    </svg></div>
+    <div class="stats">
+      <div class="stat"><span>Latest day</span><span>${count(last)} shares</span></div>
+      <div class="stat"><span>vs. 20-day average</span><span>${avgAll ? (last / avgAll).toFixed(1) + '×' : '–'}</span></div>
+      <div class="stat"><span>Short share of it</span><span>${lastShort != null && last ? Math.round((lastShort / last) * 100) + '%' : '–'}</span></div>
+      <div class="stat"><span>20-day average</span><span>${count(Math.round(avgAll))} shares</span></div>
+    </div>
+  </section>`;
+}
+
+function earningsHtml(f) {
+  if (!f?.quarters?.length) return '';
+  const rows = [...f.quarters].reverse();
+  const qName = (end) => new Date(end + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return `<section class="d-sec">
+    <h3>Earnings</h3>
+    <p class="note">Revenue by quarter. Hover a bar for that quarter’s results.</p>
+    <div class="qbars" id="dQbars"></div>
+    <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="qtable">
+      <thead><tr><th>Quarter ended</th><th>Revenue</th><th>YoY</th><th>Net income</th><th>EPS</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+        <td>${qName(r.end)}${r.derived ? '*' : ''}</td>
+        <td>${usd(r.revenue)}</td>
+        <td class="yoy ${r.revenueYoY == null ? '' : r.revenueYoY >= 0 ? 'up' : 'down'}">${pct(r.revenueYoY, 1)}</td>
+        <td>${usd(r.netIncome)}</td>
+        <td>${r.eps == null ? '–' : (r.eps < 0 ? '−$' : '$') + Math.abs(r.eps).toFixed(2)}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    ${rows.some((r) => r.derived) ? '<p class="note">* Fourth quarter worked out as the annual report minus the first three quarters.</p>' : ''}
+  </section>`;
+}
+
+function activityHtml(ticker) {
+  const list = data.events.filter((e) => e.ticker === ticker).slice(0, 25);
+  if (!list.length) return '';
+  return `<section class="d-sec">
+    <h3>Big money in ${esc(ticker)}</h3>
+    <div class="acts">${list.map((e) => `<div>
+      <span class="dim">${fmtT(Date.parse(e.time) / 1000, { month: 'short', day: 'numeric' })}</span>
+      <span class="who">${esc(nice(e.actor))} <span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span></span>
+      <span class="v">${e.value != null ? money(e.value) : e.pct != null ? e.pct + '%' : count(e.shares)}</span>
+    </div>`).join('')}</div>
+  </section>`;
+}
+
+const svgEl = (tag, attrs) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`;
+function niceTicks(lo, hi, n = 4) {
+  const step0 = (hi - lo) / n || 1;
+  const mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Number(v.toPrecision(10)));
+  return out;
+}
+
+/** Price line, x by sample index so nights and weekends leave no gaps. */
+function drawPrice(box, pts, base, range, dir) {
+  const W = box.clientWidth || 550, H = box.clientHeight || 250;
+  const L = 0, R = 56, T = W < 480 ? 64 : 46, B = 24; // room for the two-line hover readout (three on phones)
+  const vals = pts.map((p) => p[1]).concat(range === '1D' && base != null ? [base] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.08 || hi * 0.01 || 1;
+  lo -= pad; hi += pad;
+  const x = (i) => L + (i / (pts.length - 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const color = `var(--${dir})`;
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+  const area = `${line}L${x(pts.length - 1).toFixed(1)},${H - B}L${x(0)},${H - B}Z`;
+  const ticks = niceTicks(lo, hi);
+  const xFmt = { '1H': { hour: 'numeric', minute: '2-digit' }, '1D': { hour: 'numeric', minute: '2-digit' }, '5D': { weekday: 'short' },
+    '1M': { month: 'short', day: 'numeric' }, '6M': { month: 'short' }, YTD: { month: 'short' }, '1Y': { month: 'short' }, '5Y': { year: 'numeric' } }[range];
+  const xLabels = [];
+  let lastLbl = '';
+  const slots = 5;
+  for (let k = 0; k < slots; k++) {
+    const i = Math.round((k / (slots - 1)) * (pts.length - 1));
+    const lbl = fmtT(pts[i][0], xFmt);
+    if (lbl !== lastLbl) xLabels.push([i, lbl]);
+    lastLbl = lbl;
+  }
+  const gid = `g${Math.random().toString(36).slice(2, 8)}`;
+  // Glass themes: fans of fine lines from the price line down to a point, one fan per stretch
+  // of the range, coloured by whether the price rose or fell over that stretch.
+  const K = Math.min(4, Math.max(1, Math.floor(pts.length / 10)));
+  let fans = '';
+  for (let k = 0; k < K; k++) {
+    const a = Math.round((k / K) * (pts.length - 1)), b = Math.round(((k + 1) / K) * (pts.length - 1));
+    const c = pts[b][1] >= pts[a][1] ? 'var(--up)' : 'var(--down)';
+    const fx = x(a + (b - a) * 0.62), fy = H - B - 3;
+    const n = Math.min(28, b - a + 1);
+    let d = '';
+    for (let j = 0; j < n; j++) {
+      const i = Math.round(a + (j / Math.max(1, n - 1)) * (b - a));
+      const x0 = x(i), y0 = y(pts[i][1]);
+      d += `M${x0.toFixed(1)},${y0.toFixed(1)}Q${(x0 + (fx - x0) * 0.12).toFixed(1)},${(fy - (fy - y0) * 0.3).toFixed(1)} ${fx.toFixed(1)},${fy}`;
+    }
+    fans += `<path d="${d}" stroke="${c}"/><circle cx="${fx.toFixed(1)}" cy="${fy}" r="2.4" fill="${c}" stroke="none" style="color:${c};filter:drop-shadow(0 0 5px currentColor)"/>`;
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(drawer.ticker)} price, ${range}">
+    <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity="0.18"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map((v) => `${svgEl('line', { class: 'grid', x1: L, x2: W - R, y1: y(v).toFixed(1), y2: y(v).toFixed(1) })}<text class="axis" x="${W - R + 8}" y="${(y(v) + 4).toFixed(1)}">${px(v)}</text>`).join('')}
+    ${range === '1D' && base != null ? `${svgEl('line', { class: 'base', x1: L, x2: W - R, y1: y(base).toFixed(1), y2: y(base).toFixed(1) })}<text class="axis" x="${W - R + 8}" y="${(y(base) - 6).toFixed(1)}">Prev</text>` : ''}
+    <path class="area" d="${area}" fill="url(#${gid})"/>
+    <g class="fil" fill="none" stroke-width="0.7" stroke-opacity="0.34" aria-hidden="true">${fans}</g>
+    <path class="pl" d="${line}" fill="none" stroke="${color}" style="color:${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${svgEl('circle', { cx: x(pts.length - 1).toFixed(1), cy: y(pts.at(-1)[1]).toFixed(1), r: 4, fill: color, stroke: 'var(--surface)', 'stroke-width': 2 })}
+    ${xLabels.map(([i, l], k) => `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${l}</text>`).join('')}
+    <line id="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-2)" stroke-width="1" visibility="hidden"/>
+    <circle id="xd" r="4.5" fill="${color}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+    <rect x="0" y="0" width="${W - R}" height="${H}" fill="transparent" id="hit"/>
+  </svg><div class="readout" id="readout"></div>`;
+  const tFmt = ['1H', '1D', '5D'].includes(range) ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  const ro = box.querySelector('#readout'), xh = box.querySelector('#xh'), xd = box.querySelector('#xd'), svg = box.querySelector('svg');
+  // How far today's price is from any point on the chart: "COHR is down 12.3% from Jun 5".
+  const nowPx = drawer.quote?.price ?? pts.at(-1)[1];
+  const sinceFmt = ['1H', '1D'].includes(range) ? { hour: 'numeric', minute: '2-digit' }
+    : range === '5D' ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' };
+  const vsToday = (v, t) => {
+    const chg = nowPx / v - 1;
+    const when = fmtT(t, sinceFmt);
+    if (Math.abs(chg) < 0.0005) return `<span class="vs flat">${esc(drawer.ticker)} is level with ${when}</span>`;
+    return `<span class="vs ${chg > 0 ? 'up' : 'down'}">${chg > 0 ? '▲' : '▼'} ${esc(drawer.ticker)} is ${chg > 0 ? 'up' : 'down'} ${pct(Math.abs(chg), 1).replace(/^[+−]/, '')} from ${when}, now $${px(nowPx)}</span>`;
+  };
+  const idle = () => {
+    ro.innerHTML = `<b>${px(pts.at(-1)[1])}</b> · ${fmtT(pts.at(-1)[0], tFmt)}<span class="vs hint">Hover the chart to see how far ${esc(drawer.ticker)} is from any point</span>`;
+    xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden');
+  };
+  idle();
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const sx = ((ev.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((sx - L) / (W - L - R)) * (pts.length - 1))));
+    const [t, v] = pts[i];
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    xd.setAttribute('cx', x(i)); xd.setAttribute('cy', y(v)); xd.setAttribute('visibility', 'visible');
+    ro.innerHTML = `<b>${px(v)}</b> · ${fmtT(t, tFmt)}${vsToday(v, t)}`;
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', idle);
+}
+
+function drawQuarters(box, quarters) {
+  const W = box.clientWidth || 550, H = box.clientHeight || 140, T = 18, B = 20;
+  const vals = quarters.map((r) => r.revenue ?? 0);
+  const max = Math.max(...vals.map(Math.abs), 1);
+  const n = quarters.length, gap = 8, bw = Math.min(56, (W - gap * (n - 1)) / n);
+  const total = n * bw + gap * (n - 1), x0 = (W - total) / 2;
+  const h = (v) => (Math.abs(v) / max) * (H - T - B);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quarterly revenue">
+    ${quarters.map((r, i) => {
+      const x = x0 + i * (bw + gap), v = r.revenue ?? 0, bh = Math.max(2, h(v)), y = H - B - bh;
+      const label = new Date(r.end + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + ' ’' + r.end.slice(2, 4);
+      const tipText = `<div class="tt-h">Quarter ended ${esc(new Date(r.end + 'T12:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}</div><div class="tt-row"><span>Revenue</span><span>${usd(r.revenue)}</span></div><div class="tt-row"><span>Year over year</span><span>${pct(r.revenueYoY, 1)}</span></div><div class="tt-row"><span>Net income</span><span>${usd(r.netIncome)}</span></div><div class="tt-row"><span>EPS (diluted)</span><span>${r.eps == null ? '–' : '$' + r.eps.toFixed(2)}</span></div>`;
+      return `<g class="qb" data-tip="${esc(tipText)}">
+        <rect x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>
+        <path class="bar${v < 0 ? ' neg' : ''}" d="M${x},${H - B}V${y + 4}q0,-4 4,-4H${x + bw - 4}q4,0 4,4V${H - B}Z"/>
+        ${i === n - 1 ? `<text class="val" x="${x + bw / 2}" y="${y - 5}" text-anchor="middle">${usd(v)}</text>` : ''}
+        <text class="lbl" x="${x + bw / 2}" y="${H - 5}" text-anchor="middle">${label}</text>
+      </g>`;
+    }).join('')}
+  </svg>`;
+  const show = (ev) => {
+    const g = ev.target.closest('.qb');
+    if (!g) { tip.hidden = true; return; }
+    tip.innerHTML = g.dataset.tip; tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px';
+  };
+  box.addEventListener('pointermove', show);
+  box.addEventListener('pointerdown', show);
+  box.addEventListener('pointerleave', () => { tip.hidden = true; });
+}
+
+document.addEventListener('click', (ev) => {
+  const fb = ev.target.closest('.fav');
+  if (fb) { ev.preventDefault(); ev.stopPropagation(); toggleFav(fb.dataset.fav); return; }
+  const wb = ev.target.closest('.who-btn');
+  if (wb) { ev.preventDefault(); openPerson(wb.dataset.cik || null, wb.dataset.name, wb); return; }
+  const b = ev.target.closest('.tk-btn, .open-tk, .ml-open');
+  if (b) { ev.preventDefault(); openStock(b.dataset.ticker, b); }
+});
+$('dClose').addEventListener('click', closeStock);
+$('dBody').addEventListener('click', (ev) => {
+  const r = ev.target.closest('[data-range]');
+  if (r && drawer.quote) { drawer.range = r.dataset.range; const top = $('dBody').scrollTop; renderDrawer(); $('dBody').scrollTop = top; }
+});
+$('dBody').addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && drawer.ticker) closeStock(); });
+new ResizeObserver(() => { if (drawer.quote) { const top = $('dBody').scrollTop; renderDrawer(); $('dBody').scrollTop = top; } }).observe($('drawer'));
+
+// ------------------------------------------------------- plain-English summary
+// Filings arrive in ALL CAPS ("PAGLIUCA STEPHEN G", "DANAHER CORP /DE/").
+// Show them in normal case; tickers are the only thing left in capitals.
+const KEEP_CAPS = new Set(['LLC', 'LP', 'LLP', 'PLC', 'ETF', 'USA', 'US', 'II', 'III', 'IV', 'VI', 'AG', 'SE', 'NV', 'SA', 'AB', 'ASA', 'REIT', 'BDC', 'AI', 'HK', 'UK', 'NA', 'FSB', 'ARK']);
+function nice(s) {
+  if (!s) return '';
+  s = String(s).replace(/\s*\/[A-Z]{2,3}\/?\s*$/, '').trim();
+  if (/[a-z]/.test(s)) return s;
+  return s.split(/(\s+)/).map((w) => {
+    const core = w.replace(/[^A-Z0-9.]/g, '');
+    if (!core || KEEP_CAPS.has(core.replace(/\./g, '')) || /^([A-Z]\.)+[A-Z]?\.?$/.test(core) || /^[A-Z]$/.test(core) || /\d/.test(core)) return w;
+    return w.toLowerCase().replace(/(^|[-'(&/])([a-z])/g, (m, p, c) => p + c.toUpperCase());
+  }).join('');
+}
+const ACTION_LABEL = { buy: 'Buy', sell: 'Sell', stake: 'Stake', block: 'Block', call: 'Call', put: 'Put', spike: 'Spike' };
+// Filing dates come as "2026-11-24", "2026-11-24-05:00" or a full timestamp.
+const day = (iso) => {
+  const d = /^(\d{4}-\d{2}-\d{2})(?!T)/.exec(iso ?? '');
+  return new Date(d ? d[1] + 'T12:00Z' : iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d ? { timeZone: 'UTC' } : {}) });
+};
+const joinAnd = (xs) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+const sh = (n) => n == null ? '' : Math.round(n).toLocaleString('en-US');
+let selId = null;
+
+function roleWords(e) {
+  return (e.tags ?? []).map((t) => t === '10% owner' ? 'a 10% owner' : t === 'Director' ? 'a director' : /officer|chief|president|ceo|cfo|coo|vp|counsel|founder|chair/i.test(t) ? `the ${t}` : null).filter(Boolean);
+}
+
+/** One event -> a few sentences a person would say out loud. */
+function story(e) {
+  const who = nice(e.actor) || 'An unnamed filer';
+  const co = nice(e.company);
+  const tk = e.ticker ? ` (${e.ticker})` : '';
+  const out = [];
+  if (e.source === 'form4') {
+    const roles = roleWords(e);
+    const verb = e.action === 'buy' ? 'bought' : 'sold';
+    out.push(`${who}${roles.length ? `, ${joinAnd(roles)} at ${co},` : ''} ${verb} ${sh(e.shares)} shares of ${roles.length ? '' : co + ' '}${e.ticker ? `${e.ticker} ` : ''}on the open market${e.tradeDate ? ` on ${day(e.tradeDate)}` : ''} at an average of $${px(e.price)} a share, about ${money(e.value)} in total.`.replace('of  on', 'of on'));
+    const after = Number(/Holds ([\d,]+)/.exec(e.detail ?? '')?.[1]?.replace(/,/g, ''));
+    if (Number.isFinite(after)) {
+      const before = e.action === 'buy' ? after - e.shares : after + e.shares;
+      if (e.action === 'sell' && after === 0) out.push('That sold their entire direct holding.');
+      else if (before > 0) out.push(`They now hold ${sh(after)} shares, ${e.action === 'buy' ? 'up' : 'down'} ${Math.round((e.shares / before) * 100)}% from before the trade.`);
+    }
+    out.push(`It was disclosed on a Form 4 ${ago(e.time)}.`);
+    if (e.plan) out.push(`The trade was made under a Rule 10b5-1 trading plan, set up in advance so its timing was decided months earlier. That makes it weaker evidence of what ${who} thinks today.`);
+    out.push(e.action === 'buy'
+      ? 'Open-market purchases are paid for in cash at market prices, which is why they get more attention than stock grants or option exercises.'
+      : 'Insiders sell for many reasons, including taxes, diversification and pre-arranged 10b5-1 trading plans, so one sale says less than a purchase does.');
+    if (e.tenPct) out.push(`Owning more than 10% makes ${who} an insider by law, so every trade has to be reported within two business days.`);
+  } else if (e.source === 'etf') {
+    const kind = e.tags?.[0];
+    const clause = kind === 'New position' ? `opened a new position in ${co}${tk}, buying about ${sh(e.shares)} shares`
+      : kind === 'Exited' ? `sold its entire position in ${co}${tk}, about ${sh(e.shares)} shares`
+      : kind === 'Trimmed' ? `trimmed its position in ${co}${tk}, selling about ${sh(e.shares)} shares`
+      : `added about ${sh(e.shares)} shares of ${co}${tk}`;
+    out.push(`${who} ${clause}${e.value ? ` worth roughly ${money(e.value)}` : ''} on ${day(e.tradeDate ?? e.time)}.`);
+    if (e.detail) out.push(`The stake is now ${e.detail.replace('of fund', 'of the fund')}.`);
+    out.push('ARK publishes each fund’s full holdings every evening. This trade comes from comparing two days of holdings, after removing changes caused by investors putting money in or taking it out.');
+  } else if (e.source === 'sched13') {
+    const form = e.activist ? '13D' : '13G';
+    out.push(`${who} filed ${e.amendment ? 'an amended' : 'a new'} Schedule ${form} on ${co}${tk}${e.pct != null ? `, reporting ${e.pct}% of the company` : ''}${e.shares ? ` (${sh(e.shares)} shares)` : ''}.`);
+    if (e.amendment && e.pct != null && e.pct < 5) out.push(`At ${e.pct}%, the stake is now below the 5% reporting line, so this is most likely an exit filing.`);
+    else if (!e.amendment) out.push('A new filing means the investor recently crossed the 5% ownership line.');
+    else out.push(`Amendments are required when the stake changes materially${e.activist ? ' (for a 13D, by 1% or more of the company)' : ''}.`);
+    out.push(e.activist
+      ? 'A 13D is for investors who may try to influence the company, for example by seeking board seats, pushing for a sale or changing strategy.'
+      : 'A 13G is the short form for investors who don’t intend to influence the company, such as index funds and other passive holders.');
+  } else if (e.source === '13f') {
+    const q = (iso) => (iso ? `Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1} ${iso.slice(0, 4)}` : 'the quarter');
+    const verb = { 'New position': `opened a new position in ${co}${tk}, buying`, Added: `added`, Trimmed: `trimmed its position, selling`, Exited: `sold its entire position in ${co}${tk},` }[e.kind] ?? (e.action === 'buy' ? 'bought' : 'sold');
+    out.push(`${who} ${verb} ${sh(e.shares)} shares${e.kind === 'Added' || e.kind === 'Trimmed' ? ` of ${co}${tk}` : ''} during ${q(e.tradeDate)}, worth about ${money(e.value)}.${e.detail ? ` ${e.detail}.` : ''}`);
+    out.push('Funds managing $100M or more must report their US stock holdings every quarter, within 45 days of quarter end. This compares the fund’s holding with the quarter before, so the trades could have happened any time in that quarter and may since have been reversed.');
+  } else if (e.source === 'offex') {
+    const mult = e.ratio ? `${e.ratio.toFixed(1)} times` : 'well above';
+    out.push(`Off-exchange trading in ${e.ticker} reached ${sh(e.shares)} shares on ${day(e.tradeDate)}, ${mult} its 20-day average of ${sh(e.avg)} shares${e.value ? `, roughly ${money(e.value)} at a recent price` : ''}.`);
+    if (e.shortPct != null) out.push(`${Math.round(e.shortPct * 100)}% of it was reported as short sales. Market makers short routinely when filling buy orders, so around half is normal; a share well above that leans toward selling pressure.`);
+    out.push('Off-exchange volume covers dark pools and brokers filling orders internally. A spike means unusually heavy trading away from public exchanges, often institutions moving size quietly, but FINRA doesn’t say who traded or which way.');
+  } else if (e.source === 'darkpool') {
+    out.push(`A block of ${sh(e.shares)} ${e.ticker} shares traded off-exchange at $${px(e.price)}, about ${money(e.value)}.`);
+    out.push('Dark-pool prints show size but never who traded. Large blocks are usually institutions moving positions without showing their hand on the public order book.');
+  } else if (e.source === 'options') {
+    const call = e.action === 'call';
+    out.push(`Someone ${e.tags?.includes('Sweep') ? 'swept' : 'bought'} ${sh(e.shares)} ${e.ticker} ${call ? 'call' : 'put'} contracts (${e.tags?.[0] ?? ''}), about ${money(e.value)} in premium.`);
+    out.push(call ? 'Calls pay off if the stock rises above the strike before expiry.' : 'Puts pay off if the stock falls below the strike before expiry.');
+  }
+  return out;
+}
+
+/** What the rest of the tape says about the same ticker. */
+function tickerContext(e) {
+  if (!e.ticker) return '';
+  const all = data.events.filter((x) => x.ticker === e.ticker);
+  if (all.length < 2) return `<p>This is the only ${e.ticker} disclosure on the tape right now.</p>`;
+  const b = all.filter((x) => ['buy', 'call'].includes(x.action)).reduce((s, x) => s + (x.value ?? 0), 0);
+  const s = all.filter((x) => ['sell', 'put'].includes(x.action)).reduce((s2, x) => s2 + (x.value ?? 0), 0);
+  const filers = new Set(all.map((x) => x.actor)).size;
+  const net = b - s;
+  return `<p>Across the tape, ${e.ticker} has ${all.length} disclosures from ${filers} filer${filers > 1 ? 's' : ''}: ${money(b)} bought and ${money(s)} sold${b || s ? `, a net ${net >= 0 ? 'inflow' : 'outflow'} of ${money(Math.abs(net))}` : ''}.</p>`;
+}
+
+function overview(list) {
+  const win = { 1: 'day', 365: 'year' }[f.days] ?? WIN_LABEL[f.days] ?? `${f.days} days`;
+  const filtered = f.src || f.dir || f.min || f.who || f.q || f.grp || f.sector;
+  const scope = [f.grp === 'mag7' && 'Magnificent 7', f.grp === 'watch' && 'your watchlist', f.sector].filter(Boolean).join(' · ');
+  if (f.grp === 'watch' && !favs.length) return `<p>Your watchlist is empty. Tap the heart next to any ticker to save it, then pick “My watchlist” again.</p>`;
+  if (!list.length) return `<p>Nothing on the tape matches these filters${scope ? ` (${esc(scope)})` : ''} in the last ${win}. Try the 30-day window or clear the filters.</p>`;
+  const buys = list.filter((e) => e.action === 'buy' && e.value), sells = list.filter((e) => e.action === 'sell' && e.value);
+  const tot = (xs) => xs.reduce((s, e) => s + e.value, 0);
+  const top = (xs) => xs.reduce((m, e) => (!m || e.value > m.value ? e : m), null);
+  const tb = top(buys), ts = top(sells);
+  const counts = new Map();
+  for (const e of list) if (e.ticker) counts.set(e.ticker, (counts.get(e.ticker) ?? 0) + 1);
+  const busiest = [...counts].sort((a, b) => b[1] - a[1])[0];
+  const stakes = list.filter((e) => e.source === 'sched13');
+  const out = [`In the last ${win}, the tape shows ${list.length} disclosure${list.length > 1 ? 's' : ''}${scope ? ` in ${scope}` : ''}${filtered && !scope ? ' matching your filters' : ''}.`];
+  if (buys.length || sells.length) out.push(`Disclosed trades add up to ${money(tot(buys))} of buying and ${money(tot(sells))} of selling.`);
+  if (tb) out.push(`The biggest purchase was ${nice(tb.actor)} buying ${money(tb.value)} of ${tb.ticker ?? nice(tb.company)}.`);
+  if (ts) out.push(`The biggest sale was ${nice(ts.actor)} selling ${money(ts.value)} of ${ts.ticker ?? nice(ts.company)}.`);
+  if (busiest && busiest[1] > 1) out.push(`${busiest[0]} was the busiest stock, with ${busiest[1]} disclosures.`);
+  if (stakes.length) out.push(`${stakes.length} investor${stakes.length > 1 ? 's' : ''} reported 5%+ stakes, ${stakes.filter((e) => e.activist).length} of them as potential activists (13D).`);
+  return out.map((t) => `<p>${esc(t)}</p>`).join('');
+}
+
+function renderSummary(list) {
+  const e = selId && data.events.find((x) => x.id === selId);
+  const side = $('side');
+  side.classList.toggle('has-sel', !!e);
+  if (!e) {
+    $('summary').innerHTML = `<h2>At a glance</h2>${overview(list)}<p class="hint">Select a row in the tape to read that transaction in plain English.</p>`;
+    return;
+  }
+  const facts = [
+    ['Source', SRC_LABEL[e.source]],
+    ['Disclosed', stamp(e.time)],
+    e.tradeDate && ['Trade date', day(e.tradeDate)],
+    e.shares != null && ['Shares', sh(e.shares)],
+    e.price && ['Price', '$' + px(e.price)],
+    e.value != null && ['Value', money(e.value)],
+    e.pct != null && ['Stake', `${e.pct}% of company`],
+  ].filter(Boolean);
+  const headline = e.source === 'offex' ? `${e.ticker} off-exchange volume hit ${e.ratio ? e.ratio.toFixed(1) + '×' : 'well above'} normal`
+    : e.source === 'sched13' ? `${nice(e.actor)} reported a ${e.pct != null ? e.pct + '% ' : ''}stake in ${e.ticker ?? nice(e.company)}`
+    : `${nice(e.actor)} ${{ buy: 'bought', sell: 'sold', block: 'traded', call: 'bought calls on', put: 'bought puts on' }[e.action] ?? e.action} ${e.value ? money(e.value) + ' of ' : ''}${e.ticker ?? nice(e.company)}`;
+  $('summary').innerHTML = `
+    <div class="sum-top"><span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span><span>${e.ticker ? heart(e.ticker) : ''}<button type="button" class="sum-x" id="sumClose" aria-label="Clear selection">×</button></span></div>
+    <h2>${esc(headline)}</h2>
+    ${signalHtml(e)}
+    ${e.ticker ? aboutHtml(e.ticker, nice(e.company)) : ''}
+    ${story(e).map((t) => `<p>${esc(t)}</p>`).join('')}
+    ${(() => { const t = trend(e); return t ? `<p>Since then ${esc(e.ticker)} has ${t.chg >= 0 ? 'risen' : 'fallen'} ${pct(Math.abs(t.chg), 1).replace(/^[+−]/, '')}, from $${px(t.base)} to $${px(t.now)} today.</p>` : ''; })()}
+    ${tickerContext(e)}
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <div class="sum-links">
+      ${e.ticker ? `<button type="button" class="open-tk" data-ticker="${esc(e.ticker)}">Open ${esc(e.ticker)} details</button>` : ''}
+      ${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">View filing ↗</a>` : ''}
+      ${e.owners?.[0] ? `<button type="button" class="who-btn" data-cik="${esc(e.owners[0].cik ?? '')}" data-name="${esc(e.owners[0].name)}">${esc(nice(e.owners[0].name))}’s profile</button>` : ''}
+    </div>`;
+}
+
+function selectRow(id) {
+  selId = selId === id ? null : id;
+  document.querySelectorAll('#rows tr[data-id]').forEach((tr) => tr.classList.toggle('sel', tr.dataset.id === selId));
+  renderSummary(visible());
+}
+$('rows').addEventListener('click', (ev) => {
+  if (ev.target.closest('a, button')) return;
+  const tr = ev.target.closest('tr[data-id]');
+  if (tr) selectRow(tr.dataset.id);
+});
+$('rows').addEventListener('keydown', (ev) => {
+  const tr = ev.target.closest('tr[data-id]');
+  if (!tr || ev.target !== tr) return;
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectRow(tr.dataset.id); }
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); (ev.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling)?.focus(); }
+});
+$('summary').addEventListener('click', (ev) => { if (ev.target.closest('#sumClose')) selectRow(selId); });
+
+// ------------------------------------------------- watchlist and recently viewed
+// Saved in this browser only (the page has no server), so each device keeps its own.
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+let favs = store.get('mm-favs', []);
+let recent = store.get('mm-recent', []);
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C5.9 14.8 3 12.1 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.3-2.9 6-7.7 10.3L12 20.3z"/></svg>';
+function heart(t) {
+  const on = favs.includes(t);
+  return `<button type="button" class="fav" data-fav="${esc(t)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(t)} ${on ? 'from' : 'to'} watchlist" title="${on ? 'Remove from' : 'Add to'} watchlist">${HEART}</button>`;
+}
+function toggleFav(t) {
+  favs = favs.includes(t) ? favs.filter((x) => x !== t) : [t, ...favs];
+  store.set('mm-favs', favs);
+  const on = favs.includes(t);
+  document.querySelectorAll(`.fav[data-fav="${CSS.escape(t)}"]`).forEach((b) => {
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', `${on ? 'Remove' : 'Add'} ${t} ${on ? 'from' : 'to'} watchlist`);
+    b.title = `${on ? 'Remove from' : 'Add to'} watchlist`;
+  });
+  if (f.grp === 'watch') render(); else { renderMyLists(); renderBell(); }
+}
+function addRecent(t) {
+  recent = [t, ...recent.filter((x) => x !== t)].slice(0, 10);
+  store.set('mm-recent', recent);
+  renderMyLists();
+}
+const companyName = (t) => nice(data.events.find((e) => e.ticker === t)?.company) || lookupRow(t)?.[1] || '';
+
+// ------------------------------------------------------- look up any stock
+// Every SEC-listed company ([ticker, name, cik]), loaded the first time the box is used.
+let tickerRows = null, tickerLoading = null;
+const tickerMap = new Map();
+function loadTickers() {
+  if (tickerRows || tickerLoading) return tickerLoading;
+  const fromPage = () => {
+    const seen = new Map();
+    for (const e of data.events) if (e.ticker && !seen.has(e.ticker)) seen.set(e.ticker, [e.ticker, nice(e.company), e.cik ?? null]);
+    return [...seen.values()];
+  };
+  tickerLoading = (data.tickersUrl ? fetch(data.tickersUrl).then((r) => (r.ok ? r.json() : Promise.reject())) : Promise.reject())
+    .catch(fromPage)
+    .then((rows) => {
+      tickerRows = rows.map(([t, n, c]) => [t, /[a-z]/.test(n) ? n : nice(n), c ?? null]);
+      for (const r of tickerRows) if (!tickerMap.has(r[0])) tickerMap.set(r[0], r);
+      return tickerRows;
+    });
+  return tickerLoading;
+}
+const lookupRow = (t) => tickerMap.get(t) ?? null;
+let lookHits = [], lookIdx = -1;
+function searchStocks(q) {
+  const Q = q.trim().toUpperCase();
+  if (!Q || !tickerRows) return [];
+  const onTape = new Map();
+  for (const e of data.events) if (e.ticker) onTape.set(e.ticker, (onTape.get(e.ticker) ?? 0) + 1);
+  const score = ([t, n]) => t === Q ? 0 : t.startsWith(Q) ? 1 + t.length / 100 : n.toUpperCase().startsWith(Q) ? 2 : Q.length >= 2 && (' ' + n.toUpperCase()).includes(' ' + Q) ? 3 : Q.length >= 3 && n.toUpperCase().includes(Q) ? 4 : 9;
+  return tickerRows.map((r) => [r, score(r)]).filter(([, sc]) => sc < 9)
+    .sort((a, b) => a[1] - b[1] || (onTape.get(b[0][0]) ?? 0) - (onTape.get(a[0][0]) ?? 0) || a[0][0].localeCompare(b[0][0]))
+    .slice(0, 8).map(([r]) => ({ t: r[0], name: r[1], n: onTape.get(r[0]) ?? 0 }));
+}
+function renderLook() {
+  const q = $('look').value;
+  lookHits = searchStocks(q);
+  lookIdx = lookHits.length ? 0 : -1;
+  const ul = $('lookList');
+  if (!q.trim()) { ul.hidden = true; $('look').setAttribute('aria-expanded', 'false'); return; }
+  ul.innerHTML = !tickerRows ? '<li class="none">Loading the list of stocks…</li>'
+    : lookHits.length ? lookHits.map((h, i) => `<li role="option" id="lk${i}" data-t="${esc(h.t)}" aria-selected="${i === lookIdx}"><b>${esc(h.t)}</b><span>${esc(h.name)}</span>${h.n ? `<i>${h.n} on tape</i>` : '<i></i>'}</li>`).join('')
+    : '<li class="none">No US-listed stock matches that.</li>';
+  ul.hidden = false;
+  $('look').setAttribute('aria-expanded', 'true');
+  $('look').setAttribute('aria-activedescendant', lookIdx >= 0 ? 'lk0' : '');
+}
+function pickLook(t) {
+  $('look').value = '';
+  $('lookList').hidden = true;
+  $('look').setAttribute('aria-expanded', 'false');
+  openStock(t, $('look'));
+}
+$('look').addEventListener('focus', () => { loadTickers()?.then(() => { if ($('look').value) renderLook(); }); });
+$('look').addEventListener('input', () => { loadTickers(); renderLook(); });
+$('look').addEventListener('keydown', (ev) => {
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if (!lookHits.length) return;
+    ev.preventDefault();
+    lookIdx = (lookIdx + (ev.key === 'ArrowDown' ? 1 : -1) + lookHits.length) % lookHits.length;
+    $('lookList').querySelectorAll('li[role="option"]').forEach((li, i) => li.setAttribute('aria-selected', String(i === lookIdx)));
+    $('look').setAttribute('aria-activedescendant', `lk${lookIdx}`);
+    $(`lk${lookIdx}`)?.scrollIntoView({ block: 'nearest' });
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const q = $('look').value.trim().toUpperCase();
+    if (lookHits[lookIdx]) pickLook(lookHits[lookIdx].t);
+    else if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(q)) pickLook(q);
+  } else if (ev.key === 'Escape') {
+    $('lookList').hidden = true; $('look').setAttribute('aria-expanded', 'false');
+  }
+});
+$('lookList').addEventListener('mousedown', (ev) => { const li = ev.target.closest('li[data-t]'); if (li) { ev.preventDefault(); pickLook(li.dataset.t); } });
+$('look').addEventListener('blur', () => setTimeout(() => { $('lookList').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }, 120));
+function listItems(tickers) {
+  const cut = Date.now() - f.days * 864e5;
+  return tickers.map((t) => {
+    const n = data.events.filter((e) => e.ticker === t && Date.parse(e.time) >= cut).length;
+    return `<li><button type="button" class="ml-open" data-ticker="${esc(t)}" title="Open ${esc(t)} details"><span class="ml-t">${esc(t)}</span><span class="ml-c">${esc(companyName(t))}</span>${n ? `<span class="ml-n" title="${n} disclosure${n > 1 ? 's' : ''} in this time window">${n}</span>` : '<span></span>'}</button>${heart(t)}</li>`;
+  }).join('');
+}
+function renderMyLists() {
+  $('favCount').textContent = favs.length ? String(favs.length) : '';
+  $('favList').innerHTML = listItems(favs);
+  $('favEmpty').hidden = favs.length > 0;
+  $('recentList').innerHTML = listItems(recent);
+  $('recentEmpty').hidden = recent.length > 0;
+  $('recentClear').hidden = !recent.length;
+}
+$('recentClear').addEventListener('click', () => { recent = []; store.set('mm-recent', recent); renderMyLists(); });
+
+/** What the company does, for the summary column and the drawer. */
+function aboutHtml(t, name) {
+  const p = data.profiles?.[t];
+  if (!p?.about) return '';
+  const meta = [
+    p.sector,
+    p.hq && `Headquarters: ${p.hq}`,
+    p.founded && `Founded ${p.founded}`,
+    p.ceo && `CEO: ${p.ceo}`,
+    p.employees && `${Number(p.employees).toLocaleString('en-US')} employees`,
+  ].filter(Boolean);
+  const site = p.website ? (/^https?:/.test(p.website) ? p.website : `https://${p.website}`) : null;
+  const src = p.aboutSource === 'Wikipedia' && p.aboutUrl ? `From <a href="${esc(p.aboutUrl)}" target="_blank" rel="noopener">Wikipedia ↗</a>` : 'From the company’s SEC registration';
+  return `<div class="about">
+    <div class="about-h">About ${esc(name || t)}</div>
+    <p>${esc(p.about)}</p>
+    ${meta.length ? `<p class="about-meta">${meta.map(esc).join(' · ')}</p>` : ''}
+    <p class="about-src">${src}${site ? ` · <a href="${esc(site)}" target="_blank" rel="noopener">Website ↗</a>` : ''}</p>
+  </div>`;
+}
+
+// Filters live in a collapsible box: always open beside the page, collapsed on phones.
+const narrow = matchMedia('(max-width: 1099px)');
+const syncNav = () => { $('navBox').open = !narrow.matches; };
+syncNav();
+narrow.addEventListener('change', syncNav);
+
+// ------------------------------------------------------------ filer profiles
+// Clicking a name in the Who column opens that person's or fund's profile in
+// the drawer: their roles, and every significant trade over five years. Filers
+// are matched by their SEC ID (CIK); profiles are stored in 100 shard files.
+const shardCache = new Map();
+function loadShard(cik) {
+  const base = data.people?.base;
+  if (!base) return Promise.resolve({});
+  const n = Number(cik) % 100;
+  if (!shardCache.has(n)) {
+    shardCache.set(n, fetch(`${base}${n}.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => { shardCache.delete(n); return {}; }));
+  }
+  return shardCache.get(n);
+}
+function personBtn(cik, name) {
+  return `<button type="button" class="who-btn" data-cik="${esc(cik ?? '')}" data-name="${esc(name ?? '')}" title="Open ${esc(nice(name))}’s profile">${esc(nice(name))}</button>`;
+}
+function whoHtml(e) {
+  if (!e.owners?.length) return e.actor && e.source !== 'etf' ? personBtn(null, e.actor) : esc(nice(e.actor));
+  const shown = e.owners.slice(0, 3).map((o) => personBtn(o.cik, o.name)).join(', ');
+  return shown + (e.owners.length > 3 ? ` +${e.owners.length - 3}` : '');
+}
+function openPerson(cik, name, trigger) {
+  drawer.trigger = trigger ?? document.activeElement;
+  if (cik) {
+    if (location.hash === `#person-${cik}`) showPerson(cik, name);
+    else { drawer.personName = name; location.hash = `person-${cik}`; }
+  } else {
+    if (location.hash.startsWith('#stock-') || location.hash.startsWith('#person-')) history.replaceState?.(null, '', location.pathname + location.search);
+    showPerson(null, name);
+  }
+}
+
+/** Profile rows: five years from the shard, plus this page's tape (which also has smaller recent trades). */
+function personTrades(cik, name, p) {
+  const rows = (p?.t ?? []).map(([date, ticker, company, action, shares, price, value, acc, pct]) => ({ date, ticker, company, action, shares, price, value, acc, pct, url: cik ? `https://www.sec.gov/Archives/edgar/data/${cik}/${acc.replace(/-/g, '')}/${acc}-index.htm` : null }));
+  const have = new Set(rows.map((r) => `${r.acc}:${r.action}`));
+  for (const e of data.events) {
+    const mine = cik ? e.owners?.some((o) => String(o.cik) === String(cik)) : e.actor === name;
+    if (!mine) continue;
+    const action = e.source === 'sched13' ? (e.activist ? '13D' : '13G') : e.action;
+    const acc = String(e.id).split(':')[1] ?? e.id;
+    if (have.has(`${acc}:${action}`)) continue;
+    have.add(`${acc}:${action}`);
+    rows.push({ date: String(e.tradeDate || e.time).slice(0, 10), ticker: e.ticker, company: e.company, action, shares: e.shares, price: e.price, value: e.value, acc, pct: e.pct ?? null, url: e.url, role: e.owners?.find((o) => String(o.cik) === String(cik))?.role });
+  }
+  return rows.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+async function showPerson(cik, name) {
+  const first = !drawer.ticker;
+  drawer.ticker = `person:${cik ?? name}`;
+  drawer.quote = null;
+  name = name || drawer.personName || data.events.find((e) => e.owners?.some((o) => String(o.cik) === String(cik)))?.owners.find((o) => String(o.cik) === String(cik))?.name || '';
+  $('dSym').textContent = nice(name) || 'Filer profile';
+  $('dFav').innerHTML = '';
+  $('dName').textContent = 'Loading profile…';
+  $('dBody').innerHTML = '<p class="d-msg">Loading five years of trades…</p>';
+  $('dBody').scrollTop = 0;
+  $('drawer').inert = false;
+  $('drawer').classList.add('open');
+  $('scrim').classList.add('on');
+  if (first) $('dClose').focus({ preventScroll: true });
+  const p = cik ? (await loadShard(cik))[String(Number(cik))] : null;
+  if (drawer.ticker !== `person:${cik ?? name}`) return;
+  if (p?.n) { name = p.n; $('dSym').textContent = nice(name); }
+  renderPerson(cik, name, p);
+}
+
+function renderPerson(cik, name, p) {
+  const rows = personTrades(cik, name, p);
+  const trades = rows.filter((r) => r.action === 'buy' || r.action === 'sell');
+  const bought = trades.filter((r) => r.action === 'buy').reduce((s, r) => s + (r.value ?? 0), 0);
+  const sold = trades.filter((r) => r.action === 'sell').reduce((s, r) => s + (r.value ?? 0), 0);
+  // Roles: latest per company from the profile, else from tape rows.
+  const roles = { ...(p?.r ?? {}) };
+  for (const r of rows) if (r.ticker && r.role && !roles[r.ticker]) roles[r.ticker] = r.role;
+  const byCo = new Map();
+  for (const r of rows) {
+    const k = r.ticker ?? r.company;
+    const c = byCo.get(k) ?? { ticker: r.ticker, company: r.company, buy: 0, sell: 0, stakes: 0, last: r.date, n: 0 };
+    if (r.action === 'buy') c.buy += r.value ?? 0; else if (r.action === 'sell') c.sell += r.value ?? 0; else c.stakes++;
+    c.n++;
+    byCo.set(k, c);
+  }
+  const cos = [...byCo.values()].sort((a, b) => (b.buy + b.sell) - (a.buy + a.sell) || b.n - a.n);
+  const roleLine = cos.filter((c) => c.ticker && roles[c.ticker]).slice(0, 3).map((c) => `${roles[c.ticker]} at ${nice(c.company) || c.ticker}`);
+  $('dName').textContent = roleLine.length ? roleLine.join(' · ') + (cos.length > 3 ? ` · ${cos.length} companies` : '')
+    : rows.some((r) => /13[DG]/.test(r.action)) ? 'Investor reporting stakes of 5% or more' : 'SEC filer';
+
+  const years = new Map();
+  for (const r of trades) {
+    const y = r.date.slice(0, 4);
+    const v = years.get(y) ?? { buy: 0, sell: 0 };
+    v[r.action] += r.value ?? 0;
+    years.set(y, v);
+  }
+  const yRows = [...years].sort((a, b) => b[0].localeCompare(a[0]));
+  const max = Math.max(1, ...yRows.flatMap(([, v]) => [v.buy, v.sell]));
+  const w = (v) => `calc((100% - 64px) * ${(v / max).toFixed(4)})`;
+  const cov = data.people ?? {};
+  const fromTxt = cov.from ? new Date(cov.from + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
+  const coverage = cov.quartersLoaded >= cov.quartersWanted
+    ? `Covers Form 4 trades of $${(cov.minValue ?? 5e5) / 1e3}K or more ($${(cov.tenPctMin ?? 2.5e5) / 1e3}K for 10% owners) back to ${fromTxt}.`
+    : `Still loading: ${cov.quartersLoaded ?? 0} of ${cov.quartersWanted ?? 20} quarters of SEC data are in${fromTxt ? `, reaching back to ${fromTxt}` : ''}. The full five years fill in over the next several updates.`;
+  const stat = (k, v) => `<div class="stat"><span>${k}</span><span>${v}</span></div>`;
+  const act = (a) => `<span class="act ${a === 'buy' ? 'buy' : a === 'sell' ? 'sell' : 'stake'}">${a === 'buy' ? 'Buy' : a === 'sell' ? 'Sell' : a}</span>`;
+
+  if (!rows.length) {
+    $('dBody').innerHTML = `<p class="d-msg">No significant trades on record for ${esc(nice(name))} in the last five years.</p><p class="d-foot">${esc(coverage)}</p>`;
+    return;
+  }
+  $('dBody').innerHTML = `
+    <section class="d-sec">
+      <h3>Five-year activity</h3>
+      <div class="stats">
+        ${stat('Bought', bought ? money(bought) : '–')}
+        ${stat('Sold', sold ? money(sold) : '–')}
+        ${stat('Net', bought || sold ? `${bought - sold >= 0 ? '+' : '−'}${money(Math.abs(bought - sold))}` : '–')}
+        ${stat('Significant trades', trades.length.toLocaleString('en-US'))}
+        ${stat('Companies', byCo.size)}
+        ${stat('5% stake filings', rows.length - trades.length)}
+      </div>
+      ${!cik ? '<p class="note">This filer has no SEC ID on the tape, so the profile only covers what is on the tape right now.</p>' : ''}
+    </section>
+    ${yRows.length ? `<section class="d-sec">
+      <h3>By year</h3>
+      <div class="legend"><span><i style="background:var(--sell)"></i>Sold</span><span><i style="background:var(--buy)"></i>Bought</span></div>
+      <div class="bars">${yRows.map(([y, v]) => `<span class="tk">${y}</span>
+        <div class="bar-row" title="${y}: bought ${money(v.buy)}, sold ${money(v.sell)}">
+          <div class="half l">${v.sell ? `<i class="b" style="width:${w(v.sell)}"></i><span>${money(v.sell)}</span>` : ''}</div>
+          <div class="half r">${v.buy ? `<i class="b" style="width:${w(v.buy)}"></i><span>${money(v.buy)}</span>` : ''}</div>
+        </div>`).join('')}</div>
+    </section>` : ''}
+    <section class="d-sec">
+      <h3>Companies</h3>
+      <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="qtable">
+        <thead><tr><th>Stock</th><th>Role</th><th>Bought</th><th>Sold</th><th>Last</th></tr></thead>
+        <tbody>${cos.map((c) => `<tr>
+          <td>${c.ticker ? `<button type="button" class="tk-btn" data-ticker="${esc(c.ticker)}">${esc(c.ticker)}</button> ` : ''}<span class="dim">${esc(nice(c.company))}</span></td>
+          <td class="dim">${esc(roles[c.ticker] ?? (c.stakes ? '5%+ holder' : ''))}</td>
+          <td>${c.buy ? money(c.buy) : '–'}</td><td>${c.sell ? money(c.sell) : '–'}</td><td>${new Date(c.last + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="d-sec">
+      <h3>Trades and filings</h3>
+      <div class="scroll" style="max-height:none;margin:0;padding:0"><table class="qtable">
+        <thead><tr><th>Date</th><th>Stock</th><th>Action</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr>
+          <td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${new Date(r.date + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</a>` : r.date}</td>
+          <td>${r.ticker ? `<button type="button" class="tk-btn" data-ticker="${esc(r.ticker)}">${esc(r.ticker)}</button>` : esc(nice(r.company))}</td>
+          <td>${act(r.action)}</td>
+          <td>${count(r.shares)}</td>
+          <td>${r.price ? '$' + px(r.price) : r.pct != null ? `${r.pct}%` : '–'}</td>
+          <td>${r.value != null ? money(r.value) : '–'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="d-sec">
+      <div class="d-links">${cik ? `<a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${esc(cik)}&owner=include&count=100" target="_blank" rel="noopener">All SEC filings by this filer ↗</a>` : ''}</div>
+      <p class="d-foot">${esc(coverage)} Smaller trades from the last ${data.history?.keepDays ?? 45} days come from the tape. Dates are trade dates; each links to the filing.</p>
+    </section>`;
+}
+
+// ------------------------------------------------ buy/sell signal and AI analysis
+// signal.js scores every row in the browser; analysis.json holds the AI write-ups
+// made during updates for the newest significant rows.
+let Signal = null, analyses = null, analysesAt = 0;
+import('./signal.js').then((m) => { Signal = m; if (selId) renderSummary(visible()); }).catch(() => {});
+async function loadAnalyses() {
+  if (!data.analysisUrl || Date.now() - analysesAt < 10 * 60e3) return;
+  try {
+    const r = await fetch(data.analysisUrl, { cache: 'no-cache' });
+    if (!r.ok) return;
+    analyses = await r.json();
+    analysesAt = Date.now();
+    if (selId) renderSummary(visible());
+  } catch {}
+}
+function signalHtml(e) {
+  if (!Signal) return '';
+  const sg = Signal.scoreEvent(e, { events: data.events.filter((x) => x.ticker && x.ticker === e.ticker), quote: prices?.[e.ticker] ?? null });
+  const a = analyses?.[e.id];
+  const ai = a && !a.skipped ? a : null;
+  const left = `calc(${((sg.score + 100) / 2).toFixed(1)}% - 1.5px)`;
+  const list = (title, items) => (items?.length ? `<h4>${title}</h4><ul class="pts">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  const aiBlock = ai ? `<div class="sig">
+      <div class="sig-h"><span>AI analysis</span><span>${esc({ low: 'Low', medium: 'Medium', high: 'High' }[ai.confidence] ?? '')} confidence</span></div>
+      <div class="sig-v ${ai.stance}">${esc(Signal.STANCE_LABEL[ai.stance] ?? ai.stance)}</div>
+      <p><b>${esc(ai.headline)}</b></p>
+      <p>${esc(ai.summary)}</p>
+      ${list('For', ai.bull)}${list('Against', ai.bear)}${list('Check before acting', ai.watch)}
+      <p class="fine">Written by ${esc(ai.model ?? 'Claude')} on ${stamp(ai.at)} from the data on this dashboard only; it has no news access. Not investment advice.</p>
+    </div>`
+    : `<p class="fine" style="color:var(--ink-2);font-size:12px;margin:0">${data.ai?.on ? 'No AI analysis for this row yet. Each update writes them for the newest significant rows.' : 'AI analysis is off. Add an Anthropic API key to the repository to turn it on.'}</p>`;
+  return `<div class="sig">
+      <div class="sig-h"><span>Signal score</span><span>${sg.score > 0 ? '+' : ''}${sg.score} of ±100</span></div>
+      <div class="sig-v ${sg.stance}">${esc(Signal.STANCE_LABEL[sg.stance])}</div>
+      <div class="meter" role="img" aria-label="Signal score ${sg.score} on a scale from minus 100, sell, to plus 100, buy"><i style="left:${left}"></i></div>
+      <div class="meter-ends"><span>Sell</span><span>Buy</span></div>
+      ${sg.factors.length ? `<ul>${sg.factors.map((x) => `<li><b class="${x.pts > 0 ? 'pos' : x.pts < 0 ? 'neg' : 'zero'}">${x.pts > 0 ? '+' : x.pts < 0 ? '−' : ''}${Math.abs(x.pts) || '·'}</b><span>${esc(x.label)}<small>${esc(x.why)}</small></span></li>`).join('')}</ul>` : ''}
+      <p class="fine">Rule-based score from this filing and the stock’s other disclosures. A research starting point, not investment advice.</p>
+    </div>
+    ${aiBlock}`;
+}
+
+// ------------------------------------------------ today's price and the trend since
+// prices.json: { T: { p, a, s: [[epochDay, close], ...] } }, loaded after the page draws.
+let prices = null, pricesAt = 0;
+async function loadPrices() {
+  if (!data.pricesUrl || Date.now() - pricesAt < 10 * 60e3) return;
+  try {
+    const r = await fetch(data.pricesUrl, { cache: 'no-cache' });
+    if (!r.ok) return;
+    prices = await r.json();
+    pricesAt = Date.now();
+    renderRows(visible());
+    if (selId) renderSummary(visible());
+    if (drawer.ticker && drawer.quote) renderDrawer();
+  } catch {}
+}
+/** From the trade date to today: points, the price paid (or the close that day) and the % move. */
+function trend(e) {
+  const q = prices?.[e.ticker];
+  if (!q?.s?.length || q.p == null) return null;
+  const start = Math.floor(Date.parse(String(e.tradeDate || e.time).slice(0, 10) + 'T12:00Z') / 864e5);
+  const pts = q.s.filter(([d]) => d >= start);
+  const before = [...q.s].reverse().find(([d]) => d <= start);
+  const base = (e.source !== 'offex' && e.price) || before?.[1] || pts[0]?.[1];
+  if (!base) return null;
+  const today = Math.floor(Date.now() / 864e5);
+  const line = [[start, base], ...pts, [Math.max(today, pts.at(-1)?.[0] ?? today), q.p]];
+  return { line, base, now: q.p, chg: q.p / base - 1 };
+}
+function sinceHtml(e) {
+  const t = trend(e);
+  if (!t) return prices ? '–' : '';
+  const W = 76, H = 24, pad = 3;
+  const d0 = t.line[0][0], d1 = t.line.at(-1)[0] || d0 + 1;
+  const vals = t.line.map((x) => x[1]);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || hi * 0.01 || 1;
+  const x = (d) => pad + ((d - d0) / Math.max(1, d1 - d0)) * (W - pad * 2);
+  const y = (v) => pad + (1 - (v - lo) / span) * (H - pad * 2);
+  const path = t.line.map(([d, v], i) => `${i ? 'L' : 'M'}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const dir = t.chg >= 0 ? 'up' : 'down';
+  const label = `${e.ticker} ${t.chg >= 0 ? 'up' : 'down'} ${pct(Math.abs(t.chg), 1).replace(/^[+−]/, '')} since the trade, from $${px(t.base)} to $${px(t.now)}`;
+  return `<span class="since ${dir}" title="${esc(label)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+    <line class="spark-base" x1="${pad}" x2="${W - pad}" y1="${y(t.base).toFixed(1)}" y2="${y(t.base).toFixed(1)}"/>
+    <path class="spark" d="${path}"/><circle class="spark-dot" cx="${x(t.line.at(-1)[0]).toFixed(1)}" cy="${y(t.now).toFixed(1)}" r="2.2"/>
+  </svg><b>${pct(t.chg, 1)}</b></span>`;
+}
+
+// ------------------------------------------------ header: alerts, settings, theme
+// Alerts are new disclosures for stocks on your watchlist since you last opened the bell.
+const BELL_DAYS = 14;
+function watchAlerts() {
+  const cut = Date.now() - BELL_DAYS * 864e5;
+  return data.events.filter((e) => e.ticker && favs.includes(e.ticker) && Date.parse(e.time) >= cut)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+}
+function renderBell() {
+  const seen = Date.parse(store.get('mm-bell-seen', '1970-01-01T00:00:00Z'));
+  const list = watchAlerts();
+  const fresh = list.filter((e) => Date.parse(e.time) > seen).length;
+  $('bellN').hidden = !fresh;
+  $('bellN').textContent = fresh > 9 ? '9+' : String(fresh);
+  $('bellBtn').setAttribute('aria-label', fresh ? `${fresh} new alert${fresh > 1 ? 's' : ''} for your watchlist` : 'Alerts for your watchlist');
+  if ($('bellPop').hidden) return;
+  $('bellPop').innerHTML = `<h3>Watchlist alerts</h3>` + (!favs.length
+    ? '<p>Heart a stock to get alerts here when new filings, fund moves or volume spikes arrive for it.</p>'
+    : !list.length ? `<p>No new disclosures for your ${favs.length} watchlist stock${favs.length > 1 ? 's' : ''} in the last ${BELL_DAYS} days.</p>`
+    : `<ul>${list.slice(0, 20).map((e) => `<li class="${Date.parse(e.time) > seen ? 'new' : ''}"><button type="button" data-alert="${esc(e.id)}"><b>${esc(e.ticker)}</b><span>${esc(nice(e.actor))} <span class="act ${e.action}">${ACTION_LABEL[e.action] ?? e.action}</span></span><span class="when">${ago(e.time)}</span></button></li>`).join('')}</ul>`);
+}
+function togglePop(btn, pop, open = pop.hidden) {
+  for (const [b, p] of [[$('bellBtn'), $('bellPop')], [$('meBtn'), $('mePop')]]) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+  if (!open) return;
+  pop.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+}
+$('bellBtn').addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  togglePop($('bellBtn'), $('bellPop'));
+  renderBell();
+  if (!$('bellPop').hidden) store.set('mm-bell-seen', new Date().toISOString());
+  setTimeout(() => { $('bellN').hidden = true; }, 0);
+});
+$('bellPop').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-alert]');
+  if (!b) return;
+  togglePop(null, $('bellPop'), false);
+  const e = data.events.find((x) => x.id === b.dataset.alert);
+  if (!e) return;
+  if (f.days < 365 && Date.parse(e.time) < Date.now() - f.days * 864e5) { f.days = 30; render(); }
+  if (!visible().some((x) => x.id === e.id)) { Object.assign(f, { src: '', dir: '', min: 0, who: '', q: '', grp: '', sector: '' }); render(); }
+  selId = null; selectRow(e.id);
+  document.querySelector(`#rows tr[data-id="${CSS.escape(e.id)}"]`)?.scrollIntoView({ block: 'center' });
+});
+$('meBtn').addEventListener('click', (ev) => { ev.stopPropagation(); togglePop($('meBtn'), $('mePop')); syncThemeSeg(); });
+document.addEventListener('click', (ev) => { if (!ev.target.closest('.pop, .gh-btn')) togglePop(null, $('bellPop'), false); });
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape') togglePop(null, $('bellPop'), false); });
+
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+}
+function syncThemeSeg() {
+  const t = store.get('mm-theme', '');
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+}
+applyTheme(store.get('mm-theme', ''));
+$('themeSeg').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-theme]');
+  if (!b) return;
+  store.set('mm-theme', b.dataset.theme);
+  applyTheme(b.dataset.theme);
+  syncThemeSeg();
+  if (drawer.quote) renderDrawer();
+});
+$('clearSaved').addEventListener('click', () => {
+  favs = []; recent = [];
+  store.set('mm-favs', favs); store.set('mm-recent', recent);
+  render();
+  $('clearSaved').textContent = 'Cleared';
+});
+
+// ------------------------------------------------ draggable column dividers
+const COLS = { nav: { v: '--navw', min: 180, max: 460, def: 236, dir: 1 }, side: { v: '--sidew', min: 280, max: 720, def: 340, dir: -1 } };
+function setCol(key, w, save = true) {
+  const c = COLS[key];
+  const px = Math.round(Math.max(c.min, Math.min(c.max, w)));
+  $('app').style.setProperty(c.v, `${px}px`);
+  if (save) { const all = store.get('mm-cols', {}); all[key] = px; store.set('mm-cols', all); }
+  if (drawer.quote) renderDrawer();
+}
+const colWidth = (key) => parseFloat(getComputedStyle($('app')).getPropertyValue(COLS[key].v)) || COLS[key].def;
+for (const [k, w] of Object.entries(store.get('mm-cols', {}))) if (COLS[k]) setCol(k, w, false);
+document.querySelectorAll('.gut').forEach((g) => {
+  const key = g.dataset.col, c = COLS[key];
+  g.setAttribute('aria-valuemin', c.min); g.setAttribute('aria-valuemax', c.max);
+  g.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    g.setPointerCapture(ev.pointerId);
+    const x0 = ev.clientX, w0 = colWidth(key);
+    g.classList.add('drag'); document.body.classList.add('resizing');
+    const move = (e) => setCol(key, w0 + c.dir * (e.clientX - x0), false);
+    const up = (e) => {
+      g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      g.classList.remove('drag'); document.body.classList.remove('resizing');
+      setCol(key, w0 + c.dir * (e.clientX - x0));
+    };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+  g.addEventListener('dblclick', () => setCol(key, c.def));
+  g.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    setCol(key, colWidth(key) + (ev.key === 'ArrowRight' ? 16 : -16) * c.dir);
+  });
+});
+$('resetCols').addEventListener('click', () => { store.set('mm-cols', {}); for (const k of Object.keys(COLS)) setCol(k, COLS[k].def, false); });
+
+async function load() {
+  try {
+    const res = await fetch('data.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    data = { sources: d.sources ?? {}, events: d.events ?? [], quotesBase: d.quotesBase ?? 'quotes/', profiles: d.profiles ?? {}, history: d.history ?? null, tickersUrl: d.tickersUrl ?? null, people: d.people ?? null, pricesUrl: d.pricesUrl ?? null, analysisUrl: d.analysisUrl ?? null, ai: d.ai ?? null, holdersUrl: d.holdersUrl ?? null };
+    mergeHistory();
+    $('updated').textContent = d.updatedAt ? `Updated ${stamp(d.updatedAt)} (${ago(d.updatedAt)})` : '';
+  } catch {
+    $('updated').textContent = 'No data file yet';
+  }
+  sample = data.events.length === 0;
+  $('sample').hidden = !sample;
+  if (sample) data.events = sampleEvents().sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  render();
+  loadPrices();
+  loadAnalyses();
+}
+load().then(syncHash);
+addEventListener('hashchange', syncHash);
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

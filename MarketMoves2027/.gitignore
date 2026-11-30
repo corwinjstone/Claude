@@ -1,0 +1,10 @@
+node_modules/
+site/data.json
+site/quotes/
+site/history.json
+site/tickers.json
+site/prices.json
+site/analysis.json
+site/holders.json
+site/people/
+.state.json

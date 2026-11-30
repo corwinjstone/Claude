@@ -1,0 +1,98 @@
+name: Update Market Moves 2027
+
+on:
+  schedule:
+    # Every 15 minutes, 6am-9pm US Eastern on weekdays (EDGAR accepts filings 6am-10pm ET;
+    # the stock drawer's prices refresh on the same cadence).
+    - cron: '7,22,37,52 10-23 * * 1-5'
+    - cron: '7,37 0-2 * * 2-6'
+  push:
+    branches: [main]
+    paths:
+      - 'MarketMoves2027/**'
+      - '.github/workflows/deploy-marketmoves2027.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-marketmoves2027
+  cancel-in-progress: false
+
+env:
+  DATA_BRANCH: marketmoves2027-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: MarketMoves2027
+        run: npm ci
+
+      - name: Run tests
+        working-directory: MarketMoves2027
+        run: npm test
+
+      - name: Restore previous data from gh-pages
+        run: |
+          git fetch --depth=1 origin gh-pages || exit 0
+          git show FETCH_HEAD:marketmoves2027/data.json > MarketMoves2027/site/data.json || rm -f MarketMoves2027/site/data.json
+
+      # Per-ticker price files and the fetcher's bookkeeping live on their own branch, replaced on every run
+      # (no history), so 15-minute refreshes don't bloat the repository.
+      - name: Restore price files
+        run: |
+          mkdir -p market-data
+          git fetch --depth=1 origin "$DATA_BRANCH" || exit 0
+          git archive FETCH_HEAD | tar -x -C market-data
+
+      - name: Fetch new events and prices
+        working-directory: MarketMoves2027
+        run: node fetch.mjs
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          UW_API_TOKEN: ${{ secrets.UW_API_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.MONEYMOVES2027_API_KEY || secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_PER_RUN: ${{ vars.AI_PER_RUN }}
+          ANALYSIS_FILE: ${{ github.workspace }}/market-data/analysis.json
+          HOLDERS_FILE: ${{ github.workspace }}/market-data/holders.json
+          HOLDERS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/holders.json
+          ANALYSIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/analysis.json
+          QUOTES_DIR: ${{ github.workspace }}/market-data/quotes
+          STATE_FILE: ${{ github.workspace }}/market-data/state.json
+          HISTORY_FILE: ${{ github.workspace }}/market-data/history.json
+          HISTORY_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/history.json
+          PEOPLE_DIR: ${{ github.workspace }}/market-data/people
+          PEOPLE_BASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/people/
+          PRICES_FILE: ${{ github.workspace }}/market-data/prices.json
+          PRICES_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/prices.json
+          TICKERS_FILE: ${{ github.workspace }}/market-data/tickers.json
+          TICKERS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/tickers.json
+          QUOTES_BASE: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DATA_BRANCH }}/quotes/
+
+      - name: Publish price files
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: ${{ env.DATA_BRANCH }}
+          publish_dir: ./market-data
+          force_orphan: true
+          commit_message: 'Market Moves 2027 price data'
+
+      - name: Deploy to gh-pages/marketmoves2027
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./MarketMoves2027/site
+          destination_dir: marketmoves2027
+          keep_files: true
+          commit_message: 'Update Market Moves 2027 data'
