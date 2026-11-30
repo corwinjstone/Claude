@@ -17,6 +17,8 @@ export interface Req {
   beds: number; baths: number; sqft: string; sqftLow: number; timeline: string; photos: number;
   /** The center of the zip code, never the home. Used to place the request on the map. */
   lat: number; lng: number;
+  /** Full address, only when the seller chose to show it. */
+  address?: string;
   hoursAgo: number; windowLeft: number; bids: number; risingBids: number; alreadyBid: boolean;
   // Stage 2: after the attribution gate
   stage2: { street: string; condition: string; notes: string; feePreference: string; packageWanted: PackageId; services: string[] };

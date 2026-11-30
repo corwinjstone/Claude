@@ -82,17 +82,17 @@ export function RegionMap({ requests, places, selected, onSelect, bidIds }: {
         return (
           <Box
             key={r.id} component="button" type="button" onClick={() => onSelect(r.id)}
-            aria-label={`${r.neighborhood} ${r.zip}, ${moneyCompact(r.priceLow)} to ${moneyCompact(r.priceHigh)}${bid ? ', you bid' : ''}`} aria-pressed={on}
+            aria-label={`${r.address ? r.address.split(',')[0] + ', ' : ''}${r.neighborhood} ${r.zip}, ${moneyCompact(r.priceLow)} to ${moneyCompact(r.priceHigh)}${bid ? ', you bid' : ''}`} aria-pressed={on}
             sx={{
               all: 'unset', cursor: 'pointer', position: 'absolute', left: p.x, top: p.y, transform: 'translate(-50%, -50%)',
-              zIndex: on ? 3 : 1, width: 28, height: 28, borderRadius: '50%', boxSizing: 'border-box',
+              zIndex: 1, width: 28, height: 28, borderRadius: '50%', boxSizing: 'border-box',
               bgcolor: on ? 'success.main' : bid ? 'm3.surfaceContainerLow' : 'primary.main',
               border: 3, borderColor: bid ? 'success.main' : 'common.white', boxShadow: 2,
               '&:hover': { transform: 'translate(-50%, -50%) scale(1.12)' }, '&:focus-visible': { outline: '3px solid', outlineColor: 'success.main', outlineOffset: 2 },
             }}
           >
             {on && (
-              <Box component="span" aria-hidden sx={{ position: 'absolute', left: '50%', bottom: 'calc(100% + 6px)', transform: 'translateX(-50%)', px: 1, py: 0.25, borderRadius: 1, whiteSpace: 'nowrap', fontSize: '0.75rem', fontWeight: 800, bgcolor: 'success.main', color: 'success.contrastText', fontVariantNumeric: 'tabular-nums' }}>
+              <Box component="span" aria-hidden sx={{ pointerEvents: 'none', position: 'absolute', left: '50%', bottom: 'calc(100% + 6px)', transform: 'translateX(-50%)', px: 1, py: 0.25, borderRadius: 1, whiteSpace: 'nowrap', fontSize: '0.75rem', fontWeight: 800, bgcolor: 'success.main', color: 'success.contrastText', fontVariantNumeric: 'tabular-nums' }}>
                 {r.neighborhood} · {moneyCompact(r.priceLow)}
               </Box>
             )}

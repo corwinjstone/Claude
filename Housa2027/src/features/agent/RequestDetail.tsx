@@ -30,7 +30,13 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   );
 }
 
-export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules; r: Req }) {
+/**
+ * One request. On its own page (pane = false), or in the right column of the workspace like an email reading pane
+ * (pane = true), where onClose goes back to the map and listings and onChange tells the inbox to refresh its chips.
+ */
+export function RequestDetail({ me, rules, r, pane = false, onClose, onChange }: {
+  me: Me; rules: FairShareRules; r: Req; pane?: boolean; onClose?: () => void; onChange?: () => void;
+}) {
   const [ready, setReady] = useState(false);
   const [gate, setGate] = useState<Gate | null>(null);
   const [signing, setSigning] = useState(false);
@@ -61,12 +67,12 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
   const saveGate = (g: Gate | null) => {
     const all = read<Record<string, Gate>>(GATES, {});
     if (g) all[r.id] = g; else delete all[r.id];
-    write(GATES, all); setGate(g);
+    write(GATES, all); setGate(g); onChange?.();
   };
   const saveBid = (b: MyBid | null) => {
     const all = read<Record<string, MyBid>>(BIDS, {});
     if (b) all[r.id] = b; else delete all[r.id];
-    write(BIDS, all); setBid(b);
+    write(BIDS, all); setBid(b); onChange?.();
   };
 
   const sign = () => {
@@ -95,21 +101,23 @@ export function RequestDetail({ me, rules, r }: { me: Me; rules: FairShareRules;
   const band = money(r.priceLow) + ' – ' + money(r.priceHigh);
 
   return (
-    <Container maxWidth="lg" sx={{ pt: { xs: 2, md: 4 } }}>
-      <Button component={Link} href="/agent" variant="text" startIcon={<ArrowBack />} sx={{ color: 'text.primary', ml: -1 }}>Requests</Button>
-      <Typography variant="h1" sx={{ mt: 1, fontSize: { xs: '1.75rem', sm: '2.5rem' }, lineHeight: 1.15 }}>{r.neighborhood}, {r.city} {r.zip}</Typography>
+    <Container maxWidth={pane ? false : 'lg'} disableGutters={pane} sx={{ pt: pane ? 0 : { xs: 2, md: 4 } }}>
+      {pane
+        ? <Button variant="text" startIcon={<ArrowBack />} onClick={onClose} sx={{ color: 'text.primary', ml: -1 }}>Map and listings</Button>
+        : <Button component={Link} href="/agent" variant="text" startIcon={<ArrowBack />} sx={{ color: 'text.primary', ml: -1 }}>Requests</Button>}
+      <Typography variant="h1" component={pane ? 'h2' : 'h1'} sx={{ mt: 1, fontSize: pane ? { xs: '1.5rem', sm: '2rem' } : { xs: '1.75rem', sm: '2.5rem' }, lineHeight: 1.15 }}>{r.address ?? `${r.neighborhood}, ${r.city} ${r.zip}`}</Typography>
       <Typography sx={{ mt: 1 }}>Posted {r.hoursAgo < 24 ? r.hoursAgo + ' hours' : Math.round(r.hoursAgo / 24) + ' days'} ago · {r.bids} of {rules.bidSlotsPerRequest} bid slots taken</Typography>
 
-      <Box sx={{ mt: 3, display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 5fr) minmax(0, 7fr)' } }}>
+      <Box sx={{ mt: 3, display: 'grid', gap: pane ? 2 : 3, alignItems: 'start', gridTemplateColumns: pane ? { xs: 'minmax(0, 1fr)', xl: 'minmax(0, 5fr) minmax(0, 7fr)' } : { xs: 'minmax(0, 1fr)', md: 'minmax(0, 5fr) minmax(0, 7fr)' } }}>
         {/* Stage 1: what every verified agent sees */}
         <Card sx={{ p: { xs: 2.5, sm: 3 } }}>
           <AreaMap seed={r.id} label={'Approximate area in ' + r.neighborhood} height={220} />
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5, color: 'text.secondary' }}>
             <LockOutlined fontSize="small" aria-hidden />
-            <Typography sx={{ fontSize: '0.8125rem' }}>Approximate area. You get the address only if the seller accepts your bid.</Typography>
+            <Typography sx={{ fontSize: '0.8125rem' }}>{r.address ? 'The seller chose to show their address.' : 'Approximate area. You get the address only if the seller accepts your bid.'}</Typography>
           </Stack>
           <Box sx={{ mt: 3 }}>
-            <Facts rows={[['Price range', band], ['Beds', r.beds], ['Baths', r.baths], ['Size', r.sqft], ['Timeline', r.timeline], ['Photos', r.photos + ' interior photos']]} />
+            <Facts rows={[...(r.address ? [['Address', r.address] as [string, string]] : []), ['Price range', band], ['Beds', r.beds], ['Baths', r.baths], ['Size', r.sqft], ['Timeline', r.timeline], ['Photos', r.photos ? r.photos + ' interior photos' : 'None yet']]} />
           </Box>
         </Card>
 

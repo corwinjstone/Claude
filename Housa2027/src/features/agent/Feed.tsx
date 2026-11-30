@@ -2,7 +2,7 @@
 // Screen 3a: the agent's workspace. Full width, two columns: an inbox of requests on the left,
 // a map and a sortable data table on the right. Picking a request in any one of them selects it in all three.
 // Everything here is stage 1: area and basics, never the address.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Box, Button, Card, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField,
@@ -12,6 +12,9 @@ import Search from '@mui/icons-material/Search';
 import { money, moneyCompact } from '@/lib/money';
 import type { FairShareRules } from '@/lib/types';
 import { RegionMap } from './RegionMap';
+import { RequestDetail } from './RequestDetail';
+import { MY_REQUEST_ID, listingToReq, type ZipPoint } from './fromListing';
+import { STORE, type Listing } from '@/features/sell/listing';
 import { BIDS, GATES, VIEWLOG, read, type Gate, type Me, type MyBid, type Place, type Req } from './types';
 
 const quiet = { fontSize: '0.75rem', fontWeight: 800, color: 'text.secondary' } as const;
@@ -19,15 +22,46 @@ const ago = (h: number) => (h < 24 ? h + 'h' : Math.round(h / 24) + 'd');
 type Col = 'area' | 'price' | 'beds' | 'baths' | 'size' | 'timeline' | 'bids' | 'posted';
 const TIMELINE_ORDER = ['As soon as possible', 'In 1–3 months', 'In 3–6 months', 'In 6–12 months'];
 
-export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShareRules; requests: Req[]; places: Place[] }) {
+export function Feed({ me, rules, requests: base, places, zips }: { me: Me; rules: FairShareRules; requests: Req[]; places: Place[]; zips: ZipPoint[] }) {
+  // The seller's own listing from "Sell my home" (saved in this browser) shows up here as the newest request.
+  const [mine, setMine] = useState<Req | null>(null);
+  const requests = useMemo(() => (mine ? [mine, ...base] : base), [mine, base]);
   const [gates, setGates] = useState<Record<string, Gate>>({});
   const [bids, setBids] = useState<Record<string, MyBid>>({});
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const [scope, setScope] = useState<'all' | 'mine' | 'new'>('all');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
+  // The request shown in the right column, like an email reading pane. Kept in the address (#req-005) so it survives a reload.
+  const [open, setOpen] = useState<string | null>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  // Width of the inbox column, set by dragging the divider. Remembered in this browser.
+  const [inboxW, setInboxW] = useState(380);
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  const clampW = (w: number) => Math.round(Math.min(Math.max(w, 280), Math.min(760, (typeof window === 'undefined' ? 1600 : window.innerWidth) - 560)));
+  const saveW = (w: number) => { try { localStorage.setItem('housa.agent.split', String(w)); } catch { /* prototype only */ } };
   const [sort, setSort] = useState<{ col: Col; dir: 'asc' | 'desc' }>({ col: 'posted', dir: 'asc' });
 
+  const refresh = () => {
+    setGates(read(GATES, {}));
+    setBids(read(BIDS, {}));
+    setSeen(new Set(read<{ agentId: string; requestId: string }[]>(VIEWLOG, []).filter((e) => e.agentId === me.id).map((e) => e.requestId)));
+  };
+  const openReq = (id: string | null) => {
+    setOpen(id);
+    if (id) setSel(id);
+    try { history.replaceState(null, '', id ? '#' + id : location.pathname); } catch { /* ignore */ }
+    if (id) requestAnimationFrame(() => { refresh(); if (window.innerWidth < 1200) paneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  };
+  useEffect(() => {
+    let own: Req | null = null;
+    try { own = listingToReq(JSON.parse(localStorage.getItem(STORE) ?? 'null') as Listing, zips, rules.risingAgentWindowHours); } catch { /* none */ }
+    setMine(own);
+    const id = location.hash.slice(1);
+    if (base.some((r) => r.id === id) || (own && own.id === id)) { setOpen(id); setSel(id); }
+    try { const w = Number(localStorage.getItem('housa.agent.split')); if (w) setInboxW(clampW(w)); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     setGates(read(GATES, {}));
     setBids(read(BIDS, {}));
@@ -91,7 +125,7 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
         </Stack>
       </Stack>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(340px, 400px) minmax(0, 1fr)' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', rowGap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: `${inboxW}px 16px minmax(0, 1fr)` }, alignItems: 'start' }}>
         {/* ---------- Inbox ---------- */}
         <Card component="section" aria-labelledby="inbox-title" sx={{ display: 'flex', flexDirection: 'column', height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 } }}>
           <Box sx={{ p: 2, pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
@@ -113,7 +147,7 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
               return (
                 <Box component="li" key={r.id} sx={{ borderBottom: 1, borderColor: 'divider' }}>
                   <Box
-                    component="button" type="button" onClick={() => setSel(r.id)} aria-current={on ? 'true' : undefined}
+                    component="button" type="button" onClick={() => openReq(r.id)} aria-current={on ? 'true' : undefined}
                     sx={{
                       all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'grid', gridTemplateColumns: '10px 1fr auto', columnGap: 1.25, px: 2, py: 1.5,
                       bgcolor: on ? 'm3.surfaceContainerHighest' : 'transparent', boxShadow: on ? (t) => `inset 3px 0 0 ${t.vars!.palette.success.main}` : 'none',
@@ -124,10 +158,10 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontWeight: unread ? 800 : 600, fontSize: '0.9375rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {unread && <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>New: </Box>}
-                        {r.neighborhood} · {r.zip}
+                        {r.address ? r.address.split(',')[0] : r.neighborhood} · {r.zip}
                       </Typography>
                       <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{r.beds} bd · {r.baths} ba · {r.sqft} · {r.timeline.replace('As soon as possible', 'ASAP')}</Typography>
-                      <Box sx={{ mt: 0.75, minHeight: 0 }}>{status(r)}</Box>
+                      <Box sx={{ mt: 0.75, minHeight: 0, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>{r.id === MY_REQUEST_ID && <Chip size="small" label="Just listed" sx={{ height: 24, bgcolor: 'primary.main', color: 'primary.contrastText' }} />}{status(r)}</Box>
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
                       <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{ago(r.hoursAgo)}</Typography>
@@ -141,8 +175,37 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
           </Box>
         </Card>
 
-        {/* ---------- Map and data table ---------- */}
-        <Stack spacing={2} sx={{ minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 } }}>
+        {/* ---------- The divider: drag it, or focus it and use the arrow keys, to set the column widths ---------- */}
+        <Box
+          role="separator" aria-orientation="vertical" aria-label="Resize the inbox" tabIndex={0}
+          aria-valuenow={inboxW} aria-valuemin={280} aria-valuemax={760} aria-valuetext={inboxW + ' pixels'}
+          onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, w: inboxW }; }}
+          onPointerMove={(e) => { if (drag.current) setInboxW(clampW(drag.current.w + e.clientX - drag.current.x)); }}
+          onPointerUp={() => { drag.current = null; saveW(inboxW); }}
+          onDoubleClick={() => { setInboxW(380); saveW(380); }}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 80 : 24;
+            const next = e.key === 'ArrowLeft' ? inboxW - step : e.key === 'ArrowRight' ? inboxW + step : e.key === 'Home' ? 280 : e.key === 'End' ? 760 : null;
+            if (next != null) { e.preventDefault(); const w = clampW(next); setInboxW(w); saveW(w); }
+          }}
+          title="Drag to resize. Double-click to reset."
+          sx={{
+            display: { xs: 'none', lg: 'flex' }, alignSelf: 'stretch', justifyContent: 'center', cursor: 'col-resize', touchAction: 'none', borderRadius: 1,
+            '&::after': { content: '""', width: 4, borderRadius: 2, my: 1, bgcolor: 'm3.outline', opacity: 0.6, transition: 'opacity .15s, background-color .15s' },
+            '&:hover::after, &:focus-visible::after': { opacity: 1, bgcolor: 'success.main' },
+            '&:focus-visible': { outline: '3px solid', outlineColor: 'success.main', outlineOffset: -1 },
+          }}
+        />
+
+        {/* ---------- Right column: the request, like an email reading pane ---------- */}
+        {open && requests.some((r) => r.id === open) && (
+          <Box ref={paneRef} component="section" aria-label="Request" sx={{ minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 }, overflowY: { lg: 'auto' }, scrollMarginTop: 80, pr: { lg: 0.5 } }}>
+            <RequestDetail key={open} pane me={me} rules={rules} r={requests.find((r) => r.id === open)!} onClose={() => openReq(null)} onChange={refresh} />
+          </Box>
+        )}
+
+        {/* ---------- Right column: map and data table ---------- */}
+        <Stack spacing={2} sx={{ display: open ? 'none' : 'flex', minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 } }}>
           <Card component="section" aria-labelledby="map-title" sx={{ p: 2, display: 'flex', flexDirection: 'column', flex: { lg: '0 0 50%' }, minHeight: 0 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5, gap: 2, flexWrap: 'wrap' }}>
               <Typography id="map-title" component="h2" sx={{ fontWeight: 800, fontSize: '1.125rem' }}>Map</Typography>
@@ -152,11 +215,11 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
               <RegionMap requests={shown} places={places} selected={sel} onSelect={setSel} bidIds={bidIds} />
               {selected && (
                 <Card sx={{ position: 'absolute', left: 12, top: 12, width: { xs: 'calc(100% - 24px)', sm: 280 }, p: 2, boxShadow: 6, bgcolor: 'm3.surfaceContainerLow', zIndex: 4, display: { xs: 'none', sm: 'block' } }} aria-live="polite">
-                  <Typography sx={{ fontWeight: 800 }}>{selected.neighborhood} · {selected.zip}</Typography>
+                  <Typography sx={{ fontWeight: 800 }}>{selected.address ?? selected.neighborhood + ' · ' + selected.zip}</Typography>
                   <Typography sx={{ fontWeight: 800, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{money(selected.priceLow)} – {money(selected.priceHigh)}</Typography>
                   <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.beds} beds · {selected.baths} baths · {selected.sqft}</Typography>
                   <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.timeline} · {selected.bids} of {rules.bidSlotsPerRequest} bids · posted {ago(selected.hoursAgo)} ago</Typography>
-                  <Button component={Link} href={'/agent/requests/' + selected.id} variant="contained" fullWidth sx={{ mt: 1.5 }}>
+                  <Button onClick={() => openReq(selected.id)} variant="contained" fullWidth sx={{ mt: 1.5 }}>
                     {bidIds.has(selected.id) ? 'View your bid' : 'Open request'}
                   </Button>
                 </Card>
@@ -166,10 +229,10 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
 
           {selected && (
             <Card sx={{ display: { xs: 'block', sm: 'none' }, p: 2 }}>
-              <Typography sx={{ fontWeight: 800 }}>{selected.neighborhood} · {selected.zip}</Typography>
+              <Typography sx={{ fontWeight: 800 }}>{selected.address ?? selected.neighborhood + ' · ' + selected.zip}</Typography>
               <Typography sx={{ fontWeight: 800, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{money(selected.priceLow)} – {money(selected.priceHigh)}</Typography>
               <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.beds} beds · {selected.baths} baths · {selected.sqft} · {selected.timeline}</Typography>
-              <Button component={Link} href={'/agent/requests/' + selected.id} variant="contained" fullWidth sx={{ mt: 1.5 }}>{bidIds.has(selected.id) ? 'View your bid' : 'Open request'}</Button>
+              <Button onClick={() => openReq(selected.id)} variant="contained" fullWidth sx={{ mt: 1.5 }}>{bidIds.has(selected.id) ? 'View your bid' : 'Open request'}</Button>
             </Card>
           )}
           <Card component="section" aria-labelledby="table-title" sx={{ p: 2, display: 'flex', flexDirection: 'column', flex: { lg: 1 }, minHeight: 0 }}>
@@ -192,8 +255,8 @@ export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShare
                     return (
                       <TableRow key={r.id} hover selected={on} onClick={() => setSel(r.id)} sx={{ cursor: 'pointer', '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'm3.surfaceContainerHighest' } }}>
                         <TableCell sx={{ fontWeight: isNew(r) ? 800 : 400 }}>
-                          <Box component={Link} href={'/agent/requests/' + r.id} onClick={(e) => e.stopPropagation()} sx={{ color: 'inherit', textDecorationColor: 'currentColor', textUnderlineOffset: 3 }}>
-                            {r.neighborhood}
+                          <Box component={Link} href={'/agent#' + r.id} onClick={(e) => { e.preventDefault(); e.stopPropagation(); openReq(r.id); }} sx={{ color: 'inherit', textDecorationColor: 'currentColor', textUnderlineOffset: 3 }}>
+                            {r.address ? r.address.split(',')[0] : r.neighborhood}
                           </Box>
                           <Box component="span" sx={{ color: 'text.secondary', ml: 0.75 }}>{r.zip}</Box>
                         </TableCell>

@@ -48,6 +48,11 @@ export function getRequests(): Req[] {
     .sort((a, b) => a.hoursAgo - b.hoursAgo);
 }
 
+/** Zip code centers, for placing a seller's new listing on the map. */
+export function getZips() {
+  return db.zips.map((z) => ({ zip: z.zip, city: z.city, neighborhood: z.neighborhood, lat: z.lat, lng: z.lng }));
+}
+
 /** City names for the map, placed at the middle of each city's zip codes. */
 export function getPlaces(): Place[] {
   const by = new Map<string, { lat: number; lng: number; n: number }>();
