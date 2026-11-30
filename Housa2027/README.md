@@ -54,7 +54,7 @@ The key is read only on the server (`src/lib/places.ts`) and is never sent to th
 | 4 | Offers from agents: your terms next to each agent's, with the full breakdown | `/seller/bids` | ✅ Built |
 | 5 | Accept terms: review, sign two documents (mock), confirmation | `/seller/accept` | ✅ Built |
 | 6 | Agent closing intake and title packet | — | Not started |
-| 7 | Report a problem, release notice, milestones | — | Not started |
+| 7 | Your sale: milestone tracker, report a problem, release notice | `/seller/progress` | ✅ Built |
 | 8 | Admin: view logs and fee status | `/admin` | Placeholder |
 
 ### Home page

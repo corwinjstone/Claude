@@ -109,8 +109,8 @@ export function Accept() {
           </Box>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center" sx={{ mt: 5 }}>
-            <Button component={Link} href="/seller/bids" variant="text" size="large">Back to offers</Button>
-            <Button variant="text" size="large" sx={{ color: 'error.main' }} onClick={() => { write(ACCEPTED, null); write(CHOICE, null); setChoice(null); }}>Start over (prototype)</Button>
+            <Button component={Link} href="/seller/progress" variant="contained" size="large" sx={{ minWidth: 240 }}>Track your sale</Button>
+            <Button variant="text" size="large" sx={{ color: 'error.main' }} onClick={() => { write(ACCEPTED, null); write(CHOICE, null); write('housa.progress', null); setChoice(null); }}>Start over (prototype)</Button>
           </Stack>
         </Card>
       </Container>

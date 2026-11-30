@@ -70,7 +70,7 @@ export function Offers({ agents, sample }: { agents: AgentCard[]; sample: Listin
         <Card sx={{ mt: 3, p: 2.5, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
           <CheckCircle aria-hidden sx={{ color: 'success.main' }} />
           <Typography sx={{ flex: 1, minWidth: 200, fontWeight: 800 }}>You chose {accepted.offer.agent.name}</Typography>
-          <Button component={Link} href="/seller/accept" variant="text">View</Button>
+          <Button component={Link} href="/seller/progress" variant="text">Track your sale</Button>
         </Card>
       )}
 
