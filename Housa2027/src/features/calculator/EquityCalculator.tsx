@@ -2,16 +2,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Container, InputAdornment,
-  Skeleton, Slider, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  Alert, Box, Button, Card, CardContent, Chip, Container,
+  Skeleton, Slider, Stack, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
 import { AddressSearch } from '@/components/AddressSearch';
 import { HelpTip } from '@/components/HelpTip';
+import { NumberField } from '@/components/NumberField';
 import { PLATFORM_FEE, PLATFORM_FEE_NAME } from '@/lib/fees';
-import { about, money, pct } from '@/lib/money';
+import { about, money } from '@/lib/money';
 import type { AddressSuggestion, Fee, HomeEstimate } from '@/lib/types';
 import { SaveHomeDialog } from './SaveHomeDialog';
 import { buildScenarios, defaultClosingCosts, pctText, type ScenarioKey } from './scenarios';
@@ -33,6 +34,11 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
   const [buyerPct, setBuyerPct] = useState(3);
   // Estimated closing costs start at about 1% of the price and follow it until you type your own number.
   const [closingOverride, setClosingOverride] = useState<number | null>(null);
+  // Slider ranges start from the estimate and stretch to include any number you type.
+  const [bounds, setBounds] = useState({ price: { min: 0, max: 1 }, payoff: { min: 0, max: 1 }, agentPct: { min: 0.5, max: 3 }, agentFlat: { min: 1000, max: 20000 }, buyerPct: { min: 0, max: 3 }, closing: { min: 0, max: 30000 } });
+  type BoundKey = keyof typeof bounds;
+  const stretch = (k: BoundKey, v: number) =>
+    setBounds((b) => (v < b[k].min || v > b[k].max ? { ...b, [k]: { min: Math.min(b[k].min, v), max: Math.max(b[k].max, v) } } : b));
   const closingCosts = closingOverride ?? defaultClosingCosts(price);
   const [customKind, setCustomKind] = useState<Fee['kind']>('percent');
   const [customPct, setCustomPct] = useState(1.25);
@@ -49,6 +55,9 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
       setEstimate(e);
       setPrice(e.mid);
       setPayoff(e.payoffGuess);
+      const r5k = (n: number) => Math.round(n / 5000) * 5000;
+      const priceMax = r5k(e.high * 1.15);
+      setBounds((b) => ({ ...b, price: { min: r5k(e.low * 0.85), max: priceMax }, payoff: { min: 0, max: Math.max(priceMax, e.payoffGuess) } }));
     } catch {
       setError('We could not look up that address. Check it and try again.');
     } finally {
@@ -110,11 +119,7 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
   const list = [all.traditional, all.housa, all.custom];
   const h = all[headline];
   const t = all.traditional;
-  const sliderMin = Math.round((estimate.low * 0.85) / 5000) * 5000;
-  const sliderMax = Math.round((estimate.high * 1.15) / 5000) * 5000;
-  const payoffMax = Math.max(sliderMax, payoff);
-  const closingMax = Math.max(30000, closingCosts);
-  const headlineName = headline === 'traditional' ? 'the traditional 6%' : headline === 'housa' ? 'a typical Housa bid' : 'your fee';
+  const headlineName = headline === 'traditional' ? 'the traditional 6%' : headline === 'housa' ? 'a typical Housa bid' : 'your offer';
 
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 2, md: 4 } }}>
@@ -145,6 +150,13 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
         <Box sx={{ gridArea: 'hero' }}>
           <Card sx={{ bgcolor: 'm3.successContainer', color: 'm3.onSuccessContainer', border: 0 }}>
             <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
+              <ToggleButtonGroup
+                exclusive size="small" value={headline === 'traditional' ? null : headline}
+                onChange={(_, v) => v && setHeadline(v)} aria-label="Show in the headline" sx={{ mb: 2.5 }}
+              >
+                <ToggleButton value="housa" sx={{ px: 2, minHeight: 40, borderRadius: '7px 0 0 7px' }}>Typical Housa bid</ToggleButton>
+                <ToggleButton value="custom" sx={{ px: 2, minHeight: 40, borderRadius: '0 7px 7px 0' }}>Your offer</ToggleButton>
+              </ToggleButtonGroup>
               <Stack direction="row" alignItems="center" spacing={0.5}>
                 <Typography variant="body1" component="p">
                   Sell for <strong>{money(price)}</strong> with {headlineName}. Your <strong>cash at close</strong>:
@@ -244,15 +256,19 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
                 </Box>
 
                 <Box>
-                  <Typography variant="subtitle1" component="h2" id="price-label">Sale price: {money(price)}</Typography>
+                  <NumberField
+                    id="price-field" label="Sale price" unit="money" value={price} max={100_000_000}
+                    onChange={(v) => { setPrice(v); stretch('price', v); }}
+                    helperText="Type any price, or use the slider. It starts from our estimate."
+                  />
                   <Slider
-                    aria-labelledby="price-label"
+                    aria-label="Sale price"
                     getAriaValueText={(v) => money(v)}
                     value={price}
-                    min={sliderMin}
-                    max={sliderMax}
+                    min={bounds.price.min}
+                    max={bounds.price.max}
                     step={5000}
-                    marks={[{ value: estimate.low, label: 'Low' }, { value: estimate.mid, label: 'Mid' }, { value: estimate.high, label: 'High' }]}
+                    marks={[{ value: estimate.low, label: 'Low' }, { value: estimate.mid, label: 'Mid' }, { value: estimate.high, label: 'High' }].filter((m) => m.value >= bounds.price.min && m.value <= bounds.price.max)}
                     onChange={(_, v) => setPrice(v as number)}
                   />
                 </Box>
@@ -262,23 +278,17 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
                     <Typography variant="subtitle1" component="h2" id="payoff-label">What you still owe</Typography>
                     <HelpTip k="payoff" />
                   </Stack>
-                  <TextField
-                    sx={{ mt: 1 }}
-                    label="Mortgage payoff"
-                    value={payoff ? payoff.toLocaleString('en-US') : '0'}
-                    onChange={(e) => {
-                      const n = Number(e.target.value.replace(/[^0-9]/g, ''));
-                      if (Number.isFinite(n)) setPayoff(Math.min(n, 10_000_000));
-                    }}
-                    slotProps={{ input: { startAdornment: <InputAdornment position="start">$</InputAdornment> }, htmlInput: { inputMode: 'numeric' } }}
+                  <NumberField
+                    sx={{ mt: 1 }} label="Mortgage payoff" unit="money" value={payoff} max={100_000_000}
+                    onChange={(v) => { setPayoff(v); stretch('payoff', v); }}
                     helperText={estimate.payoffKnown ? 'From your sample record. Change it if it’s wrong.' : 'This is a guess. Change it to match your loan, or 0 if you own it outright.'}
                   />
                   <Slider
                     aria-label="Mortgage payoff"
                     getAriaValueText={(v) => money(v)}
-                    value={Math.min(payoff, payoffMax)}
+                    value={payoff}
                     min={0}
-                    max={payoffMax}
+                    max={bounds.payoff.max}
                     step={5000}
                     onChange={(_, v) => setPayoff(v as number)}
                   />
@@ -286,7 +296,7 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
 
                 <Box>
                   <Stack direction="row" alignItems="center" spacing={0.5}>
-                    <Typography variant="subtitle1" component="h2" id="custom-label">Your fee: your agent</Typography>
+                    <Typography variant="subtitle1" component="h2" id="custom-label">Your offer: your agent’s fee</Typography>
                     <HelpTip k="listingFee" />
                   </Stack>
                   <ToggleButtonGroup
@@ -302,29 +312,41 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
                   </ToggleButtonGroup>
                   {customKind === 'percent' ? (
                     <>
-                      <Typography variant="body1" id="custom-pct">{pct(customPct)} = {money((price * customPct) / 100)}</Typography>
-                      <Slider aria-labelledby="custom-pct" getAriaValueText={(v) => `${v}%`} value={customPct} min={0.5} max={3} step={0.05} onChange={(_, v) => editCustom(setCustomPct)(v as number)} />
+                      <NumberField
+                        label="Percent of the price" unit="percent" value={customPct} max={20}
+                        onChange={(v) => { editCustom(setCustomPct)(v); stretch('agentPct', v); }}
+                        helperText={`= ${money((price * customPct) / 100)}`}
+                      />
+                      <Slider aria-label="Your agent’s fee, percent" getAriaValueText={(v) => `${v}%`} value={customPct} min={bounds.agentPct.min} max={bounds.agentPct.max} step={0.05} onChange={(_, v) => editCustom(setCustomPct)(v as number)} />
                     </>
                   ) : (
                     <>
-                      <Typography variant="body1" id="custom-flat">{money(customFlat)} flat</Typography>
-                      <Slider aria-labelledby="custom-flat" getAriaValueText={(v) => money(v)} value={customFlat} min={1000} max={20000} step={250} onChange={(_, v) => editCustom(setCustomFlat)(v as number)} />
+                      <NumberField
+                        label="Flat fee" unit="money" value={customFlat} max={10_000_000}
+                        onChange={(v) => { editCustom(setCustomFlat)(v); stretch('agentFlat', v); }}
+                        helperText={`= ${pctText((customFlat / price) * 100)} of the price`}
+                      />
+                      <Slider aria-label="Your agent’s fee, flat" getAriaValueText={(v) => money(v)} value={customFlat} min={bounds.agentFlat.min} max={bounds.agentFlat.max} step={250} onChange={(_, v) => editCustom(setCustomFlat)(v as number)} />
                     </>
                   )}
                 </Box>
 
                 <Box>
                   <Stack direction="row" alignItems="center" spacing={0.5}>
-                    <Typography variant="subtitle1" component="h2" id="buyer-label">Offer to the buyer’s agent: {pct(buyerPct)}</Typography>
+                    <Typography variant="subtitle1" component="h2" id="buyer-label">Offer to the buyer’s agent</Typography>
                     <HelpTip k="buyerAgent" />
                   </Stack>
-                  <Typography variant="body2" color="text.secondary">{buyerPct === 0 ? '$0. The buyer pays their own agent.' : `${money((price * buyerPct) / 100)}. Used for the Housa and custom fees.${buyerPct === 3 ? ' At 3%, this matches the traditional split.' : ''}`}</Typography>
+                  <NumberField
+                    sx={{ mt: 1 }} label="Percent of the price" unit="percent" value={buyerPct} max={20}
+                    onChange={(v) => { setBuyerPct(v); stretch('buyerPct', v); }}
+                    helperText={buyerPct === 0 ? '$0. The buyer pays their own agent.' : `= ${money((price * buyerPct) / 100)}. Used for the Housa bid and your offer.${buyerPct === 3 ? ' At 3%, this matches the traditional split.' : ''}`}
+                  />
                   <Slider
-                    aria-labelledby="buyer-label"
+                    aria-label="Offer to the buyer’s agent"
                     getAriaValueText={(v) => `${v}%`}
                     value={buyerPct}
-                    min={0}
-                    max={3}
+                    min={bounds.buyerPct.min}
+                    max={bounds.buyerPct.max}
                     step={0.25}
                     marks={[{ value: 0, label: '$0' }, { value: 3, label: '3%' }]}
                     onChange={(_, v) => setBuyerPct(v as number)}
@@ -336,18 +358,12 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
                     <Typography variant="subtitle1" component="h2" id="closing-label">Estimated closing costs</Typography>
                     <HelpTip k="closingCosts" />
                   </Stack>
-                  <TextField
-                    sx={{ mt: 1 }}
-                    label="Closing costs"
-                    value={closingCosts.toLocaleString('en-US')}
-                    onChange={(e) => {
-                      const n = Number(e.target.value.replace(/[^0-9]/g, ''));
-                      if (Number.isFinite(n)) setClosingOverride(Math.min(n, 1_000_000));
-                    }}
-                    slotProps={{ input: { startAdornment: <InputAdornment position="start">$</InputAdornment> }, htmlInput: { inputMode: 'numeric' } }}
+                  <NumberField
+                    sx={{ mt: 1 }} label="Closing costs" unit="money" value={closingCosts} max={10_000_000}
+                    onChange={(v) => { setClosingOverride(v); stretch('closing', v); }}
                     helperText={closingOverride == null ? 'Starts at about 1% of the price. Change it to match your estimate.' : 'Your number. It no longer follows the price.'}
                   />
-                  <Slider aria-labelledby="closing-label" getAriaValueText={(v) => money(v)} value={Math.min(closingCosts, closingMax)} min={0} max={closingMax} step={250} onChange={(_, v) => setClosingOverride(v as number)} />
+                  <Slider aria-labelledby="closing-label" getAriaValueText={(v) => money(v)} value={closingCosts} min={0} max={Math.max(bounds.closing.max, closingCosts)} step={250} onChange={(_, v) => setClosingOverride(v as number)} />
                   {closingOverride != null && <Button size="small" variant="text" onClick={() => setClosingOverride(null)} sx={{ minHeight: 32, px: 0 }}>Reset to about 1% of the price</Button>}
                 </Box>
 
@@ -363,7 +379,7 @@ export function EquityCalculator({ typical, samples }: { typical: { value: numbe
                 </Box>
 
                 <Box role="status" sx={{ bgcolor: 'm3.secondaryContainer', color: 'm3.onSecondaryContainer', borderRadius: 2, p: 2 }}>
-                  <Typography variant="subtitle2" component="p">Your total fees</Typography>
+                  <Typography variant="subtitle2" component="p">Your offer: total fees</Typography>
                   <Typography variant="h5" component="p" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     {pctText(all.custom.agentPctTotal)} = {money(all.custom.agentDollarsTotal)}
                   </Typography>

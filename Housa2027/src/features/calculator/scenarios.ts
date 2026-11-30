@@ -58,7 +58,7 @@ export function buildScenarios(o: {
   // A flat buyer's-agent offer is stored as its equivalent percent of the price, so every total and label stays consistent.
   const buyerPct = o.buyerFlat != null ? (o.buyerFlat / o.price) * 100 : o.buyerPct;
   const housa = make('housa', 'Typical Housa bid', 'Typical Housa', { kind: 'percent', value: o.typicalPct }, buyerPct, PLATFORM_FEE);
-  const custom = make('custom', 'Your fee', 'Your fee', o.customFee, buyerPct, PLATFORM_FEE);
+  const custom = make('custom', 'Your offer', 'Your offer', o.customFee, buyerPct, PLATFORM_FEE);
   for (const s of [housa, custom]) s.vsTraditional = s.youKeep - traditional.youKeep;
   return { traditional, housa, custom };
 }

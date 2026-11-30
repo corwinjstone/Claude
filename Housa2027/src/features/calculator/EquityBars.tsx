@@ -88,6 +88,7 @@ export function EquityBars({ scenarios, selected }: { scenarios: Scenario[]; sel
                         {p.key === 'cash' && share > 0.35 && (
                           <Typography component="span" sx={{ color: 'inherit', fontWeight: 700, fontSize: { xs: '1rem', sm: '1.25rem' }, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                             {money(s.youKeep)}
+                            <Box component="span" sx={{ ml: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 700, verticalAlign: 'middle' }}>Cash at close</Box>
                           </Typography>
                         )}
                       </Box>

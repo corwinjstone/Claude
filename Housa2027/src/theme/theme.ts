@@ -117,8 +117,19 @@ export const theme = createTheme({
     },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 5 } } },
     MuiChip: { styleOverrides: { root: { borderRadius: 10, height: 32, fontWeight: 700 } } },
-    MuiTextField: { defaultProps: { variant: 'outlined', fullWidth: true } },
+    // Labels sit on their own line above the field, never on the border.
+    MuiTextField: { defaultProps: { variant: 'outlined', fullWidth: true, slotProps: { inputLabel: { shrink: true } } } },
+    MuiInputLabel: {
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          position: 'relative', transform: 'none', maxWidth: 'none', whiteSpace: 'normal', marginBottom: 6,
+          fontSize: rem(14), lineHeight: rem(20), fontWeight: HEAVY, color: t.vars?.palette.m3.onSurface,
+          '&.Mui-focused': { color: t.vars?.palette.m3.onSurface },
+        }),
+      },
+    },
     MuiOutlinedInput: {
+      defaultProps: { notched: false },
       styleOverrides: {
         // Filled fields, like the Figma inputs: a lighter panel with a 10px radius.
         root: ({ theme: t }) => ({
