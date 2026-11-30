@@ -7,8 +7,8 @@ import { suggest } from '@/lib/addressService';
 
 const providerNote = { google: 'Suggestions by Google', osm: 'Suggestions © OpenStreetMap contributors', housa: 'Sample Housa addresses' };
 
-export function AddressSearch({ onSelect, autoFocus, compact }: { onSelect: (s: AddressSuggestion) => void; autoFocus?: boolean; compact?: boolean }) {
-  const [input, setInput] = useState('');
+export function AddressSearch({ onSelect, autoFocus, compact, defaultText = '' }: { onSelect: (s: AddressSuggestion) => void; autoFocus?: boolean; compact?: boolean; /** Text to show at first, such as a saved address. */ defaultText?: string }) {
+  const [input, setInput] = useState(defaultText);
   const [options, setOptions] = useState<AddressSuggestion[]>([]);
   const [provider, setProvider] = useState<keyof typeof providerNote>('housa');
   const [loading, setLoading] = useState(false);
@@ -74,7 +74,7 @@ export function AddressSearch({ onSelect, autoFocus, compact }: { onSelect: (s: 
       )}
       slotProps={{ paper: { sx: { bgcolor: 'm3.surfaceContainer' } } }}
     />
-    {options.length > 0 && (
+    {options.length > 0 && !compact && (
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, ml: 1.75 }}>
         {providerNote[provider]}
       </Typography>

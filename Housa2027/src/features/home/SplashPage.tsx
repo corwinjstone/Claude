@@ -156,7 +156,7 @@ export function SplashPage() {
                     <Typography sx={{ fontSize: '0.75rem', ...heavy, mb: 0.75 }}>Enter your address</Typography>
                     <Box sx={{ bgcolor: tokens.dark.surfaceContainerHighest, borderRadius: '10px', px: 2, py: 1.25, fontSize: '0.875rem' }}>{SAMPLE_ADDRESS}</Box>
                     <Typography sx={{ fontSize: '0.75rem', color: tokens.dark.onSurfaceVariant, mt: 0.75 }}>
-                      A sample home. <Link href="/calculator" style={{ color: LIME }}>Try it with yours</Link>
+                      A sample home. <Link href="/sell" style={{ color: LIME }}>Try it with yours</Link>
                     </Typography>
                   </Box>
 
@@ -299,7 +299,7 @@ export function SplashPage() {
           <Box component="nav" aria-label="Prototype pages" sx={{ mt: 6, pt: 3, borderTop: '1px solid rgba(255,255,255,0.3)' }}>
             <Typography sx={{ fontSize: '0.8125rem', mb: 1 }}>Prototype pages (dummy data)</Typography>
             <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={3} rowGap={1}>
-              {[['/calculator', 'Home value calculator'], ['/sell', 'Sell my home'], ['/seller/bids', 'My bids'], ['/agent', 'Agent console'], ['/admin', 'Admin']].map(([href, label]) => (
+              {[['/sell', 'Sell my home'], ['/seller/bids', 'Offers from agents'], ['/agent', 'Agent console'], ['/admin', 'Admin']].map(([href, label]) => (
                 <Link key={href} href={href} style={{ color: WHITE, fontSize: '0.875rem', textDecoration: 'underline', textUnderlineOffset: 3 }}>{label}</Link>
               ))}
             </Stack>

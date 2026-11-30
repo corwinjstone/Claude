@@ -11,9 +11,8 @@ import DarkMode from '@mui/icons-material/DarkModeOutlined';
 import LightMode from '@mui/icons-material/LightModeOutlined';
 
 export const NAV = [
-  { href: '/calculator', label: 'Home value' },
   { href: '/sell', label: 'Sell my home' },
-  { href: '/seller/bids', label: 'My bids' },
+  { href: '/seller/bids', label: 'Offers from agents' },
   { href: '/agent', label: 'Agent console' },
   { href: '/admin', label: 'Admin' },
 ];
@@ -35,7 +34,9 @@ function ThemeToggle() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const isActive = (href: string) => path.startsWith(href);
+  const clean = path.replace(/\/$/, '') || '/';
+  // Exact page or a page under it. Every seller page after the listing belongs to "Offers from agents".
+  const isActive = (href: string) => (href === '/seller/bids' ? clean.startsWith('/seller') : clean === href || clean.startsWith(`${href}/`));
   // The home page is a full-bleed brand page with its own header and footer.
   if (path === '/') {
     return (

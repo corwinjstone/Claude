@@ -6,7 +6,7 @@ import { AppShell } from '@/components/AppShell';
 
 export const metadata: Metadata = {
   title: { default: 'Housa: see what your home would net you', template: '%s · Housa' },
-  description: 'Free home equity calculator for Dallas–Fort Worth. See your home’s value and the cash you could keep at different agent fees. No sign-up.',
+  description: 'Housa is where agents compete to sell your home, on your terms. See your cash at close, list privately, and compare offers from Dallas–Fort Worth agents.',
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };

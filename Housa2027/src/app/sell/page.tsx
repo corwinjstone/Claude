@@ -1,5 +1,8 @@
-import { ComingSoon } from '@/components/ComingSoon';
+import { SellerRequest } from '@/features/sell/SellerRequest';
+
 export const metadata = { title: 'Sell my home' };
+
+// Screen 2: the seller request. One quiet panel, in the style of the original Housa designs.
 export default function Page() {
-  return <ComingSoon screen={2} title="Post your home privately">Tell us about your home, your timeline, the fee you want and the help you need. Agents bid without seeing your address.</ComingSoon>;
+  return <SellerRequest />;
 }
