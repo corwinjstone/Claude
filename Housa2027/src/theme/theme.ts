@@ -134,7 +134,8 @@ export const theme = createTheme({
         // Filled fields, like the Figma inputs: a lighter panel with a 10px radius.
         root: ({ theme: t }) => ({
           borderRadius: 10, minHeight: 48, backgroundColor: t.vars?.palette.m3.surfaceContainerHighest,
-          '& .MuiOutlinedInput-notchedOutline': { borderColor: t.vars?.palette.m3.outlineVariant },
+          // No label sits on the border, so the outline is a plain closed box.
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: t.vars?.palette.m3.outlineVariant, top: 0, '& legend': { display: 'none' } },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: t.vars?.palette.success.main, borderWidth: 2 },
         }),
       },

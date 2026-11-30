@@ -15,9 +15,11 @@ const parse = (raw: string, unit: Unit) => {
  * A number you can type, paired with a slider. While you type, your text is left alone (so "1." or "1,2" are fine);
  * every valid number updates the value right away, and the text is tidied when you leave the field.
  */
-export function NumberField({ label, value, onChange, unit, min = 0, max = Number.MAX_SAFE_INTEGER, helperText, sx, id }: {
+export function NumberField({ label, value, onChange, unit, min = 0, max = Number.MAX_SAFE_INTEGER, helperText, sx, id, inline }: {
   label: string; value: number; onChange: (v: number) => void; unit: Unit; min?: number; max?: number;
   helperText?: React.ReactNode; sx?: SxProps<Theme>; id?: string;
+  /** A small value box with no visible label (the label is read by screen readers). For use beside a visible heading. */
+  inline?: boolean;
 }) {
   const [text, setText] = useState(format(value, unit));
   const [editing, setEditing] = useState(false);
@@ -26,7 +28,9 @@ export function NumberField({ label, value, onChange, unit, min = 0, max = Numbe
   return (
     <TextField
       id={id}
-      label={label}
+      label={inline ? undefined : label}
+      size={inline ? 'small' : 'medium'}
+      fullWidth={!inline}
       value={text}
       sx={sx}
       helperText={helperText}
@@ -41,7 +45,7 @@ export function NumberField({ label, value, onChange, unit, min = 0, max = Numbe
         input: unit === 'money'
           ? { startAdornment: <InputAdornment position="start">$</InputAdornment> }
           : { endAdornment: <InputAdornment position="end">%</InputAdornment> },
-        htmlInput: { inputMode: unit === 'money' ? 'numeric' : 'decimal' },
+        htmlInput: { inputMode: unit === 'money' ? 'numeric' : 'decimal', ...(inline && { 'aria-label': label, style: { textAlign: 'right' as const, fontWeight: 800, fontSize: '1.125rem' } }) },
       }}
     />
   );
