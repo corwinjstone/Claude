@@ -1,89 +1,219 @@
 'use client';
-// Screen 3a: the request feed at stage 1. Agents see the area and the basics, never the address.
-import { useEffect, useState } from 'react';
+// Screen 3a: the agent's workspace. Full width, two columns: an inbox of requests on the left,
+// a map and a sortable data table on the right. Picking a request in any one of them selects it in all three.
+// Everything here is stage 1: area and basics, never the address.
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Box, Card, CardActionArea, Chip, Container, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { moneyCompact } from '@/lib/money';
+import {
+  Box, Button, Card, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField,
+  ToggleButton, ToggleButtonGroup, Typography, InputAdornment,
+} from '@mui/material';
+import Search from '@mui/icons-material/Search';
+import { money, moneyCompact } from '@/lib/money';
 import type { FairShareRules } from '@/lib/types';
-import { AreaMap } from './AreaMap';
-import { BIDS, GATES, read, type Gate, type Me, type MyBid, type Req } from './types';
+import { RegionMap } from './RegionMap';
+import { BIDS, GATES, VIEWLOG, read, type Gate, type Me, type MyBid, type Place, type Req } from './types';
 
-const quiet = { fontSize: '0.8125rem', fontWeight: 800, color: 'text.secondary' } as const;
+const quiet = { fontSize: '0.75rem', fontWeight: 800, color: 'text.secondary' } as const;
+const ago = (h: number) => (h < 24 ? h + 'h' : Math.round(h / 24) + 'd');
+type Col = 'area' | 'price' | 'beds' | 'baths' | 'size' | 'timeline' | 'bids' | 'posted';
+const TIMELINE_ORDER = ['As soon as possible', 'In 1–3 months', 'In 3–6 months', 'In 6–12 months'];
 
-export function Feed({ me, rules, requests }: { me: Me; rules: FairShareRules; requests: Req[] }) {
+export function Feed({ me, rules, requests, places }: { me: Me; rules: FairShareRules; requests: Req[]; places: Place[] }) {
   const [gates, setGates] = useState<Record<string, Gate>>({});
   const [bids, setBids] = useState<Record<string, MyBid>>({});
-  const [show, setShow] = useState<'all' | 'mine'>('all');
-  useEffect(() => { setGates(read(GATES, {})); setBids(read(BIDS, {})); }, []);
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const [scope, setScope] = useState<'all' | 'mine' | 'new'>('all');
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<string | null>(null);
+  const [sort, setSort] = useState<{ col: Col; dir: 'asc' | 'desc' }>({ col: 'posted', dir: 'asc' });
+
+  useEffect(() => {
+    setGates(read(GATES, {}));
+    setBids(read(BIDS, {}));
+    setSeen(new Set(read<{ agentId: string; requestId: string }[]>(VIEWLOG, []).filter((e) => e.agentId === me.id).map((e) => e.requestId)));
+  }, [me.id]);
+
+  const bidIds = useMemo(() => new Set(requests.filter((r) => r.alreadyBid || bids[r.id]).map((r) => r.id)), [requests, bids]);
+  const isNew = (r: Req) => !seen.has(r.id);
+  const shown = requests.filter((r) => {
+    if (scope === 'mine' && !me.zips.includes(r.zip)) return false;
+    if (scope === 'new' && !isNew(r)) return false;
+    const t = q.trim().toLowerCase();
+    return !t || `${r.neighborhood} ${r.city} ${r.zip}`.toLowerCase().includes(t);
+  });
+  const selected = shown.find((r) => r.id === sel) ?? null;
+
+  const key = (r: Req, c: Col): number | string =>
+    c === 'area' ? r.neighborhood : c === 'price' ? r.priceLow : c === 'beds' ? r.beds : c === 'baths' ? r.baths : c === 'size' ? r.sqftLow
+      : c === 'timeline' ? TIMELINE_ORDER.indexOf(r.timeline) : c === 'bids' ? r.bids : r.hoursAgo;
+  const rows = [...shown].sort((a, b) => {
+    const x = key(a, sort.col), y = key(b, sort.col);
+    const d = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number);
+    return sort.dir === 'asc' ? d : -d;
+  });
+  const sortBy = (col: Col) => setSort((s) => ({ col, dir: s.col === col && s.dir === 'asc' ? 'desc' : 'asc' }));
 
   const used = me.bidsThisWeek + Object.keys(bids).length;
   const cap = me.team ? rules.activeClientCap.teamMax : rules.activeClientCap.solo;
-  const list = requests.filter((r) => show === 'all' || me.zips.includes(r.zip));
-  const stat = (label: string, value: string) => (
-    <Box>
-      <Typography sx={quiet}>{label}</Typography>
-      <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-    </Box>
-  );
+  const newCount = requests.filter(isNew).length;
+
+  const status = (r: Req) => {
+    if (bidIds.has(r.id)) return <Chip size="small" label="You bid" sx={{ bgcolor: 'success.main', color: 'success.contrastText', height: 24 }} />;
+    if (gates[r.id]?.answer === 'yes') return <Chip size="small" variant="outlined" label="Not available" sx={{ height: 24 }} />;
+    if (r.bids >= rules.bidSlotsPerRequest) return <Chip size="small" variant="outlined" label="Full" sx={{ height: 24 }} />;
+    if (r.windowLeft > 0) return <Chip size="small" variant="outlined" label={'Rising · ' + r.windowLeft + 'h'} sx={{ height: 24 }} />;
+    if (gates[r.id]?.answer === 'no') return <Chip size="small" variant="outlined" label="Unlocked" sx={{ height: 24 }} />;
+    return null;
+  };
+
+  const cols: { col: Col; label: string; num?: boolean }[] = [
+    { col: 'area', label: 'Area' }, { col: 'price', label: 'Price range', num: true }, { col: 'beds', label: 'Beds', num: true },
+    { col: 'baths', label: 'Baths', num: true }, { col: 'size', label: 'Sq ft' }, { col: 'timeline', label: 'Timeline' },
+    { col: 'bids', label: 'Bids', num: true }, { col: 'posted', label: 'Posted', num: true },
+  ];
 
   return (
-    <Container maxWidth="lg" sx={{ pt: { xs: 3, md: 6 } }}>
-      <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'flex-end' }} spacing={3}>
-        <Box>
-          <Typography variant="h1" sx={{ fontSize: { xs: '2rem', sm: '2.8125rem' }, lineHeight: 1.15 }}>Requests</Typography>
-          <Typography sx={{ mt: 1.5 }}>{requests.length} sellers want an agent. You see the area, not the address.</Typography>
-        </Box>
-        <ToggleButtonGroup exclusive size="small" value={show} onChange={(_, v) => v && setShow(v)} aria-label="Which requests to show">
-          <ToggleButton value="all" sx={{ px: 2, minHeight: 40, borderRadius: '7px 0 0 7px', bgcolor: 'm3.surfaceContainerLow' }}>All</ToggleButton>
-          <ToggleButton value="mine" sx={{ px: 2, minHeight: 40, borderRadius: '0 7px 7px 0', bgcolor: 'm3.surfaceContainerLow' }}>My zip codes</ToggleButton>
-        </ToggleButtonGroup>
+    <Box sx={{ px: { xs: 2, md: 3 }, pt: { xs: 2, md: 3 } }}>
+      {/* Header strip */}
+      <Stack direction={{ xs: 'column', lg: 'row' }} alignItems={{ lg: 'center' }} justifyContent="space-between" sx={{ gap: 2, mb: 2 }}>
+        <Stack direction="row" alignItems="baseline" sx={{ gap: 2, flexWrap: 'wrap' }}>
+          <Typography variant="h1" sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, lineHeight: 1.2 }}>Requests</Typography>
+          <Typography>{requests.length} open · {newCount} new</Typography>
+        </Stack>
+        <Stack direction="row" sx={{ gap: { xs: 2, sm: 4 }, flexWrap: 'wrap' }}>
+          {[['Bids this week', used + ' of ' + rules.weeklyBidCap], ['Active clients', me.activeClients + ' of ' + cap], ['Status', me.tier === 'rising' ? 'Rising agent, first ' + rules.risingAgentWindowHours + 'h' : 'Top producer']].map(([k, v]) => (
+            <Box key={k}>
+              <Typography sx={{ ...quiet, color: 'text.primary', opacity: 0.9 }}>{k}</Typography>
+              <Typography sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{v}</Typography>
+            </Box>
+          ))}
+        </Stack>
       </Stack>
 
-      {/* Where you stand under the fair-share rules */}
-      <Card sx={{ mt: 3, px: 3, py: 2.5, display: 'flex', flexWrap: 'wrap', columnGap: 6, rowGap: 2, alignItems: 'center' }}>
-        {stat('Bids this week', used + ' of ' + rules.weeklyBidCap)}
-        {stat('Active Housa clients', me.activeClients + ' of ' + cap)}
-        <Box sx={{ flex: 1, minWidth: 240 }}>
-          <Typography sx={quiet}>{me.tier === 'rising' ? 'Rising agent' : 'Top producer'}</Typography>
-          <Typography sx={{ fontSize: '0.9375rem' }}>
-            {me.tier === 'rising'
-              ? 'You see new requests ' + rules.risingAgentWindowHours + ' hours before larger teams, and ' + rules.reservedRisingSlots + ' of ' + rules.bidSlotsPerRequest + ' bid slots are held for agents like you.'
-              : 'New requests open to you after ' + rules.risingAgentWindowHours + ' hours.'}
-          </Typography>
-        </Box>
-      </Card>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(340px, 400px) minmax(0, 1fr)' }, alignItems: 'start' }}>
+        {/* ---------- Inbox ---------- */}
+        <Card component="section" aria-labelledby="inbox-title" sx={{ display: 'flex', flexDirection: 'column', height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 } }}>
+          <Box sx={{ p: 2, pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+            <Typography id="inbox-title" component="h2" sx={{ fontWeight: 800, fontSize: '1.125rem' }}>Inbox</Typography>
+            <TextField
+              size="small" placeholder="Area, city or zip" value={q} onChange={(e) => setQ(e.target.value)} sx={{ mt: 1.5 }}
+              slotProps={{ htmlInput: { 'aria-label': 'Search requests' }, input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> } }}
+            />
+            <ToggleButtonGroup exclusive size="small" value={scope} onChange={(_, v) => v && setScope(v)} aria-label="Show" sx={{ mt: 1.5, width: '100%', '& .MuiToggleButton-root': { flex: 1, minHeight: 36 } }}>
+              <ToggleButton value="all" sx={{ borderRadius: '7px 0 0 7px' }}>All</ToggleButton>
+              <ToggleButton value="new">New ({newCount})</ToggleButton>
+              <ToggleButton value="mine" sx={{ borderRadius: '0 7px 7px 0' }}>My zips</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          <Box component="ul" aria-label="Requests" sx={{ listStyle: 'none', m: 0, p: 0, overflowY: 'auto', flex: 1, maxHeight: { xs: 480, lg: 'none' } }}>
+            {shown.length === 0 && <Typography component="li" sx={{ p: 2, color: 'text.secondary' }}>No requests match.</Typography>}
+            {shown.map((r) => {
+              const on = r.id === sel, unread = isNew(r);
+              return (
+                <Box component="li" key={r.id} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <Box
+                    component="button" type="button" onClick={() => setSel(r.id)} aria-current={on ? 'true' : undefined}
+                    sx={{
+                      all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: '100%', display: 'grid', gridTemplateColumns: '10px 1fr auto', columnGap: 1.25, px: 2, py: 1.5,
+                      bgcolor: on ? 'm3.surfaceContainerHighest' : 'transparent', boxShadow: on ? (t) => `inset 3px 0 0 ${t.vars!.palette.success.main}` : 'none',
+                      '&:hover': { bgcolor: 'm3.surfaceContainerHigh' }, '&:focus-visible': { outline: '3px solid', outlineColor: 'success.main', outlineOffset: -3 },
+                    }}
+                  >
+                    <Box aria-hidden sx={{ mt: '7px', width: 8, height: 8, borderRadius: '50%', bgcolor: unread ? 'success.main' : 'transparent' }} />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: unread ? 800 : 600, fontSize: '0.9375rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {unread && <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>New: </Box>}
+                        {r.neighborhood} · {r.zip}
+                      </Typography>
+                      <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{r.beds} bd · {r.baths} ba · {r.sqft} · {r.timeline.replace('As soon as possible', 'ASAP')}</Typography>
+                      <Box sx={{ mt: 0.75, minHeight: 0 }}>{status(r)}</Box>
+                    </Box>
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{ago(r.hoursAgo)}</Typography>
+                      <Typography sx={{ fontWeight: 800, fontSize: '0.9375rem', fontVariantNumeric: 'tabular-nums', color: 'success.main' }}>{moneyCompact(r.priceLow)}+</Typography>
+                      <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{r.bids}/{rules.bidSlotsPerRequest} bids</Typography>
+                    </Box>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+        </Card>
 
-      {list.length === 0 && <Typography sx={{ mt: 4 }}>No requests in your zip codes right now. Choose “All” to see every request.</Typography>}
-
-      <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 3, display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}>
-        {list.map((r) => {
-          const g = gates[r.id];
-          const mine = r.alreadyBid || Boolean(bids[r.id]);
-          return (
-            <Box component="li" key={r.id}>
-              <Card sx={{ height: '100%' }}>
-                <CardActionArea component={Link} href={'/agent/requests/' + r.id} sx={{ height: '100%', display: 'block', p: 2 }}>
-                  <AreaMap seed={r.id} label={'Approximate area in ' + r.neighborhood} height={130} />
-                  <Typography component="h2" sx={{ mt: 2, fontWeight: 800, fontSize: '1.125rem', lineHeight: 1.3 }}>{r.neighborhood} · {r.zip}</Typography>
-                  <Typography sx={{ fontWeight: 800, fontSize: '1.375rem', fontVariantNumeric: 'tabular-nums', color: 'success.main' }}>{moneyCompact(r.priceLow)} – {moneyCompact(r.priceHigh)}</Typography>
-                  <Typography sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>{r.beds} beds · {r.baths} baths · {r.sqft}</Typography>
-                  <Typography sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>{r.timeline}</Typography>
-                  <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.75} sx={{ mt: 1.5, minHeight: 32 }}>
-                    {mine && <Chip size="small" label="You bid" sx={{ bgcolor: 'success.main', color: 'success.contrastText' }} />}
-                    {!mine && g?.answer === 'no' && <Chip size="small" label="Details unlocked" variant="outlined" />}
-                    {g?.answer === 'yes' && <Chip size="small" label="Not available to you" variant="outlined" />}
-                    {r.windowLeft > 0 && <Chip size="small" variant="outlined" label={'Rising agents only · ' + r.windowLeft + 'h left'} />}
-                  </Stack>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mt: 1.5, fontSize: '0.8125rem', color: 'text.secondary' }}>
-                    <span>Posted {r.hoursAgo < 24 ? r.hoursAgo + 'h' : Math.round(r.hoursAgo / 24) + 'd'} ago</span>
-                    <span>{r.bids} of {rules.bidSlotsPerRequest} bids</span>
-                  </Stack>
-                </CardActionArea>
-              </Card>
+        {/* ---------- Map and data table ---------- */}
+        <Stack spacing={2} sx={{ minWidth: 0, height: { lg: 'calc(100vh - 190px)' }, minHeight: { lg: 560 } }}>
+          <Card component="section" aria-labelledby="map-title" sx={{ p: 2, display: 'flex', flexDirection: 'column', flex: { lg: '0 0 50%' }, minHeight: 0 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5, gap: 2, flexWrap: 'wrap' }}>
+              <Typography id="map-title" component="h2" sx={{ fontWeight: 800, fontSize: '1.125rem' }}>Map</Typography>
+              <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{shown.length} requests · green outline: you bid</Typography>
+            </Stack>
+            <Box sx={{ position: 'relative', flex: { lg: 1 }, minHeight: 0, height: { xs: 320, sm: 400, lg: 'auto' } }}>
+              <RegionMap requests={shown} places={places} selected={sel} onSelect={setSel} bidIds={bidIds} />
+              {selected && (
+                <Card sx={{ position: 'absolute', left: 12, top: 12, width: { xs: 'calc(100% - 24px)', sm: 280 }, p: 2, boxShadow: 6, bgcolor: 'm3.surfaceContainerLow', zIndex: 4, display: { xs: 'none', sm: 'block' } }} aria-live="polite">
+                  <Typography sx={{ fontWeight: 800 }}>{selected.neighborhood} · {selected.zip}</Typography>
+                  <Typography sx={{ fontWeight: 800, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{money(selected.priceLow)} – {money(selected.priceHigh)}</Typography>
+                  <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.beds} beds · {selected.baths} baths · {selected.sqft}</Typography>
+                  <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.timeline} · {selected.bids} of {rules.bidSlotsPerRequest} bids · posted {ago(selected.hoursAgo)} ago</Typography>
+                  <Button component={Link} href={'/agent/requests/' + selected.id} variant="contained" fullWidth sx={{ mt: 1.5 }}>
+                    {bidIds.has(selected.id) ? 'View your bid' : 'Open request'}
+                  </Button>
+                </Card>
+              )}
             </Box>
-          );
-        })}
+          </Card>
+
+          {selected && (
+            <Card sx={{ display: { xs: 'block', sm: 'none' }, p: 2 }}>
+              <Typography sx={{ fontWeight: 800 }}>{selected.neighborhood} · {selected.zip}</Typography>
+              <Typography sx={{ fontWeight: 800, color: 'success.main', fontVariantNumeric: 'tabular-nums' }}>{money(selected.priceLow)} – {money(selected.priceHigh)}</Typography>
+              <Typography sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{selected.beds} beds · {selected.baths} baths · {selected.sqft} · {selected.timeline}</Typography>
+              <Button component={Link} href={'/agent/requests/' + selected.id} variant="contained" fullWidth sx={{ mt: 1.5 }}>{bidIds.has(selected.id) ? 'View your bid' : 'Open request'}</Button>
+            </Card>
+          )}
+          <Card component="section" aria-labelledby="table-title" sx={{ p: 2, display: 'flex', flexDirection: 'column', flex: { lg: 1 }, minHeight: 0 }}>
+            <Typography id="table-title" component="h2" sx={{ fontWeight: 800, fontSize: '1.125rem', mb: 1 }}>Listings</Typography>
+            <TableContainer sx={{ flex: 1, minHeight: 0, overflow: 'auto', maxHeight: { xs: 420, lg: 'none' } }}>
+              <Table size="small" stickyHeader aria-labelledby="table-title" sx={{ minWidth: 720, '& td, & th': { borderColor: 'divider', whiteSpace: 'nowrap', px: 1.25 } }}>
+                <TableHead>
+                  <TableRow>
+                    {cols.map((c) => (
+                      <TableCell key={c.col} align={c.num ? 'right' : 'left'} sortDirection={sort.col === c.col ? sort.dir : false} sx={{ bgcolor: 'm3.surfaceContainerLow', fontWeight: 800, fontSize: '0.8125rem' }}>
+                        <TableSortLabel active={sort.col === c.col} direction={sort.col === c.col ? sort.dir : 'asc'} onClick={() => sortBy(c.col)}>{c.label}</TableSortLabel>
+                      </TableCell>
+                    ))}
+                    <TableCell sx={{ bgcolor: 'm3.surfaceContainerLow', fontWeight: 800, fontSize: '0.8125rem' }}>Status</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((r) => {
+                    const on = r.id === sel;
+                    return (
+                      <TableRow key={r.id} hover selected={on} onClick={() => setSel(r.id)} sx={{ cursor: 'pointer', '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'm3.surfaceContainerHighest' } }}>
+                        <TableCell sx={{ fontWeight: isNew(r) ? 800 : 400 }}>
+                          <Box component={Link} href={'/agent/requests/' + r.id} onClick={(e) => e.stopPropagation()} sx={{ color: 'inherit', textDecorationColor: 'currentColor', textUnderlineOffset: 3 }}>
+                            {r.neighborhood}
+                          </Box>
+                          <Box component="span" sx={{ color: 'text.secondary', ml: 0.75 }}>{r.zip}</Box>
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{moneyCompact(r.priceLow)} – {moneyCompact(r.priceHigh)}</TableCell>
+                        <TableCell align="right">{r.beds}</TableCell>
+                        <TableCell align="right">{r.baths}</TableCell>
+                        <TableCell>{r.sqft.replace(' sq ft', '')}</TableCell>
+                        <TableCell>{r.timeline.replace('As soon as possible', 'ASAP').replace('In ', '')}</TableCell>
+                        <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{r.bids} / {rules.bidSlotsPerRequest}</TableCell>
+                        <TableCell align="right">{ago(r.hoursAgo)}</TableCell>
+                        <TableCell>{status(r)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        </Stack>
       </Box>
-    </Container>
+    </Box>
   );
 }

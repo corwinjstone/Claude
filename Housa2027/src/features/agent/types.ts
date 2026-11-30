@@ -14,11 +14,16 @@ export interface Req {
   id: string;
   // Stage 1: browse
   zip: string; city: string; neighborhood: string; priceLow: number; priceHigh: number;
-  beds: number; baths: number; sqft: string; timeline: string; photos: number;
+  beds: number; baths: number; sqft: string; sqftLow: number; timeline: string; photos: number;
+  /** The center of the zip code, never the home. Used to place the request on the map. */
+  lat: number; lng: number;
   hoursAgo: number; windowLeft: number; bids: number; risingBids: number; alreadyBid: boolean;
   // Stage 2: after the attribution gate
   stage2: { street: string; condition: string; notes: string; feePreference: string; packageWanted: PackageId; services: string[] };
 }
+
+/** A city label for the map. */
+export interface Place { name: string; lat: number; lng: number }
 
 export const PACKAGES: { id: PackageId; name: string; agent: string; seller: string; kind: 'percent' | 'flat'; start: number }[] = [
   { id: 'full-service', name: 'Full service', agent: 'Pricing, photos, MLS, showings, offers, negotiation, paperwork to closing', seller: 'Nothing extra', kind: 'percent', start: 4 },
