@@ -3,19 +3,51 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
-  AppBar, Box, Button, Container, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, Toolbar, Tooltip, Typography, useColorScheme,
+  AppBar, Box, Button, Container, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, Popover, Toolbar, Tooltip, Typography, useColorScheme,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
+import PersonOutline from '@mui/icons-material/PersonOutline';
 import { Logo } from './Logo';
 import DarkMode from '@mui/icons-material/DarkModeOutlined';
 import LightMode from '@mui/icons-material/LightModeOutlined';
 
-export const NAV = [
+// Two views, switched from the profile avatar: the seller's pages and the agent's console.
+const SELLER_NAV = [
   { href: '/sell', label: 'Sell my home' },
   { href: '/seller/bids', label: 'Offers from agents' },
-  { href: '/agent', label: 'Agent console' },
   { href: '/admin', label: 'Admin' },
 ];
+const AGENT_NAV = [{ href: '/agent', label: 'Requests' }];
+
+/** The avatar in the top right. It shows who you are viewing as and switches between the seller and agent views. */
+function ProfileMenu({ agentMode, agentName }: { agentMode: boolean; agentName: string }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const initials = agentName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+  return (
+    <>
+      <Tooltip title="Profile">
+        <IconButton
+          aria-label={agentMode ? `Profile: agent view, ${agentName}` : 'Profile: seller view'}
+          aria-haspopup="dialog" aria-expanded={Boolean(anchor)} onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.5 }}
+        >
+          <Box sx={{ width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '0.9375rem', bgcolor: agentMode ? 'success.main' : 'm3.surfaceContainerLow', color: agentMode ? 'success.contrastText' : 'text.primary', border: 2, borderColor: 'text.primary' }}>
+            {agentMode ? initials : <PersonOutline />}
+          </Box>
+        </IconButton>
+      </Tooltip>
+      <Popover
+        anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { role: 'dialog', 'aria-label': 'Profile', sx: { minWidth: 260, mt: 1, p: 2 } } as never }}
+      >
+        <Typography sx={{ fontSize: '0.75rem', fontWeight: 800, color: 'text.secondary' }}>Viewing as</Typography>
+        <Typography sx={{ fontWeight: 800, fontSize: '1.0625rem' }}>{agentMode ? `${agentName}, agent` : 'Home seller'}</Typography>
+        <Button component={Link} href={agentMode ? '/sell' : '/agent'} onClick={() => setAnchor(null)} variant="contained" fullWidth sx={{ mt: 2 }}>
+          {agentMode ? 'Switch to seller view' : 'Switch to agent view'}
+        </Button>
+      </Popover>
+    </>
+  );
+}
 
 function ThemeToggle() {
   const { mode, systemMode, setMode } = useColorScheme();
@@ -31,10 +63,12 @@ function ThemeToggle() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, agentName }: { children: React.ReactNode; agentName: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const clean = path.replace(/\/$/, '') || '/';
+  const agentMode = clean.startsWith('/agent');
+  const NAV = agentMode ? AGENT_NAV : SELLER_NAV;
   // Exact page or a page under it. Every seller page after the listing belongs to "Offers from agents".
   const isActive = (href: string) => (href === '/seller/bids' ? clean.startsWith('/seller') : clean === href || clean.startsWith(`${href}/`));
   // The home page is a full-bleed brand page with its own header and footer.
@@ -90,6 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Prototype · dummy data
           </Typography>
           <ThemeToggle />
+          <ProfileMenu agentMode={agentMode} agentName={agentName} />
         </Toolbar>
       </AppBar>
       <Drawer open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: 300, borderRadius: 0, bgcolor: 'm3.surfaceContainerLow' } } }}>

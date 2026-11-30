@@ -50,7 +50,7 @@ The key is read only on the server (`src/lib/places.ts`) and is never sent to th
 | 1 | Home Equity Calculator (public, no login) | `/calculator` | ✅ Built |
 | 1B | Home Equity Calculator, design B (kept for reference, not in the menu) | `/v2` | ✅ Built |
 | 2 | Seller request, address hidden (minimal one-panel design) | `/sell` | ✅ Built |
-| 3 | Agent console: feed, attribution gate, bid form | `/agent` | Placeholder |
+| 3 | Agent console: request feed, attribution gate, bid form with fair-share rules. Reached from the profile avatar | `/agent` | ✅ Built |
 | 4 | Offers from agents: your terms next to each agent's, with the full breakdown | `/seller/bids` | ✅ Built |
 | 5 | Accept terms: review, sign two documents (mock), confirmation | `/seller/accept` | ✅ Built |
 | 6 | Agent closing intake and title packet | — | Not started |

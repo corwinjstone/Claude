@@ -1,5 +1,10 @@
-import { ComingSoon } from '@/components/ComingSoon';
-export const metadata = { title: 'Agent console' };
+import { Feed } from '@/features/agent/Feed';
+import { getMe, getRequests } from '@/features/agent/server';
+import { db } from '@/lib/data';
+
+export const metadata = { title: 'Requests' };
+
+// Screen 3a: the agent's request feed, at stage 1.
 export default function Page() {
-  return <ComingSoon screen={3} title="Agent console">Browse private seller requests, pass the attribution check and send a bid.</ComingSoon>;
+  return <Feed me={getMe()} rules={db.fairShare} requests={getRequests()} />;
 }

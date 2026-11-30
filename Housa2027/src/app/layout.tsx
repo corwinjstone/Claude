@@ -3,6 +3,7 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import { Providers } from '@/components/Providers';
 import { AppShell } from '@/components/AppShell';
+import { getMe } from '@/features/agent/server';
 
 export const metadata: Metadata = {
   title: { default: 'Housa: see what your home would net you', template: '%s · Housa' },
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <InitColorSchemeScript attribute="class" defaultMode="dark" />
         <AppRouterCacheProvider options={{ enableCssLayer: true }}>
           <Providers>
-            <AppShell>{children}</AppShell>
+            <AppShell agentName={getMe().name}>{children}</AppShell>
           </Providers>
         </AppRouterCacheProvider>
       </body>
