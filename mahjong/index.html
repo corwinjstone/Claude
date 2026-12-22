@@ -78,6 +78,7 @@ button.hot{background:var(--coral);color:#2a0d04;border-color:transparent;font-w
 #invite .lh button{min-height:36px;width:36px;padding:0;border-radius:50%;background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
 #invite .il{margin:0;text-align:center;font:600 11px var(--body);letter-spacing:.22em;text-transform:uppercase;color:#d8b76a}
 #invite .code{margin:2px 0 12px;text-align:center;font:600 50px/1.1 Oswald,var(--display);letter-spacing:.26em;padding-left:.26em;color:#ffe9a6;text-shadow:0 0 12px rgba(247,221,146,.55)}
+#invite .hint2{margin:0 0 14px;text-align:center;font-size:14px;color:#e2ece5}
 #invite .steps{margin:0 0 14px;padding-left:20px;display:grid;gap:8px;font-size:14px;color:#e2ece5} #invite .steps b{color:#f3d891;font-weight:600}
 #invite .ib{display:flex;gap:10px} #invite .ib button{flex:1;min-height:46px;font-weight:600}
 #invite .ib button:not(.go){border-color:rgba(216,183,106,.6);color:#f3d891}
@@ -121,12 +122,8 @@ body.focusmode #who2{top:14px}
     <div class="lh"><span id="invH">Invite players</span><button id="invClose" aria-label="Close invite panel">✕</button></div>
     <p class="il">Table code</p>
     <p class="code" id="invCode"></p>
-    <ol class="steps">
-      <li><b>Give them access.</b> Tap <b>Share access</b> and add each person, allowing them to contribute.</li>
-      <li><b>Send the invitation.</b> It has the link and your table code.</li>
-      <li>They open the link, tap <b>Join with code</b>, enter the code and take a seat.</li>
-    </ol>
-    <div class="ib"><button class="go" id="invShare" hidden>Share access</button><button id="invCopy">Copy invitation</button></div>
+    <p class="hint2" id="invHint">Send this link by text or email. It opens the game with your table code filled in.</p>
+    <div class="ib"><button class="go" id="invCopy">Copy invite link</button><button id="invShare" hidden>Share access</button></div>
     <p class="note" id="invNote"></p>
   </div>
 </aside>
@@ -395,6 +392,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 .cell .nm{font:19px/1.15 var(--display);color:#f6efd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .nm i{font:600 10px var(--body);font-style:normal;letter-spacing:.08em;color:#bff0d2;background:#2a8a62;border:1px solid #5fc795;border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:3px}
 .cell .hint{font:12px var(--body);color:#d8b76a;letter-spacing:.04em}
+.cell .nm.open{color:rgba(246,239,217,.55);font-style:italic}
 .cell.open{cursor:pointer} .cell.open .nm{color:rgba(246,239,217,.6);font-style:italic}
 .cell.open:hover,.cell.open:focus-visible{border-color:#e2c27a;background:linear-gradient(90deg,rgba(41,135,98,.45),rgba(12,62,46,.55));outline:none}
 .cell.active{border-color:#f3d891;box-shadow:inset 0 0 0 3px rgba(6,30,26,.55),0 0 0 1px #f3d891,0 0 18px rgba(247,221,146,.35)}
@@ -409,67 +407,25 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 .cell .wait button{min-height:26px;width:26px;padding:0;border-radius:50%;font-size:12px;line-height:1;border-color:rgba(216,183,106,.45);color:#f3d891;background:transparent}
 #lobby .row #startBtn{width:100%;min-height:56px}
 #lobby .note{text-align:center;margin:0}
-/* ---- the invite tab: slides out from the chosen seat, joined to it by a bridge ---- */
-#seatInv{position:fixed;z-index:8;width:min(330px,calc(50vw - 260px));--bw:24px;--by:50%}
-#seatInv .tab{position:relative;padding:14px 16px 16px;background:radial-gradient(120% 50% at 50% 0%,rgba(60,170,120,.3),transparent 60%),linear-gradient(#0f3f31,#082a20);border:1.5px solid #c9a55a;box-shadow:inset 0 0 0 4px rgba(6,30,26,.9),inset 0 0 0 5px rgba(226,194,122,.4),0 18px 40px rgba(0,0,0,.5);animation:tabOut .42s cubic-bezier(.2,.9,.25,1) both}
-#seatInv::before{content:"";position:absolute;right:100%;top:var(--by);width:var(--bw);height:36px;transform:translateY(-50%);transform-origin:left center;background:linear-gradient(#0f3f31,#0a3527);border-top:1.5px solid #c9a55a;border-bottom:1.5px solid #c9a55a;animation:bridge .28s cubic-bezier(.2,.9,.25,1) both}
-@keyframes bridge{0%{transform:translateY(-50%) scaleX(0)}100%{transform:translateY(-50%) scaleX(1)}}
-@keyframes tabOut{0%{opacity:0;transform:translateX(-28px) scale(.96)}35%{opacity:0}100%{opacity:1;transform:none}}
-#seatInv .sih{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(216,183,106,.45)}
-#seatInv .sih b{font:500 17px Oswald,var(--display);letter-spacing:.08em;text-transform:uppercase;color:#f3d891}
-#seatInv .sih button{min-height:30px;width:30px;padding:0;border-radius:50%;background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
-#seatInv form{display:grid;gap:6px}
-#seatInv label{font:13px var(--body);color:#e2ece5;margin:4px 0 0;opacity:1}
-#seatInv input{width:100%;font-size:16px;min-height:42px;background:rgba(0,0,0,.25);border:1px solid rgba(216,183,106,.4);border-radius:8px;padding:8px 12px;color:#f6efd9}
-#seatInv input:focus{outline:2px solid #f3d891;outline-offset:1px}
-#seatInv .err{margin:0;min-height:1.1em;font-size:13px;color:#f0a48b}
-#seatInv #siWrite{width:100%;margin-top:2px}
-#seatInv .ok{margin:4px 0 2px;font:16px var(--display);color:#f6efd9;display:flex;gap:8px;align-items:center} #seatInv .ok span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2a8a62;color:#fff;font:700 13px var(--body)}
-#seatInv .sub{margin:0 0 10px;font-size:13px;color:#cfe3d7;overflow-wrap:anywhere}
-#seatInv .ib{display:flex;gap:14px;margin-bottom:10px}
-#seatInv .lnk{min-height:0;padding:0;border:0;background:none;color:#f3d891;text-decoration:underline;font-size:13px;cursor:pointer}
-#seatInv .acc{width:100%;min-height:42px;font-weight:600;border-color:rgba(216,183,106,.6);color:#f3d891;background:rgba(6,30,26,.5)}
-#seatInv .note{margin:8px 0 0;font-size:13px;color:#cfe3d7;min-height:1em}
-@media (max-width:1040px){
-  #seatInv{left:0!important;right:0;top:auto!important;bottom:0;width:100%}
-  #seatInv::before{display:none}
-  #seatInv .tab{border-width:1.5px 0 0;animation:sheetUp .36s cubic-bezier(.2,.9,.25,1) both;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-  @keyframes sheetUp{0%{transform:translateY(100%)}100%{transform:none}}
-}
 #lobby .invite{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px 16px;border:1.5px solid #c9a55a;box-shadow:inset 0 0 0 4px rgba(6,30,26,.9),inset 0 0 0 5px rgba(226,194,122,.45);background:rgba(3,28,20,.45)}
 #lobby .il{font:600 11px var(--body);letter-spacing:.22em;text-transform:uppercase;color:#d8b76a}
 #lobby .invite .big{font:600 46px/1 Oswald,var(--display);letter-spacing:.24em;color:#ffe9a6;text-shadow:0 0 12px rgba(247,221,146,.55);padding-left:.24em}
-#lobby .cp{min-height:36px;padding:6px 16px;font-size:13px;border-color:rgba(216,183,106,.6);color:#f3d891}
+#lobby .cp{min-height:40px;padding:6px 18px;font-size:14px;border-color:rgba(216,183,106,.6);color:#f3d891}
+#lobby .cp.go{background:var(--jade);color:#06302a;border-color:transparent;font-weight:700}
+#lobby .lb2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
 #lobby .steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;color:#e2ece5} #lobby .steps b{color:#f3d891;font-weight:600}
 </style>
 <section class="sheet" id="lobby" hidden aria-label="Table lobby">
   <div class="invite">
     <span class="il">Invite code</span>
     <span class="big" id="lobbyCode"></span>
-    <button id="copyCode" class="cp">Copy code</button>
+    <div class="lb2"><button id="copyCode" class="cp go">Copy invite link</button><button id="lobShare" class="cp" hidden>Share access</button></div>
   </div>
   <div id="seats"></div>
   <div class="row"><button class="deco hot" id="startBtn">Deal the tiles</button></div>
   <p class="note" id="lobbyNote"></p>
 </section>
-<aside id="seatInv" aria-label="Invite a friend" hidden>
-  <div class="tab">
-    <div class="sih"><b id="siSeat">Seat 2</b><button id="siClose" aria-label="Close">✕</button></div>
-    <form id="siForm" novalidate>
-      <label for="siName">Who’s pulling up a chair?</label><input id="siName" maxlength="40" autocomplete="off" placeholder="Grandma Rose" aria-describedby="siErr">
-      <label for="siEmail">Where should the invite land?</label><input id="siEmail" type="email" maxlength="120" autocomplete="off" placeholder="rose@example.com" aria-describedby="siErr">
-      <p class="err" id="siErr" aria-live="polite"></p>
-      <button class="deco" id="siWrite">Send invite</button>
-    </form>
-    <div id="siDone" hidden>
-      <p class="ok"><span aria-hidden="true">✓</span> <b id="siDoneMsg"></b></p>
-      <p class="sub" id="siTo"></p>
-      <div class="ib"><a class="lnk" id="siMail" href="#" target="_blank" rel="noopener">Open email again</a><button class="lnk" id="siCopy">Copy invitation</button></div>
-      <button class="acc" id="siAccess" hidden>Give them access</button>
-      <p class="note" id="siNote" aria-live="polite"></p>
-    </div>
-  </div>
-</aside>
+
 
 <style>
 /* the scoreboard, from the owner's design: an ornate gold frame with key-fret corners and jade jewels,
