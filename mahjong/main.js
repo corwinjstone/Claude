@@ -655,6 +655,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   const c = window.claude;
   const offline = () => { $('netNote').textContent = 'Let’s play starts a game against bots.'; };
   if (!c || !c.use) {
+    import('./install.js').then(x => x.setupInstall()).catch(() => {});
     // the public website: Firebase, if this copy of the site has been given its setup keys
     const cfg = await import('./firebase-config.js').then(x => x.default).catch(() => null);
     if (!cfg || !cfg.apiKey) { $('netNote').textContent = 'Let’s play starts a game against bots.'; return; }

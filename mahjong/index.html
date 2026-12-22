@@ -143,6 +143,12 @@ body.focusmode #who2{top:14px}
     <button class="go" id="nmSave">Save</button>
   </form>
 </aside>
+<aside id="installCard" class="ins" role="dialog" aria-labelledby="insT" hidden>
+  <img src="brand/icon192.png" alt="" class="ico">
+  <div class="tx"><h2 id="insT">Play full screen</h2><p id="insP"></p><ol id="insSteps" hidden></ol>
+    <div class="ib"><button class="go" id="insGo" hidden>Install</button><button id="insLater">Not now</button></div></div>
+  <span class="pt" aria-hidden="true"></span>
+</aside>
 <div id="menu" role="menu" aria-label="Game menu" hidden>
   <div class="hd">Room</div>
   <label for="envSel" hidden>Room</label>
@@ -158,6 +164,7 @@ body.focusmode #who2{top:14px}
   <button id="soundBtn" aria-pressed="true">Sound</button>
   <hr>
   <button id="nameBtn">Change my name</button>
+  <button id="installBtn" hidden>Install the app</button>
   <button id="inviteBtn" hidden>Invite players</button>
   <button id="shareBtn" hidden>Share this table</button>
   <button id="commentBtn" hidden>Comments</button>
@@ -210,6 +217,36 @@ body.focusmode #who2{top:14px}
 #avDock .me{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e2c27a,0 0 0 4px #0b3226}
 #avDock .me img{width:100%;height:100%;object-fit:cover;display:block}
 #avDock .me.talk{box-shadow:0 0 0 2px #7fe0b0,0 0 0 4px #0b3226,0 0 14px 3px rgba(127,224,176,.8)}
+
+/* install banner */
+#installCard{position:fixed;z-index:46;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));display:flex;gap:14px;align-items:flex-start;padding:16px 16px 14px;border-radius:16px;background:linear-gradient(#11483a,#082a20);border:1.5px solid #c9a55a;box-shadow:0 0 0 4px rgba(8,42,32,.7),0 18px 40px rgba(0,0,0,.6);color:#f6efd9;animation:insIn .45s cubic-bezier(.2,.8,.2,1)}
+#installCard.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+@keyframes insIn{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
+#installCard .ico{width:56px;height:56px;border-radius:13px;flex:none;box-shadow:0 0 0 1.5px #e2c27a}
+#installCard .tx{flex:1;min-width:0}
+#installCard h2{margin:0 0 4px;font:500 18px Oswald,var(--display);letter-spacing:.06em;text-transform:uppercase;color:#f3d891}
+#installCard p{margin:0 0 10px;font-size:14px;line-height:1.45;color:#e6dcc0}
+#installCard ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+#installCard li{display:flex;gap:10px;align-items:center}
+#installCard li .ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(0,0,0,.28);border:1px solid rgba(216,183,106,.55);color:#f3d891}
+#installCard li .ic svg{width:19px;height:19px}
+#installCard li b{display:block;font-weight:600;font-size:14.5px}
+#installCard li small{display:block;font-size:12.5px;color:#cbbf9f}
+#installCard .ib{display:flex;gap:10px;justify-content:flex-end}
+#installCard .ib button{min-height:40px;padding:0 16px;border-radius:999px}
+#installCard #insGo{font-weight:700}
+#installCard #insLater{background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
+#installCard .pt{display:none;position:absolute;left:50%;width:0;height:0;border:11px solid transparent;transform:translateX(-50%)}
+#installCard.bottom .pt{display:block;bottom:-23px;border-top-color:#c9a55a;animation:bob 1.2s ease-in-out infinite}
+#installCard.top .pt{display:block;top:-23px;left:auto;right:28px;transform:none;border-bottom-color:#c9a55a;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{margin-bottom:-5px;margin-top:-5px}}
+@media (min-width:900px){#installCard:not(.top):not(.bottom){left:auto;right:20px;bottom:20px;transform:none;width:380px;animation-name:insInR}}
+@keyframes insInR{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (max-width:600px){#installCard{padding:12px 12px 10px;gap:10px}#installCard .ico{width:42px;height:42px;border-radius:10px}
+ #installCard h2{font-size:16px;margin-bottom:2px}#installCard p{font-size:13px;margin-bottom:8px}
+ #installCard ol{gap:5px;margin-bottom:6px}#installCard li .ic{width:28px;height:28px;border-radius:7px}#installCard li .ic svg{width:16px;height:16px}
+ #installCard li b{font-size:13.5px}#installCard li small{font-size:11.5px}#installCard .ib button{min-height:36px}}
+@media (prefers-reduced-motion:reduce){#installCard,#installCard .pt{animation:none}}
 /* name editor */
 #namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
 #namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
