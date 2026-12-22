@@ -13,6 +13,8 @@ Live version (Claude artifact): https://claude.ai/artifact/7GnL5oD3MgYifSUMsWGyY
 | `game.js` | Classic Mahjong rules engine (deal, draws, discards, Pung/Kong/Chow, winning hands, scoring) |
 | `scene.js` | The 3D table in three.js: tiles with real relief, rooms, camera moves, touch and mouse controls |
 | `tiles.js` | Loads the tile face artwork |
+| `net-firebase.js` | Online tables on Firebase for the website version (anonymous sign-in, Firestore) |
+| `firebase-config.js` | The Firebase project's public web keys |
 | `faces/` | 42 tile faces: colour (`NN.jpg`), height map (`NN_h.png`) and normal map (`NN_n.jpg`) |
 | `rooms/` | Room backdrops, table woods and the jade texture for tile backs |
 | `brand/` | Logo, wordmark, start-screen artwork and the animated logo layers |
@@ -29,4 +31,6 @@ python3 -m http.server 8000
 
 then open http://localhost:8000.
 
-Practice games against bots work anywhere. Online tables, invites, live camera avatars and voice use Claude artifact capabilities (`db`, `room`, `user`, `camera`, `microphone`, `ui`) and only work when the page runs as a Claude artifact.
+Practice games against bots work anywhere.
+
+Online tables work in two places: inside Claude (the artifact, using Claude's `db` and `user` capabilities) and on the website (GitHub Pages), using Firebase with anonymous sign-in and Firestore. On the website, invitations carry a link with `?table=CODE` that opens straight to the table. Live camera avatars and voice currently work only inside Claude.
