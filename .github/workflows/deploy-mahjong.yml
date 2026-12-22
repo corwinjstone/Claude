@@ -1,0 +1,32 @@
+name: Deploy Mahjong at the Jade Table to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mahjong/**'
+      - '.github/workflows/deploy-mahjong.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-mahjong
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy the game's static files to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./mahjong
+          exclude_assets: 'README.md'
+          destination_dir: mahjong
+          keep_files: true
+          commit_message: 'Deploy Mahjong at the Jade Table to GitHub Pages'
