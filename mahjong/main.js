@@ -28,6 +28,7 @@ if (!stage) toast('The 3D table could not start in this browser.');
 
 let myOrder = [];
 var callLog = [], logSeen = 0, logKeys = new Set();
+var NET = 'claude';   // 'claude' inside Claude; 'firebase' on the public website
 var AV = { room: null, roomName: '', joining: false, stream: null, cam: false, mic: false, seat: -1, st: null,
   frames: {}, lastFrame: {}, talkUntil: {}, avEls: {}, ctl: null, vTimer: 0, actx: null, pctx: null, proc: null, next: {}, hang: 0 };
 let db = null, canWrite = true, table = null, sel = null, lastCall = -1, lastN = -1, nAt = 0, pendingCode = null;
@@ -387,6 +388,11 @@ async function sit(i) {
   const t = table, ref = t.ref;
   const mineElsewhere = st => { const o = {}; for (let j = 0; j < 4; j++) if (j !== i && st.seats[j] && st.seats[j].uid === uid) o[j] = null; return o; };
   if (!ref) return;
+  if (ref.claimSeat) {
+    try { const ok = await ref.claimSeat(i, { uid, name: nick(), bot: false }); if (!ok) toast('That seat was just taken.'); }
+    catch (e) { writeErr(); }
+    return;
+  }
   try {
     // short lease so two people cannot take the same seat at the same moment
     const lease = await ref.acquire({ holder: uid, ttlMs: 4000 });
@@ -655,7 +661,24 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 (async () => {
   const c = window.claude;
   const offline = () => { $('netNote').textContent = 'Online tables work on the published page when you are signed in to Claude. Practice works anywhere.'; };
-  if (!c || !c.use) { offline(); return; }
+  if (!c || !c.use) {
+    // the public website: Firebase, if this copy of the site has been given its setup keys
+    const cfg = await import('./firebase-config.js').then(x => x.default).catch(() => null);
+    if (!cfg || !cfg.apiKey) { $('netNote').textContent = 'Practice against bots below. Online tables aren’t set up on this copy of the game.'; return; }
+    try {
+      const { startFirebase } = await import('./net-firebase.js');
+      const fb = await startFirebase(cfg);
+      db = fb.db; uid = fb.uid; canWrite = true; NET = 'firebase';
+    } catch (e) { $('netNote').textContent = 'Couldn’t reach online tables just now. Practice works, and you can reload to try again.'; return; }
+    $('createBtn').disabled = false; $('joinBtn').disabled = false;
+    const invited = (new URLSearchParams(location.search).get('table') || '').toUpperCase();
+    if (/^[A-Z]{4}$/.test(invited)) {
+      $('code').value = invited;
+      $('netNote').textContent = 'You’re invited to table ' + invited + '. Type your name above, then tap Join with code.';
+    } else $('netNote').textContent = 'Online tables are ready. Create one and invite your family.';
+    if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode)); else render();
+    return;
+  }
   let d = null, u = null;
   try { [d, u] = await Promise.all([c.use('db'), c.use('user')]); } catch (e) { /* treated as offline */ }
   if (u) {
@@ -960,8 +983,9 @@ setInterval(() => { const now = performance.now(); for (const s in AV.avEls) { c
 
 // ---------- inviting players: the table code, Claude's Share for access, and a ready-to-send invitation ----------
 const GAME_URL = 'https://claude.ai/artifact/7GnL5oD3MgYifSUMsWGyYK';
+const gameLink = () => NET === 'firebase' ? location.origin + location.pathname + '?table=' + curCode() : GAME_URL;
 const curCode = () => (table && !table.local && table.state && table.state.code) || '';
-function invitationText() { const c = curCode(); return 'Come play Mahjong with me at the Jade Table! Open ' + GAME_URL + ', tap Join with code, and enter ' + c + '.'; }
+function invitationText() { const c = curCode(); return NET === 'firebase' ? 'Come play Mahjong with me at the Jade Table! Tap ' + gameLink() + ', type your name and tap Join with code.' : 'Come play Mahjong with me at the Jade Table! Open ' + GAME_URL + ', tap Join with code, and enter ' + c + '.'; }
 async function copyInvite(noteEl) {
   const t = invitationText();
   try { await navigator.clipboard.writeText(t); toast('Invitation copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = 'Copied. Paste it into a text or email.'; }
@@ -1013,8 +1037,9 @@ function inviteEmail(name, seat) {
     'Hi ' + first + ',', '',
     'The tiles are shuffled, the tea is (virtually) hot, and I’ve saved you Seat ' + (seat + 1) + ' at my Mahjong table.', '',
     'Here’s how to pull up a chair:',
-    '1. Open the game: ' + GAME_URL,
-    '2. Tap “Join with code” and enter ' + code,
+    ...(NET === 'firebase'
+      ? ['1. Tap your invitation: ' + gameLink(), '2. Type your name and tap “Join with code” (your code, ' + code + ', is already filled in)']
+      : ['1. Open the game: ' + GAME_URL, '2. Tap “Join with code” and enter ' + code]),
     '3. Take Seat ' + (seat + 1) + ', then turn on your camera and mic so we can see and hear each other.', '',
     'Bring your best poker face. The dragons are watching.', '', me,
   ].join('\n');
