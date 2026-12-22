@@ -342,7 +342,7 @@ function renderResult(st, me) {
 }
 
 function renderLobby(st) {
-  const sig = JSON.stringify([st.seats, st.host, uid, canWrite, st.invites || null]);
+  const sig = JSON.stringify([st.seats, st.host, uid, canWrite]);
   if (sig === lobbySig) return;
   lobbySig = sig;
   $('lobbyCode').textContent = st.code;
@@ -350,32 +350,17 @@ function renderLobby(st) {
   const seated = [0, 1, 2, 3].some(j => st.seats[j] && st.seats[j].uid === uid);
   for (let i = 0; i < 4; i++) {
     const p = st.seats[i], meHere = p && p.uid === uid;
-    const inv = !p && st.invites && st.invites[i] && st.invites[i].name;
-    const open = !p && seated;
-    const r = h('div', { className: 'cell' + (meHere ? ' me' : '') + (open ? ' open' : '') + (seatInv === i ? ' active' : '') });
-    r.dataset.seat = i;
+    const r = h('div', { className: 'cell' + (meHere ? ' me' : '') });
     const who = h('span', { className: 'who2' });
     if (p) who.append(h('span', { className: 'nm' }, nameOf(st, i), ...(meHere ? [h('i', { textContent: 'YOU' })] : [])));
-    else if (inv) who.append(h('span', { className: 'nm', textContent: inv }), h('span', { className: 'hint', textContent: open ? 'Tap to invite again' : 'Seat saved' }));
-    else who.append(h('span', { className: 'nm', textContent: 'Open seat' }), ...(open ? [h('span', { className: 'hint', textContent: 'Tap to invite a friend' })] : []));
+    else who.append(h('span', { className: 'nm open', textContent: 'Open seat' }));
     r.append(h('span', { className: 'no', textContent: String(i + 1) }), who);
     const acts = h('span', { className: 'acts' });
-    if (!p && inv) {
-      const x = h('button', { textContent: '✕', title: 'Cancel invite' }); x.setAttribute('aria-label', 'Cancel invite for ' + inv);
-      x.addEventListener('click', e => { e.stopPropagation(); patch({ invites: { [i]: null } }); });
-      r.append(h('span', { className: 'wait' }, h('span', { className: 'dots' }, h('i'), h('i'), h('i')), h('span', {}, 'Invited, waiting for ', h('b', { textContent: inv.split(/\s+/)[0] })), ...(host || seated ? [x] : [])));
-    }
     if (!p && canWrite && !seated) acts.append(btn('Sit here', 'go', () => sit(i)));
-    if (!p && !inv && host) acts.append(btn('Add bot', '', () => patch({ seats: { [i]: { uid: 'bot' + i, name: 'Bot ' + (i + 1), bot: true } } })));
+    if (!p && host) acts.append(btn('Add bot', '', () => patch({ seats: { [i]: { uid: 'bot' + i, name: 'Bot ' + (i + 1), bot: true } } })));
     if (p && p.bot && host) acts.append(btn('Remove', '', () => patch({ seats: { [i]: null } })));
     if (meHere) acts.append(btn('Stand up', '', () => patch({ seats: { [i]: null } })));
-    acts.querySelectorAll('button').forEach(b2 => b2.addEventListener('click', e => e.stopPropagation()));
     if (acts.children.length) r.append(acts);
-    if (open) {
-      r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('aria-label', 'Invite a friend to seat ' + (i + 1));
-      r.addEventListener('click', () => openSeatInvite(i, r));
-      r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSeatInvite(i, r); } });
-    }
     rows.push(r);
   }
   $('seats').replaceChildren(...rows);
@@ -690,7 +675,9 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   db = d;
   if (!db) { offline(); return; }
   $('createBtn').disabled = !canWrite; $('joinBtn').disabled = false;
-  $('netNote').textContent = canWrite
+  const hashCode = (location.hash.match(/^#table-([a-z]{4})$/i) || [])[1];
+  if (hashCode) { $('code').value = hashCode.toUpperCase(); $('netNote').textContent = 'You’re invited to table ' + hashCode.toUpperCase() + '. Type your name above, then tap Join with code.'; }
+  else $('netNote').textContent = canWrite
     ? 'Online tables are ready. Each player needs access to this page with permission to contribute.'
     : 'You can watch tables. To play, ask the owner for permission to contribute.';
   if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode));
@@ -714,7 +701,7 @@ function openShare() { if (shareCtl && shareState) shareCtl.set({ open: !shareSt
   try {
     const ui = window.claude && window.claude.use ? await window.claude.use('ui') : null;
     if (!ui) return;
-    shareCtl = await ui.share({ at: $('menuBtn'), change(x) { shareState = x; for (const id of ['shareBtn', 'invShare']) $(id).hidden = !x; } });
+    shareCtl = await ui.share({ at: $('menuBtn'), change(x) { shareState = x; for (const id of ['shareBtn', 'invShare', 'lobShare']) $(id).hidden = !x; } });
     $('shareBtn').addEventListener('click', openShare);
     const b = $('commentBtn'); let cs = null;
     const cc = await ui.comment({ at: $('menuBtn'), change(x) { cs = x; b.hidden = !x; } });
@@ -788,11 +775,7 @@ function syncPlayView() {
 }
 
 // copy the invite code (clipboard writes are allowed from a click)
-$('copyCode').addEventListener('click', async () => {
-  const code = $('lobbyCode').textContent.trim();
-  try { await navigator.clipboard.writeText(code); toast('Invite code ' + code + ' copied.'); }
-  catch (e) { toast('Copy isn’t available here. The code is ' + code + '.'); }
-});
+$('copyCode').addEventListener('click', () => copyLink($('lobbyNote')));
 
 // keep the name and its pencil centred in the plaque: the field is sized to the name it holds
 {
@@ -983,13 +966,12 @@ setInterval(() => { const now = performance.now(); for (const s in AV.avEls) { c
 
 // ---------- inviting players: the table code, Claude's Share for access, and a ready-to-send invitation ----------
 const GAME_URL = 'https://claude.ai/artifact/7GnL5oD3MgYifSUMsWGyYK';
-const gameLink = () => NET === 'firebase' ? location.origin + location.pathname + '?table=' + curCode() : GAME_URL;
+const gameLink = () => NET === 'firebase' ? location.origin + location.pathname + '?table=' + curCode() : GAME_URL + '#table-' + curCode().toLowerCase();
 const curCode = () => (table && !table.local && table.state && table.state.code) || '';
-function invitationText() { const c = curCode(); return NET === 'firebase' ? 'Come play Mahjong with me at the Jade Table! Tap ' + gameLink() + ', type your name and tap Join with code.' : 'Come play Mahjong with me at the Jade Table! Open ' + GAME_URL + ', tap Join with code, and enter ' + c + '.'; }
-async function copyInvite(noteEl) {
-  const t = invitationText();
-  try { await navigator.clipboard.writeText(t); toast('Invitation copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = 'Copied. Paste it into a text or email.'; }
-  catch (e) { if (noteEl) noteEl.textContent = t; toast('Copy isn’t available here. The invitation is shown below.'); }
+async function copyLink(noteEl) {
+  const link = gameLink();
+  try { await navigator.clipboard.writeText(link); toast('Invite link copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = ''; }
+  catch (e) { if (noteEl) noteEl.textContent = link; toast('Copy isn’t available here. The link is shown so you can copy it.'); }
 }
 function openInvite() {
   const c = curCode(); if (!c) { toast('Create a table first, then invite players to it.'); return; }
@@ -998,82 +980,8 @@ function openInvite() {
 }
 $('inviteBtn').addEventListener('click', openInvite);
 $('invClose').addEventListener('click', () => { $('invite').hidden = true; });
-$('invShare').addEventListener('click', openShare);
-$('invCopy').addEventListener('click', () => copyInvite($('invNote')));
+$('invShare').addEventListener('click', openShare); $('lobShare').addEventListener('click', openShare);
+$('invCopy').addEventListener('click', () => copyLink($('invNote')));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('invite').hidden) $('invite').hidden = true; });
 setInterval(() => { $('inviteBtn').hidden = !curCode(); }, 800);
 
-// ---------- invite a friend to a seat: a tab slides out beside that seat with their name and email ----------
-var seatInv = -1;
-function placeTab(cell) {
-  const tab = $('seatInv');
-  if (innerWidth <= 1040 || !cell) { tab.style.left = ''; tab.style.top = ''; return; }
-  const L = $('lobby').getBoundingClientRect(), r = cell.getBoundingClientRect(), gap = 26;
-  const left = L.right + gap, th = tab.offsetHeight || 260, cy = r.top + r.height / 2;
-  const top = Math.max(70, Math.min(innerHeight - th - 12, cy - th / 2));
-  tab.style.left = left + 'px'; tab.style.top = top + 'px';
-  tab.style.setProperty('--bw', (left - r.right + 2) + 'px');
-  tab.style.setProperty('--by', Math.max(22, Math.min(th - 22, cy - top)) + 'px');
-}
-function openSeatInvite(i, cell) {
-  seatInv = i; const tab = $('seatInv');
-  document.querySelectorAll('#seats .cell').forEach(c => c.classList.toggle('active', +c.dataset.seat === i));
-  $('siSeat').textContent = 'Seat ' + (i + 1);
-  const st = table && table.state, prev = st && st.invites && st.invites[i] && st.invites[i].name;
-  $('siName').value = prev || ''; $('siEmail').value = '';
-  $('siDone').hidden = true; $('siForm').hidden = false; $('siErr').textContent = '';
-  tab.hidden = true; void tab.offsetWidth; tab.hidden = false;
-  placeTab(cell); requestAnimationFrame(() => placeTab(cell));
-  $('siName').focus({ preventScroll: true });
-}
-function closeSeatInvite() {
-  $('seatInv').hidden = true; seatInv = -1;
-  document.querySelectorAll('#seats .cell.active').forEach(c => c.classList.remove('active'));
-}
-function inviteEmail(name, seat) {
-  const me = nick(), code = curCode(), first = name.split(/\s+/)[0];
-  const subject = me + ' saved you a seat at the Jade Table';
-  const body = [
-    'Hi ' + first + ',', '',
-    'The tiles are shuffled, the tea is (virtually) hot, and I’ve saved you Seat ' + (seat + 1) + ' at my Mahjong table.', '',
-    'Here’s how to pull up a chair:',
-    ...(NET === 'firebase'
-      ? ['1. Tap your invitation: ' + gameLink(), '2. Type your name and tap “Join with code” (your code, ' + code + ', is already filled in)']
-      : ['1. Open the game: ' + GAME_URL, '2. Tap “Join with code” and enter ' + code]),
-    '3. Take Seat ' + (seat + 1) + ', then turn on your camera and mic so we can see and hear each other.', '',
-    'Bring your best poker face. The dragons are watching.', '', me,
-  ].join('\n');
-  return { subject, body };
-}
-var lastInvite = null;
-$('siWrite').addEventListener('click', e => {
-  e.preventDefault();
-  const name = $('siName').value.trim(), email = $('siEmail').value.trim();
-  if (!name) { $('siErr').textContent = 'Add their name first.'; $('siName').focus(); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('siErr').textContent = 'That email address doesn’t look right.'; $('siEmail').focus(); return; }
-  const { subject, body } = inviteEmail(name, seatInv);
-  const href = 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  lastInvite = { email, subject, body };
-  $('siMail').href = href;
-  // hand the invitation to their email app right away (from this tap)
-  const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
-  // mark the seat at the table: their name only, the email address is never saved
-  if (canWrite && seatInv >= 0 && table && !table.local) patch({ invites: { [seatInv]: { name: name.slice(0, 24) } } });
-  $('siDoneMsg').textContent = 'Invitation ready for ' + name.split(/\s+/)[0];
-  $('siTo').textContent = 'Your email app opened with it, addressed to ' + email + '. Hit send there.';
-  $('siAccess').hidden = !(shareCtl && shareState);
-  $('siForm').hidden = true; $('siDone').hidden = false; $('siNote').textContent = '';
-  requestAnimationFrame(() => placeTab(document.querySelector('#seats .cell.active')));
-});
-['siName', 'siEmail'].forEach(id => $(id).addEventListener('input', () => { $('siErr').textContent = ''; }));
-$('siCopy').addEventListener('click', async () => {
-  if (!lastInvite) return;
-  const t = 'To: ' + lastInvite.email + '\nSubject: ' + lastInvite.subject + '\n\n' + lastInvite.body;
-  try { await navigator.clipboard.writeText(t); $('siNote').textContent = 'Copied. Paste it into a new email or text.'; } catch (e) { $('siNote').textContent = 'Copy isn’t available here.'; }
-});
-$('siAccess').addEventListener('click', () => { openShare(); $('siNote').textContent = 'Add them in the sharing panel, with permission to contribute.'; });
-$('siClose').addEventListener('click', closeSeatInvite);
-addEventListener('resize', () => { if (!$('seatInv').hidden) placeTab(document.querySelector('#seats .cell.active')); });
-// the invite form belongs to the lobby: close it when the lobby goes away
-setInterval(() => { if ($('lobby').hidden && !$('seatInv').hidden) closeSeatInvite(); }, 500);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('seatInv').hidden) closeSeatInvite(); });
