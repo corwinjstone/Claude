@@ -543,15 +543,15 @@ $('practiceBtn').addEventListener('click', () => {
   openTable(null, st);
 });
 $('createBtn').addEventListener('click', async () => {
-  if (!db) return;
+  const invited = $('code').value.trim().toUpperCase();
+  if (db && /^[A-Z]{4}$/.test(invited)) { openTable(db.doc('tables/' + invited)); return; }
+  if (!db) { $('practiceBtn').click(); return; }
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
   const st = G.newTable(code, uid);
   st.seats[0] = { uid, name: nick(), bot: false };
-  $('createBtn').disabled = true;
   try { const ref = db.doc('tables/' + code); await ref.set(st); openTable(ref, st); }
   catch (e) { toast('Could not create a table. You need permission to contribute to this page.'); }
-  $('createBtn').disabled = !canWrite;
 });
 $('joinBtn').addEventListener('click', () => {
   const code = $('code').value.trim().toUpperCase();
@@ -645,22 +645,22 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 (async () => {
   const c = window.claude;
-  const offline = () => { $('netNote').textContent = 'Online tables work on the published page when you are signed in to Claude. Practice works anywhere.'; };
+  const offline = () => { $('netNote').textContent = 'Let’s play starts a game against bots.'; };
   if (!c || !c.use) {
     // the public website: Firebase, if this copy of the site has been given its setup keys
     const cfg = await import('./firebase-config.js').then(x => x.default).catch(() => null);
-    if (!cfg || !cfg.apiKey) { $('netNote').textContent = 'Practice against bots below. Online tables aren’t set up on this copy of the game.'; return; }
+    if (!cfg || !cfg.apiKey) { $('netNote').textContent = 'Let’s play starts a game against bots.'; return; }
     try {
       const { startFirebase } = await import('./net-firebase.js');
       const fb = await startFirebase(cfg);
       db = fb.db; uid = fb.uid; canWrite = true; NET = 'firebase';
     } catch (e) { $('netNote').textContent = 'Couldn’t reach online tables just now. Practice works, and you can reload to try again.'; return; }
-    $('createBtn').disabled = false; $('joinBtn').disabled = false;
+    $('joinBtn').disabled = false;
     const invited = (new URLSearchParams(location.search).get('table') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(invited)) {
       $('code').value = invited;
-      $('netNote').textContent = 'You’re invited to table ' + invited + '. Type your name above, then tap Join with code.';
-    } else $('netNote').textContent = 'Online tables are ready. Create one and invite your family.';
+      $('netNote').textContent = 'You’re invited to table ' + invited + '. Type your name, then tap Let’s play.';
+    } else $('netNote').textContent = '';
     if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode)); else render();
     return;
   }
@@ -674,12 +674,10 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   }
   db = d;
   if (!db) { offline(); return; }
-  $('createBtn').disabled = !canWrite; $('joinBtn').disabled = false;
+  $('joinBtn').disabled = false;
   const hashCode = (location.hash.match(/^#table-([a-z]{4})$/i) || [])[1];
-  if (hashCode) { $('code').value = hashCode.toUpperCase(); $('netNote').textContent = 'You’re invited to table ' + hashCode.toUpperCase() + '. Type your name above, then tap Join with code.'; }
-  else $('netNote').textContent = canWrite
-    ? 'Online tables are ready. Each player needs access to this page with permission to contribute.'
-    : 'You can watch tables. To play, ask the owner for permission to contribute.';
+  if (hashCode) { $('code').value = hashCode.toUpperCase(); $('netNote').textContent = 'You’re invited to table ' + hashCode.toUpperCase() + '. Type your name, then tap Let’s play.'; }
+  else $('netNote').textContent = canWrite ? '' : 'You can watch tables. To play, ask the owner for permission to contribute.';
   if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode));
   else render();
 })();
@@ -793,22 +791,18 @@ $('copyCode').addEventListener('click', () => copyLink($('lobbyNote')));
   fit();
 }
 
-// the opening sequence: replayed each time the start screen appears; tap anywhere to skip to the end
-var introTimer = 0;
+// the opening: the room fades up and the crest fades in large, then settles; replayed each time; tap to skip
 function playLogo() {
-  const lg = $('lgo'), it = $('intro'); if (!lg || !it) return;
-  lg.querySelectorAll('.strip i').forEach(i => { i.style.backgroundImage = 'url(faces/' + String(Math.floor(Math.random() * 42)).padStart(2, '0') + '.jpg)'; });
-  lg.classList.remove('go'); it.classList.remove('play'); void it.offsetWidth;
-  it.classList.add('play');
-  clearTimeout(introTimer); introTimer = setTimeout(() => lg.classList.add('go'), 420);
+  const it = $('intro'); if (!it) return;
+  it.classList.remove('play'); void it.offsetWidth; it.classList.add('play');
 }
 function skipIntro() {
-  const it = $('intro'), lg = $('lgo'); if (!it || !it.classList.contains('play')) return;
-  clearTimeout(introTimer); lg.classList.add('go');
-  requestAnimationFrame(() => { for (const a of it.getAnimations({ subtree: true })) { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations !== Infinity) a.finish(); } });
+  const it = $('intro'); if (!it || !it.classList.contains('play')) return;
+  for (const a of it.getAnimations({ subtree: true })) { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations !== Infinity) a.finish(); }
 }
 $('intro').addEventListener('pointerdown', skipIntro);
 document.addEventListener('keydown', e => { if (!$('intro').hidden && e.key !== 'Tab') skipIntro(); });
+$('haveCode').addEventListener('click', () => { const r = $('codeRow'), open = r.hidden; r.hidden = !open; $('haveCode').setAttribute('aria-expanded', String(open)); if (open) $('code').focus(); });
 playLogo();
 
 // ---------- live camera and voice at the table ----------
