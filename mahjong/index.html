@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jade table Mahjong</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mahjong">
+<meta name="theme-color" content="#082a20">
+<link rel="apple-touch-icon" href="brand/icon180.png">
 <meta name="claude:search" content="A 3D multiplayer Mahjong table for two to four players on separate phones or computers. Players create or join a table with a code, take a seat, and play classic Mahjong with ivory and jade tiles from a first-person seat view. Three rooms to sit in: a café, a kitchen and a backyard by the pool. Includes practice against bots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -124,8 +131,17 @@ body.focusmode #who2{top:14px}
     <p class="code" id="invCode"></p>
     <p class="hint2" id="invHint">Send this link by text or email. It opens the game with your table code filled in.</p>
     <div class="ib"><button class="go" id="invCopy">Copy invite link</button><button id="invShare" hidden>Share access</button></div>
+    <button id="invBot" hidden>Seat a bot here instead</button>
     <p class="note" id="invNote"></p>
   </div>
+</aside>
+<aside id="namePanel" class="plq" aria-labelledby="nmH" hidden>
+  <form class="in" id="nameForm" novalidate>
+    <div class="lh"><span id="nmH">Your name at the table</span><button type="button" id="nmClose" aria-label="Close">✕</button></div>
+    <label for="nmIn" class="vh">Your name</label><input id="nmIn" maxlength="16" autocomplete="nickname" aria-describedby="nmErr">
+    <p class="err" id="nmErr" aria-live="polite"></p>
+    <button class="go" id="nmSave">Save</button>
+  </form>
 </aside>
 <div id="menu" role="menu" aria-label="Game menu" hidden>
   <div class="hd">Room</div>
@@ -141,6 +157,7 @@ body.focusmode #who2{top:14px}
   <button id="tiltBtn" aria-pressed="false" title="Move the view by tilting this device">Tilt view</button>
   <button id="soundBtn" aria-pressed="true">Sound</button>
   <hr>
+  <button id="nameBtn">Change my name</button>
   <button id="inviteBtn" hidden>Invite players</button>
   <button id="shareBtn" hidden>Share this table</button>
   <button id="commentBtn" hidden>Comments</button>
@@ -170,6 +187,38 @@ body.focusmode #who2{top:14px}
 .who .avb[aria-pressed="true"]{background:linear-gradient(135deg,#2f9a6e,#145a40);color:#fff6d6;border-color:#e2c27a}
 .who .avb[aria-pressed="false"]{position:relative} .who .avb[aria-pressed="false"]::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:2px;background:#f0a48b;transform:rotate(-40deg)}
 .who:has(.av:not([hidden])){padding-left:12px}
+
+/* ---- clean table: other players shrink to small avatars; tap one to open its name and score ---- */
+.who{cursor:pointer;transition:padding .2s}
+.who.mini{padding:0;gap:0;clip-path:none;background:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.who.mini::before,.who.mini::after{display:none}
+.who.mini b,.who.mini .s,.who.mini .w{display:none}
+.who .ini{display:none}
+.who.mini .ini{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font:22px/1 var(--display);color:#f6e7b8;background:radial-gradient(circle at 35% 30%,#2f9a6e,#11563c 60%,#082a20);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 0 0 2px #0b3226,0 0 0 3.5px #e2c27a}
+.who.mini .av:not([hidden]) ~ .ini{display:none}
+.who.mini.turn .ini{animation:miniTurn 1.6s ease-in-out infinite}
+.who.mini .w{width:46px;height:46px;font-size:21px;box-shadow:inset 0 0 0 1px rgba(90,60,15,.6),0 0 0 2px #0b3226,0 0 0 3.5px #e2c27a}
+.who.mini .av{width:52px;height:52px;margin:0}
+.who.mini.turn{animation:none} .who.mini.turn .w,.who.mini.turn .av{animation:miniTurn 1.6s ease-in-out infinite}
+@keyframes miniTurn{0%,100%{filter:drop-shadow(0 0 0 rgba(247,221,146,0))}50%{filter:drop-shadow(0 0 10px rgba(247,221,146,.95))}}
+#who1.mini{right:12px} #who3.mini{left:12px}
+#avDock{position:fixed;z-index:5;left:12px;bottom:84px;display:flex;gap:8px}
+#avDock .avb{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(6,30,26,.75);border:1px solid rgba(216,183,106,.6);color:#f3d891}
+#avDock .avb svg{width:19px;height:19px}
+#avDock .avb[aria-pressed="true"]{background:linear-gradient(135deg,#2f9a6e,#145a40);color:#fff6d6;border-color:#e2c27a}
+#avDock .avb[aria-pressed="false"]{position:relative} #avDock .avb[aria-pressed="false"]::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:#f0a48b;transform:rotate(-40deg)}
+#avDock .me{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e2c27a,0 0 0 4px #0b3226}
+#avDock .me img{width:100%;height:100%;object-fit:cover;display:block}
+#avDock .me.talk{box-shadow:0 0 0 2px #7fe0b0,0 0 0 4px #0b3226,0 0 14px 3px rgba(127,224,176,.8)}
+/* name editor */
+#namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
+#namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
+#namePanel .lh{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1.5px solid #c9a55a;font:500 17px Oswald,var(--display);letter-spacing:.08em;text-transform:uppercase;color:#f3d891}
+#namePanel .lh button{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
+#namePanel input{width:100%;min-height:46px;font:600 18px var(--body);background:rgba(0,0,0,.3);border:1px solid rgba(216,183,106,.45);border-radius:8px;padding:8px 12px;color:#f6efd9}
+#namePanel .err{margin:0;min-height:1em;font-size:13px;color:#f0a48b}
+#namePanel .go{min-height:46px;font-weight:700}
+#invite #invBot{min-height:0;padding:0;border:0;background:none;color:#f3d891;text-decoration:underline;font-size:13px;margin:10px auto 0;display:block}
 #who2{top:74px;left:50%;transform:translateX(-50%)} #who3{top:34%;left:10px} #who1{top:34%;right:10px} #who0{bottom:78px;left:50%;transform:translateX(-50%)}
 #callout{position:fixed;z-index:6;left:50%;top:38%;transform:translate(-50%,-50%);font:clamp(40px,9vw,84px) var(--display);color:var(--ivory);text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}
 
@@ -223,6 +272,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 <div class="who plq" id="who2" hidden></div><div class="who plq" id="who3" hidden></div><div class="who plq" id="who1" hidden></div><div class="who plq" id="who0" hidden></div>
 <div id="callout" aria-live="polite"></div>
 <div id="actions"></div>
+<div id="avDock" hidden></div>
 <div id="pip" class="plq" role="status" aria-live="polite"><div class="in" id="pipIn"></div></div>
 <div id="toast" role="status" hidden></div>
 <style>
@@ -253,126 +303,53 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 #code{text-transform:uppercase;letter-spacing:.25em;font-weight:700;max-width:130px}
 </style>
 <style>
-/* start screen: the owner's design is the picture; the real name field and buttons sit exactly on its frames */
-#intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:#0b0f0c}
-#intro::before{content:"";position:absolute;inset:-40px;background:url(brand/start.jpg) center/cover;filter:blur(24px) brightness(.45)}
-#intro .stg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(178vw,127.3dvh);aspect-ratio:1141/896;background:url(brand/startBase.jpg) center/100% 100%;container-type:inline-size}
-
-/* the logo comes to life: the plate settles, dragons crawl out from the title, letters flip over like tiles,
-   the ribbon unfurls, and the four tiles spin in like slot reels before clunking into place */
-#intro .lgo{position:absolute;left:25.416%;top:2.232%;width:49.08%;height:39.06%;perspective:900px;pointer-events:none}
-#intro .lgo .lb{position:absolute;inset:0;width:100%;height:100%}
-#intro .lgo .pc{position:absolute;display:block}
-#intro .lgo .reel{overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%}
-#intro .lgo .strip{position:absolute;left:0;top:0;width:100%;height:900%;display:flex;flex-direction:column}
-#intro .lgo .strip>*{flex:1 0 11.111%;width:100%;height:11.111%;object-fit:cover;background:#efe4ca center/cover no-repeat;display:block}
-#intro .lgo .shine{position:absolute;left:21%;top:28.5%;width:56%;height:22%;mix-blend-mode:overlay;opacity:0;background:linear-gradient(100deg,transparent 30%,rgba(255,236,170,.85) 50%,transparent 70%) -120% 0/60% 100% no-repeat}
-#intro .lgo.go .lb{animation:lgBase .7s cubic-bezier(.2,.8,.2,1) both}
-#intro .lgo.go .dTL{animation:crawlL 1.7s .25s cubic-bezier(.3,.6,.2,1) both}
-#intro .lgo.go .dTR{animation:crawlR 1.7s .25s cubic-bezier(.3,.6,.2,1) both}
-#intro .lgo.go .dL{animation:sideL 1.4s .55s cubic-bezier(.3,.6,.2,1) both}
-#intro .lgo.go .dR{animation:sideR 1.4s .55s cubic-bezier(.3,.6,.2,1) both}
-#intro .lgo.go .lt{transform-origin:50% 50%;backface-visibility:hidden;animation:flip .62s calc(.75s + var(--i) * .1s) cubic-bezier(.25,.9,.3,1.25) both}
-#intro .lgo.go .rib{transform-origin:50% 50%;animation:unfurl .7s .45s cubic-bezier(.2,.9,.3,1.2) both}
-#intro .lgo.go .reel{animation:pop .3s calc(.35s + var(--i) * .08s) ease-out both}
-#intro .lgo.go .strip{animation:spin calc(2.1s + var(--i) * .35s) .35s cubic-bezier(.12,.7,.3,1.08) both}
-#intro .lgo.go .shine{animation:shine 7s 3.4s ease-in-out infinite}
-@keyframes lgBase{0%{filter:brightness(.55);transform:scale(.97)}100%{filter:none;transform:none}}
-@keyframes crawlL{0%{opacity:0;transform:translate(34%,78%) rotate(12deg) scale(.82)}12%{opacity:1}35%{transform:translate(24%,52%) rotate(-7deg) scale(.9)}60%{transform:translate(12%,26%) rotate(5deg) scale(.96)}82%{transform:translate(3%,6%) rotate(-2deg)}100%{opacity:1;transform:none}}
-@keyframes crawlR{0%{opacity:0;transform:translate(-34%,78%) rotate(-12deg) scale(.82)}12%{opacity:1}35%{transform:translate(-24%,52%) rotate(7deg) scale(.9)}60%{transform:translate(-12%,26%) rotate(-5deg) scale(.96)}82%{transform:translate(-3%,6%) rotate(2deg)}100%{opacity:1;transform:none}}
-@keyframes sideL{0%{opacity:0;transform:translate(62%,4%) rotate(-10deg) scale(.85)}20%{opacity:1}45%{transform:translate(34%,-6%) rotate(6deg)}75%{transform:translate(10%,2%) rotate(-3deg)}100%{opacity:1;transform:none}}
-@keyframes sideR{0%{opacity:0;transform:translate(-62%,4%) rotate(10deg) scale(.85)}20%{opacity:1}45%{transform:translate(-34%,-6%) rotate(-6deg)}75%{transform:translate(-10%,2%) rotate(3deg)}100%{opacity:1;transform:none}}
-@keyframes flip{0%{opacity:0;transform:rotateY(-95deg)}15%{opacity:1}60%{filter:brightness(1.35)}100%{opacity:1;transform:none;filter:none}}
-@keyframes unfurl{0%{opacity:0;transform:scaleX(0)}30%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes pop{0%{opacity:0;transform:translateY(14%)}100%{opacity:1;transform:none}}
-@keyframes spin{0%{transform:translateY(-88.889%);filter:blur(1.6px)}80%{filter:blur(0)}100%{transform:translateY(0);filter:none}}
-@keyframes shine{0%,72%{opacity:0;background-position:-120% 0}76%{opacity:1}100%{opacity:0;background-position:220% 0}}
-
-/* ---- the opening: dark, the logo huge and alive, then the camera pulls back and the table sets itself ---- */
-#intro .fr{position:absolute;display:block;pointer-events:none}
-#intro{--z:2.1}
-@media (max-aspect-ratio:1/1){#intro{--z:1.12}}
-#intro::after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:5}
-#intro.play::after{animation:veil 1.1s ease-out both}
-#intro.play .stg{transform-origin:50% 21.7%;animation:pullback 5s cubic-bezier(.65,0,.25,1) both}
-#intro .lgo::before{content:"";position:absolute;left:-12%;right:-12%;top:-18%;bottom:-10%;background:radial-gradient(closest-side,rgba(255,214,120,.5),rgba(255,190,80,.16) 55%,transparent 75%);opacity:0;pointer-events:none;mix-blend-mode:screen}
-#intro.play .lgo::before{animation:halo 5s ease-in-out both}
-#intro.play .in0,#intro.play .in1,#intro.play .in2,#intro.play .in3,#intro.play .in4,#intro.play .in5,#intro.play .in6{animation:arrive .7s cubic-bezier(.2,.9,.25,1.15) both}
-#intro.play .in0{animation-delay:3.95s} #intro.play .in1{animation-delay:4.2s} #intro.play .in2{animation-delay:4.36s;animation-name:fromL} #intro.play .in3{animation-delay:4.46s;animation-name:fromR}
-#intro.play .in4{animation-delay:4.58s;animation-name:fromL} #intro.play .in5{animation-delay:4.68s;animation-name:fromR} #intro.play .in6{animation-delay:4.95s;animation-name:fade}
-@keyframes veil{0%{opacity:1}100%{opacity:0}}
-@keyframes pullback{0%{transform:translate(-50%,-50%) translateY(28.3%) scale(calc(var(--z) * 1.05))}70%{transform:translate(-50%,-50%) translateY(28.3%) scale(var(--z))}100%{transform:translate(-50%,-50%)}}
-@keyframes halo{0%{opacity:0}10%{opacity:.9}30%{opacity:.25}62%{opacity:.25}70%{opacity:.85}100%{opacity:0}}
-@keyframes arrive{0%{opacity:0;transform:translateY(22%) scale(.9)}100%{opacity:1;transform:none}}
-@keyframes fromL{0%{opacity:0;transform:translateX(-18%)}100%{opacity:1;transform:none}}
-@keyframes fromR{0%{opacity:0;transform:translateX(18%)}100%{opacity:1;transform:none}}
-@keyframes fade{0%{opacity:0}100%{opacity:1}}
-
-/* wide screens: soft, out-of-focus room tones carry the picture's own colours out to the screen edges */
-#intro .ext{position:absolute;top:0;bottom:0;width:66.608%;pointer-events:none;background-size:100% 100%}
-#intro .ext.l{right:100%;background-image:url(brand/extL.jpg)} #intro .ext.r{left:100%;background-image:url(brand/extR.jpg)}
-#intro::before{filter:blur(30px) brightness(.25)}
-#home{position:absolute;inset:0;margin:0;padding:0;background:none;border:0;display:block;transform:none;width:auto;max-height:none}
-#home .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#home .nm,#home .b,#home .code,#home .bots{position:absolute}
-#home .nm{left:26.6%;top:50.6%;width:46.8%;height:8.4%;display:flex;align-items:center;justify-content:center;gap:1.6cqw}
-#home .nm span{font-size:3.2cqw;color:#e3c27a;text-shadow:0 1px 0 #3a2508}
-#home .nm input{width:6ch;max-width:78%;background:transparent;border:0;outline:0;font:700 3.6cqw/1 var(--body);color:#f0d38a;text-align:left;text-shadow:0 1px 0 #3a2508,0 0 10px rgba(247,221,146,.35);min-height:0;padding:0}
+/* start screen: the café, the crest fading and scaling in, then your name and Let's play */
+#intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:#0a0d0b;--lh:min(40vh,52vw)}
+#intro .sbg{position:absolute;inset:-2%;background:url(brand/cafe.jpg) center/cover no-repeat;filter:brightness(.47) saturate(.92)}
+#intro .scol{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:5vh 16px 3vh}
+#intro .slogo{height:var(--lh);width:auto;max-width:94vw;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));flex:none}
+#home{position:relative;inset:auto;width:min(640px,58vw);margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:2.2vh;background:none;border:0;padding:0;transform:none;max-height:none}
+#home #namePanel .vh,.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#home .plaque{position:relative;width:100%;aspect-ratio:627/170;background:url(brand/ctl/plq.png) center/100% 100% no-repeat;container-type:inline-size;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
+#home .nm{position:absolute;left:8%;right:8%;top:24%;bottom:8%;display:flex;align-items:center;justify-content:center;gap:2cqw}
+#home .nm span{font-size:5cqw;color:#e3c27a;text-shadow:0 1px 0 #3a2508}
+#home .nm input{width:6ch;max-width:84%;background:transparent;border:0;outline:0;font:700 6.4cqw/1 var(--body);color:#f0d38a;text-align:left;text-shadow:0 1px 0 #3a2508,0 0 10px rgba(247,221,146,.35);min-height:0;padding:0}
 #home .nm input::placeholder{color:rgba(240,211,138,.5);text-shadow:none}
-#home .nm input.empty{font-size:2.5cqw;font-weight:500}
-#home .nm:focus-within{outline:2px solid rgba(247,221,146,.8);outline-offset:-.4cqw;border-radius:.6cqw}
-#home .b{background:transparent;border:0;border-radius:.6cqw;padding:0;min-height:0;color:#f3e6c4;font:600 1.7cqw/1 var(--body);text-shadow:0 1px 2px rgba(0,0,0,.6);cursor:pointer;transition:background .15s}
-#home .b:hover:not(:disabled){background:rgba(255,236,180,.10)} #home .b:disabled{color:rgba(243,230,196,.45);cursor:default}
-#home .b:focus-visible,#home .code:focus-visible,#home .bots:focus-visible{outline:2px solid #f7dd92;outline-offset:2px}
-#home .create{left:30.9%;top:65.6%;width:38.3%;height:5.8%;font-size:2.15cqw}
-#home .join{left:30.9%;top:75.3%;width:18.1%;height:4.5%}
-#home .prac{left:51.1%;top:75.3%;width:18.1%;height:4.5%}
-#home .code{left:30.9%;top:83.2%;width:18.1%;height:4.4%;background:transparent;border:0;border-radius:.6cqw;padding:0 1.2cqw;min-height:0;font:500 1.6cqw/1 var(--body);letter-spacing:.3em;color:#e8e2d2;text-transform:uppercase}
-#home .code::placeholder{color:rgba(232,226,210,.4)}
-#home .bots{left:51.1%;top:83.2%;width:18.1%;height:4.4%;-webkit-appearance:none;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f3e6c4' stroke-width='1.6'/%3E%3C/svg%3E") right 1.4cqw center/1.2cqw no-repeat;border:0;border-radius:.6cqw;padding:0 1.4cqw;min-height:0;font:600 1.6cqw/1 var(--body);color:#f3e6c4;cursor:pointer}
-#home .bots option{background:#0f3f31;color:#f3e6c4}
-#home .net{position:absolute;left:27%;right:27%;top:90.2%;margin:0;text-align:center;font:500 1.25cqw/1.3 var(--body);color:#f3e6c4;opacity:.85;text-shadow:0 1px 3px #000}
+#home .nm input.empty{font-size:4.4cqw;font-weight:500}
+#home .nm:focus-within{outline:2px solid rgba(247,221,146,.8);outline-offset:-.6cqw;border-radius:1cqw}
+#home .playbtn{width:71.5%;aspect-ratio:448/62;min-height:0;padding:0;border:0;border-radius:0;background:url(brand/ctl/create.png) center/100% 100% no-repeat;container-type:inline-size;color:#f3e6c4;font:600 clamp(16px,6.2cqw,28px)/1 var(--body);letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);filter:drop-shadow(0 8px 16px rgba(0,0,0,.5));transition:filter .15s,transform .15s}
+#home .playbtn:hover{filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)) brightness(1.12)} #home .playbtn:active{transform:scale(.98)}
+#home .playbtn:focus-visible,#home .codelnk:focus-visible{outline:2px solid #f7dd92;outline-offset:3px}
+#home .codelnk{min-height:32px;padding:4px 8px;border:0;background:none;color:#e9dcb8;font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:.85}
+#home .coderow{display:flex;gap:8px}
+#home .coderow input{width:120px;min-height:42px;text-align:center;letter-spacing:.3em;font:600 18px var(--body);text-transform:uppercase;background:rgba(0,0,0,.45);border:1px solid rgba(216,183,106,.55);border-radius:8px;color:#f6efd9}
+#home .coderow button{min-height:42px;padding:0 18px;font-weight:700;background:var(--jade);color:#06302a;border:0;border-radius:8px}
+#home .net{margin:0;text-align:center;font:500 13px/1.4 var(--body);color:#e9e2cf;opacity:.85;text-shadow:0 1px 3px #000;max-width:520px;min-height:1.4em}
+@media (max-width:700px){#home{width:94vw}}
+/* the opening: the room fades up, the crest fades in large in the middle and settles at the top, then the controls arrive */
+#intro.play .sbg{animation:sbgIn 1.4s ease-out both}
+#intro.play .slogo{animation:logoIn 2.3s cubic-bezier(.45,0,.2,1) both}
+#intro.play #home>*{animation:homeIn .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(2.05s + var(--n,0) * .12s)}
+#intro.play .plaque{--n:0} #intro.play .playbtn{--n:1} #intro.play .codelnk{--n:2} #intro.play .net{--n:3}
+@keyframes sbgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes logoIn{0%{opacity:0;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.55)}28%{opacity:1;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.42)}52%{opacity:1;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.38)}100%{opacity:1;transform:none}}
+@keyframes homeIn{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
 </style>
 <div id="intro">
-<div class="stg">
-<div class="ext l" aria-hidden="true"></div><div class="ext r" aria-hidden="true"></div>
-<img class="fr in0" src="brand/ctl/plq.png" alt="" aria-hidden="true" style="left:22.524%;top:43.527%;width:54.952%;height:18.973%">
-<img class="fr in1" src="brand/ctl/create.png" alt="" aria-hidden="true" style="left:30.412%;top:65.067%;width:39.264%;height:6.920%">
-<img class="fr in2" src="brand/ctl/join.png" alt="" aria-hidden="true" style="left:30.412%;top:74.777%;width:18.931%;height:5.580%">
-<img class="fr in3" src="brand/ctl/prac.png" alt="" aria-hidden="true" style="left:50.657%;top:74.777%;width:19.018%;height:5.580%">
-<img class="fr in4" src="brand/ctl/code.png" alt="" aria-hidden="true" style="left:30.412%;top:82.701%;width:18.931%;height:5.469%">
-<img class="fr in5" src="brand/ctl/bots.png" alt="" aria-hidden="true" style="left:50.657%;top:82.701%;width:19.018%;height:5.469%">
-<div class="lgo" id="lgo" aria-hidden="true">
-  <img class="lb" src="brand/logo/base.jpg" alt="">
-  <img class="pc dL" src="brand/logo/dL.png" alt="" style="left:2.857%;top:30.286%;width:24.286%;height:25.143%">
-  <img class="pc dR" src="brand/logo/dR.png" alt="" style="left:74.643%;top:30.286%;width:23.929%;height:25.143%">
-  <img class="pc rib" src="brand/logo/rib.png" alt="" style="left:24.464%;top:50.286%;width:50.893%;height:16.000%">
-  <img class="pc lt" src="brand/logo/L0.png" alt="" style="left:21.786%;top:29.143%;width:10.893%;height:21.143%;--i:0">
-  <img class="pc lt" src="brand/logo/L1.png" alt="" style="left:32.679%;top:29.143%;width:8.393%;height:21.143%;--i:1">
-  <img class="pc lt" src="brand/logo/L2.png" alt="" style="left:41.071%;top:29.143%;width:6.786%;height:21.143%;--i:2">
-  <img class="pc lt" src="brand/logo/L3.png" alt="" style="left:47.857%;top:29.143%;width:6.607%;height:21.143%;--i:3">
-  <img class="pc lt" src="brand/logo/L4.png" alt="" style="left:54.464%;top:29.143%;width:8.929%;height:21.143%;--i:4">
-  <img class="pc lt" src="brand/logo/L5.png" alt="" style="left:63.393%;top:29.143%;width:6.786%;height:21.143%;--i:5">
-  <img class="pc lt" src="brand/logo/L6.png" alt="" style="left:70.179%;top:29.143%;width:7.321%;height:21.143%;--i:6">
-  <img class="pc dTL" src="brand/logo/dTL.png" alt="" style="left:24.643%;top:6.286%;width:24.821%;height:23.714%">
-  <img class="pc dTR" src="brand/logo/dTR.png" alt="" style="left:50.536%;top:6.286%;width:24.821%;height:24.000%">
-  <div class="pc reel" style="left:26.250%;top:68.000%;width:12.321%;height:25.143%;--i:0;-webkit-mask-image:url(brand/logo/T0.png);mask-image:url(brand/logo/T0.png)"><div class="strip"><img src="brand/logo/T0.png" alt=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="pc reel" style="left:39.107%;top:66.571%;width:10.536%;height:23.429%;--i:1;-webkit-mask-image:url(brand/logo/T1.png);mask-image:url(brand/logo/T1.png)"><div class="strip"><img src="brand/logo/T1.png" alt=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="pc reel" style="left:50.714%;top:66.571%;width:10.536%;height:23.714%;--i:2;-webkit-mask-image:url(brand/logo/T2.png);mask-image:url(brand/logo/T2.png)"><div class="strip"><img src="brand/logo/T2.png" alt=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="pc reel" style="left:61.786%;top:68.000%;width:12.321%;height:25.143%;--i:3;-webkit-mask-image:url(brand/logo/T3.png);mask-image:url(brand/logo/T3.png)"><div class="strip"><img src="brand/logo/T3.png" alt=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="shine"></div>
-</div>
-<section id="home" aria-label="Start a game">
-  <h1 class="vh">Mahjong at the Jade Table</h1>
-  <label for="nick" class="vh">Your name at the table</label>
-  <div class="nm in0"><span aria-hidden="true">✎</span><input id="nick" maxlength="16" placeholder="Your name at the table" autocomplete="nickname"></div>
-  <button class="b create in1" id="createBtn" disabled>Create a table</button>
-  <button class="b join in2" id="joinBtn" disabled>Join with code</button>
-  <button class="b prac in3" id="practiceBtn">Practice now</button>
-  <input class="code in4" id="code" maxlength="4" placeholder="CODE" aria-label="Table code" autocapitalize="characters">
-  <select class="bots in5" id="botsN" aria-label="Number of bot opponents"><option value="3">3 bots</option><option value="2">2 bots</option><option value="1">1 bot</option></select>
-  <p class="net in6" id="netNote">Connecting to online tables…</p>
-</section>
+<div class="sbg" aria-hidden="true"></div>
+<div class="scol">
+  <img class="slogo" src="brand/logo_cut.png" alt="Mahjong at the Jade Table">
+  <section id="home" aria-label="Start a game">
+    <div class="plaque">
+      <label for="nick" class="vh">Your name at the table</label>
+      <div class="nm"><span aria-hidden="true">✎</span><input id="nick" maxlength="16" placeholder="Your name at the table" autocomplete="nickname"></div>
+    </div>
+    <button class="playbtn" id="createBtn">Let’s play</button>
+    <button class="codelnk" id="haveCode" aria-expanded="false" aria-controls="codeRow">Have a table code?</button>
+    <div class="coderow" id="codeRow" hidden><input id="code" maxlength="4" placeholder="CODE" aria-label="Table code" autocapitalize="characters"><button id="joinBtn" disabled>Join</button></div>
+    <p class="net" id="netNote"></p>
+    <div hidden><button id="practiceBtn" tabindex="-1">Practice</button><select id="botsN" tabindex="-1"><option value="3">3 bots</option></select></div>
+  </section>
 </div>
 </div>
 
