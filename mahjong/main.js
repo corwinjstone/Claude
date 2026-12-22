@@ -28,7 +28,8 @@ if (!stage) toast('The 3D table could not start in this browser.');
 
 let myOrder = [];
 var callLog = [], logSeen = 0, logKeys = new Set();
-var NET = 'claude';   // 'claude' inside Claude; 'firebase' on the public website
+var NET = 'claude';
+var whoOpen = new Set(), whoTimers = {};   // 'claude' inside Claude; 'firebase' on the public website
 var AV = { room: null, roomName: '', joining: false, stream: null, cam: false, mic: false, seat: -1, st: null,
   frames: {}, lastFrame: {}, talkUntil: {}, avEls: {}, ctl: null, vTimer: 0, actx: null, pctx: null, proc: null, next: {}, hang: 0 };
 let db = null, canWrite = true, table = null, sel = null, lastCall = -1, lastN = -1, nAt = 0, pendingCode = null;
@@ -129,7 +130,7 @@ function render() {
   if (sel != null && !(me >= 0 && st.hands[me].includes(sel))) sel = null;
   if (me >= 0) syncOrder(st.hands[me]); else myOrder = [];
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
-  avSync(st, me); renderWho(st, view, me); renderActions(st, me); renderResult(st, me); renderChance(st, me);
+  avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
   syncPlayView();
@@ -235,14 +236,16 @@ function renderWho(st, view, me) {
   for (const s of act) {
     const k = (act.indexOf(s) - vi + len) % len, v = len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k;
     const el = $('who' + v);
-    el.hidden = false;
-    el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '');
+    el.hidden = s === me;   // your own name isn't shown to you at the table
+    el.dataset.seat = s;
+    el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '') + (whoOpen.has(s) ? '' : ' mini');
+    el.title = whoOpen.has(s) ? '' : nameOf(st, s) + ' · tap for details';
     el.replaceChildren(
       avatarFor(s, s === me),
+      h('span', { className: 'ini', 'aria-hidden': 'true', textContent: (nameOf(st, s).trim()[0] || '?').toUpperCase() }),
       h('span', { className: 'w', title: G.WINDS[G.windOf(st, s)] + ' wind', textContent: G.WINDS[G.windOf(st, s)][0] }),
       h('b', {}, nameOf(st, s), ...(s === me ? [h('i', { textContent: 'YOU' })] : [])),
       h('span', { className: 's', textContent: String(st.scores[s] || 0).replace('-', '−') }),
-      ...(s === me && avOnline() ? [avControls()] : []),
     );
   }
 }
@@ -256,7 +259,7 @@ function btn(label, cls, fn, disabled) {
 }
 function renderActions(st, me) {
   const mine = me >= 0 && st.claims && st.claims[me] && st.claims[me].n === st.n;
-  const sig = [st.phase, st.n, st.turn, sel, me, mine].join('|');
+  const sig = [st.phase, st.n, st.turn, sel, me, mine, nameOf(st, st.turn)].join('|');
   if (sig === actSig) return;
   actSig = sig;
   const out = [], msg = t => out.push(h('span', { className: 'msg', textContent: t }));
@@ -357,7 +360,7 @@ function renderLobby(st) {
     r.append(h('span', { className: 'no', textContent: String(i + 1) }), who);
     const acts = h('span', { className: 'acts' });
     if (!p && canWrite && !seated) acts.append(btn('Sit here', 'go', () => sit(i)));
-    if (!p && host) acts.append(btn('Add bot', '', () => patch({ seats: { [i]: { uid: 'bot' + i, name: 'Bot ' + (i + 1), bot: true } } })));
+    if (!p && seated) acts.append(btn('Invite a player', 'go', () => openInvite(i)));
     if (p && p.bot && host) acts.append(btn('Remove', '', () => patch({ seats: { [i]: null } })));
     if (meHere) acts.append(btn('Stand up', '', () => patch({ seats: { [i]: null } })));
     if (acts.children.length) r.append(acts);
@@ -576,13 +579,18 @@ $('rulesBtn').addEventListener('click', () => { $('rules').hidden = !$('rules').
   const sync = () => { const on = isFs(); fsBtn.setAttribute('aria-pressed', String(on)); fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); fsBtn.title = on ? 'Exit full screen' : 'Full screen';
     $('fsIcon').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'); };
   const iPhone = /iPhone|iPod/.test(navigator.userAgent);
+  // opened from the Home Screen: already full screen, so the button isn't needed
+  const installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches);
+  if (installed) fsBtn.hidden = true;
   const mac = /Mac/.test(navigator.platform || navigator.userAgent) && !iPhone;
   let tipShown = false;
   const focusMode = (on, why) => {
     document.body.classList.toggle('focusmode', on);
     if (on && !tipShown) {
       tipShown = true;
-      toast(iPhone ? 'iPhone browsers don’t allow true full screen, so the extras are tucked away. Turn your phone sideways for the biggest table.'
+      toast(iPhone ? (NET === 'firebase'
+          ? 'iPhone browsers don’t allow full screen. For full screen, tap Share, then Add to Home Screen, and open Mahjong from there. For now the extras are tucked away.'
+          : 'iPhone browsers don’t allow full screen, so the extras are tucked away. For true full screen, open the website version and add it to your Home Screen.')
         : 'This window didn’t allow full screen, so the extras are tucked away. For true full screen use your browser’s own: ' + (mac ? 'Control-Command-F' : 'F11') + '.');
     }
   };
@@ -829,9 +837,10 @@ function avControls() {
     mic.addEventListener('click', e => { e.stopPropagation(); avToggle('mic'); });
     AV.ctl = h('span', { className: 'avc' }, cam, mic);
   }
-  AV.ctl.children[0].setAttribute('aria-pressed', String(AV.cam)); AV.ctl.children[1].setAttribute('aria-pressed', String(AV.mic));
-  AV.ctl.children[0].title = AV.cam ? 'Turn camera off' : 'Turn camera on'; AV.ctl.children[1].title = AV.mic ? 'Mute' : 'Unmute';
-  return AV.ctl;
+  AV.camB = AV.camB || AV.ctl.children[0]; AV.micB = AV.micB || AV.ctl.children[1];
+  AV.camB.setAttribute('aria-pressed', String(AV.cam)); AV.micB.setAttribute('aria-pressed', String(AV.mic));
+  AV.camB.title = AV.cam ? 'Turn camera off' : 'Turn camera on'; AV.micB.title = AV.mic ? 'Mute' : 'Unmute';
+  return { children: [AV.camB, AV.micB] };
 }
 // join the table's own live room while seated at an online table; leave it otherwise
 async function avSync(st, me) {
@@ -967,15 +976,60 @@ async function copyLink(noteEl) {
   try { await navigator.clipboard.writeText(link); toast('Invite link copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = ''; }
   catch (e) { if (noteEl) noteEl.textContent = link; toast('Copy isn’t available here. The link is shown so you can copy it.'); }
 }
-function openInvite() {
+var invSeat = -1;
+function openInvite(seat) {
   const c = curCode(); if (!c) { toast('Create a table first, then invite players to it.'); return; }
+  invSeat = typeof seat === 'number' ? seat : -1;
+  const st = table && table.state;
+  $('invBot').hidden = !(invSeat >= 0 && st && isHost(st) && st.phase === 'lobby' && !st.seats[invSeat]);
   $('invCode').textContent = c; $('invNote').textContent = ''; $('invite').hidden = false;
   $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
 }
-$('inviteBtn').addEventListener('click', openInvite);
+$('inviteBtn').addEventListener('click', () => openInvite());
+$('invBot').addEventListener('click', () => { if (invSeat >= 0) patch({ seats: { [invSeat]: { uid: 'bot' + invSeat, name: 'Bot ' + (invSeat + 1), bot: true } } }); $('invite').hidden = true; });
 $('invClose').addEventListener('click', () => { $('invite').hidden = true; });
 $('invShare').addEventListener('click', openShare); $('lobShare').addEventListener('click', openShare);
 $('invCopy').addEventListener('click', () => copyLink($('invNote')));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('invite').hidden) $('invite').hidden = true; });
 setInterval(() => { $('inviteBtn').hidden = !curCode(); }, 800);
 
+
+// tap a player's avatar to open their name and score; it folds away again after a few seconds
+for (let v = 0; v < 4; v++) $('who' + v).addEventListener('click', () => {
+  const s = +$('who' + v).dataset.seat; if (Number.isNaN(s)) return;
+  if (whoOpen.has(s)) whoOpen.delete(s); else { whoOpen.add(s); clearTimeout(whoTimers[s]); whoTimers[s] = setTimeout(() => { whoOpen.delete(s); render(); }, 5000); }
+  render();
+});
+// your own camera picture and the camera / mic buttons, tucked into a small dock at the lower left
+function renderDock(me) {
+  const d = $('avDock'), show = avOnline() && me >= 0 && !!(table && table.state && table.state.phase !== 'lobby');
+  d.hidden = !show; if (!show) return;
+  const mine = avatarFor(me, true), live = !mine.hidden;
+  let pic = d.querySelector('.me'); if (!pic) { pic = h('span', { className: 'me' }, h('img', { alt: 'Your camera' })); }
+  pic.hidden = !live; if (live) pic.querySelector('img').src = mine.querySelector('img').src;
+  pic.classList.toggle('talk', mine.classList.contains('talk'));
+  const [cam, mic] = avControls().children;
+  if (d.children[0] !== pic || d.children[1] !== cam || d.children[2] !== mic) d.replaceChildren(pic, cam, mic);
+}
+
+// change your name at any time: it updates the start screen, and your seat if you're at a table
+function openName() {
+  $('nmIn').value = $('nick').value.trim(); $('nmErr').textContent = ''; $('namePanel').hidden = false;
+  $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); $('nmIn').focus(); $('nmIn').select();
+}
+$('nameBtn').addEventListener('click', openName);
+$('nmClose').addEventListener('click', () => { $('namePanel').hidden = true; });
+$('nmIn').addEventListener('input', () => { $('nmErr').textContent = ''; });
+$('nameForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('nmIn').value.trim().slice(0, 16);
+  if (!n) { $('nmErr').textContent = 'Type a name first.'; $('nmIn').focus(); return; }
+  $('nick').value = n; store.set('nick', n); $('nick').dispatchEvent(new Event('input'));
+  const st = table && table.state, me = st ? mySeat(st) : -1;
+  if (st && me >= 0 && st.seats[me]) {
+    if (table.local) commit(d => { d.seats[me].name = n; });
+    else patch({ seats: { [me]: { ...st.seats[me], name: n } } });
+  }
+  $('namePanel').hidden = true; toast('You’re now ' + n + ' at the table.');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('namePanel').hidden) $('namePanel').hidden = true; });

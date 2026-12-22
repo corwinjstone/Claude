@@ -1,0 +1,22 @@
+{
+ "name": "Mahjong at the Jade Table",
+ "short_name": "Mahjong",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "any",
+ "background_color": "#082a20",
+ "theme_color": "#082a20",
+ "icons": [
+  {
+   "src": "brand/icon192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "brand/icon512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

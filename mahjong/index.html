@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jade table Mahjong</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mahjong">
+<meta name="theme-color" content="#082a20">
+<link rel="apple-touch-icon" href="brand/icon180.png">
 <meta name="claude:search" content="A 3D multiplayer Mahjong table for two to four players on separate phones or computers. Players create or join a table with a code, take a seat, and play classic Mahjong with ivory and jade tiles from a first-person seat view. Three rooms to sit in: a café, a kitchen and a backyard by the pool. Includes practice against bots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -124,8 +131,17 @@ body.focusmode #who2{top:14px}
     <p class="code" id="invCode"></p>
     <p class="hint2" id="invHint">Send this link by text or email. It opens the game with your table code filled in.</p>
     <div class="ib"><button class="go" id="invCopy">Copy invite link</button><button id="invShare" hidden>Share access</button></div>
+    <button id="invBot" hidden>Seat a bot here instead</button>
     <p class="note" id="invNote"></p>
   </div>
+</aside>
+<aside id="namePanel" class="plq" aria-labelledby="nmH" hidden>
+  <form class="in" id="nameForm" novalidate>
+    <div class="lh"><span id="nmH">Your name at the table</span><button type="button" id="nmClose" aria-label="Close">✕</button></div>
+    <label for="nmIn" class="vh">Your name</label><input id="nmIn" maxlength="16" autocomplete="nickname" aria-describedby="nmErr">
+    <p class="err" id="nmErr" aria-live="polite"></p>
+    <button class="go" id="nmSave">Save</button>
+  </form>
 </aside>
 <div id="menu" role="menu" aria-label="Game menu" hidden>
   <div class="hd">Room</div>
@@ -141,6 +157,7 @@ body.focusmode #who2{top:14px}
   <button id="tiltBtn" aria-pressed="false" title="Move the view by tilting this device">Tilt view</button>
   <button id="soundBtn" aria-pressed="true">Sound</button>
   <hr>
+  <button id="nameBtn">Change my name</button>
   <button id="inviteBtn" hidden>Invite players</button>
   <button id="shareBtn" hidden>Share this table</button>
   <button id="commentBtn" hidden>Comments</button>
@@ -170,6 +187,38 @@ body.focusmode #who2{top:14px}
 .who .avb[aria-pressed="true"]{background:linear-gradient(135deg,#2f9a6e,#145a40);color:#fff6d6;border-color:#e2c27a}
 .who .avb[aria-pressed="false"]{position:relative} .who .avb[aria-pressed="false"]::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:2px;background:#f0a48b;transform:rotate(-40deg)}
 .who:has(.av:not([hidden])){padding-left:12px}
+
+/* ---- clean table: other players shrink to small avatars; tap one to open its name and score ---- */
+.who{cursor:pointer;transition:padding .2s}
+.who.mini{padding:0;gap:0;clip-path:none;background:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.who.mini::before,.who.mini::after{display:none}
+.who.mini b,.who.mini .s,.who.mini .w{display:none}
+.who .ini{display:none}
+.who.mini .ini{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font:22px/1 var(--display);color:#f6e7b8;background:radial-gradient(circle at 35% 30%,#2f9a6e,#11563c 60%,#082a20);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 0 0 2px #0b3226,0 0 0 3.5px #e2c27a}
+.who.mini .av:not([hidden]) ~ .ini{display:none}
+.who.mini.turn .ini{animation:miniTurn 1.6s ease-in-out infinite}
+.who.mini .w{width:46px;height:46px;font-size:21px;box-shadow:inset 0 0 0 1px rgba(90,60,15,.6),0 0 0 2px #0b3226,0 0 0 3.5px #e2c27a}
+.who.mini .av{width:52px;height:52px;margin:0}
+.who.mini.turn{animation:none} .who.mini.turn .w,.who.mini.turn .av{animation:miniTurn 1.6s ease-in-out infinite}
+@keyframes miniTurn{0%,100%{filter:drop-shadow(0 0 0 rgba(247,221,146,0))}50%{filter:drop-shadow(0 0 10px rgba(247,221,146,.95))}}
+#who1.mini{right:12px} #who3.mini{left:12px}
+#avDock{position:fixed;z-index:5;left:12px;bottom:84px;display:flex;gap:8px}
+#avDock .avb{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(6,30,26,.75);border:1px solid rgba(216,183,106,.6);color:#f3d891}
+#avDock .avb svg{width:19px;height:19px}
+#avDock .avb[aria-pressed="true"]{background:linear-gradient(135deg,#2f9a6e,#145a40);color:#fff6d6;border-color:#e2c27a}
+#avDock .avb[aria-pressed="false"]{position:relative} #avDock .avb[aria-pressed="false"]::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;background:#f0a48b;transform:rotate(-40deg)}
+#avDock .me{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e2c27a,0 0 0 4px #0b3226}
+#avDock .me img{width:100%;height:100%;object-fit:cover;display:block}
+#avDock .me.talk{box-shadow:0 0 0 2px #7fe0b0,0 0 0 4px #0b3226,0 0 14px 3px rgba(127,224,176,.8)}
+/* name editor */
+#namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
+#namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
+#namePanel .lh{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1.5px solid #c9a55a;font:500 17px Oswald,var(--display);letter-spacing:.08em;text-transform:uppercase;color:#f3d891}
+#namePanel .lh button{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
+#namePanel input{width:100%;min-height:46px;font:600 18px var(--body);background:rgba(0,0,0,.3);border:1px solid rgba(216,183,106,.45);border-radius:8px;padding:8px 12px;color:#f6efd9}
+#namePanel .err{margin:0;min-height:1em;font-size:13px;color:#f0a48b}
+#namePanel .go{min-height:46px;font-weight:700}
+#invite #invBot{min-height:0;padding:0;border:0;background:none;color:#f3d891;text-decoration:underline;font-size:13px;margin:10px auto 0;display:block}
 #who2{top:74px;left:50%;transform:translateX(-50%)} #who3{top:34%;left:10px} #who1{top:34%;right:10px} #who0{bottom:78px;left:50%;transform:translateX(-50%)}
 #callout{position:fixed;z-index:6;left:50%;top:38%;transform:translate(-50%,-50%);font:clamp(40px,9vw,84px) var(--display);color:var(--ivory);text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}
 
@@ -223,6 +272,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 <div class="who plq" id="who2" hidden></div><div class="who plq" id="who3" hidden></div><div class="who plq" id="who1" hidden></div><div class="who plq" id="who0" hidden></div>
 <div id="callout" aria-live="polite"></div>
 <div id="actions"></div>
+<div id="avDock" hidden></div>
 <div id="pip" class="plq" role="status" aria-live="polite"><div class="in" id="pipIn"></div></div>
 <div id="toast" role="status" hidden></div>
 <style>
@@ -259,7 +309,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 #intro .scol{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:5vh 16px 3vh}
 #intro .slogo{height:var(--lh);width:auto;max-width:94vw;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));flex:none}
 #home{position:relative;inset:auto;width:min(640px,58vw);margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:2.2vh;background:none;border:0;padding:0;transform:none;max-height:none}
-#home .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#home #namePanel .vh,.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #home .plaque{position:relative;width:100%;aspect-ratio:627/170;background:url(brand/ctl/plq.png) center/100% 100% no-repeat;container-type:inline-size;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
 #home .nm{position:absolute;left:8%;right:8%;top:24%;bottom:8%;display:flex;align-items:center;justify-content:center;gap:2cqw}
 #home .nm span{font-size:5cqw;color:#e3c27a;text-shadow:0 1px 0 #3a2508}
