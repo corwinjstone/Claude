@@ -545,9 +545,24 @@ $('practiceBtn').addEventListener('click', () => {
   G.startHand(st);
   openTable(null, st);
 });
-$('createBtn').addEventListener('click', async () => {
-  const invited = $('code').value.trim().toUpperCase();
-  if (db && /^[A-Z]{4}$/.test(invited)) { openTable(db.doc('tables/' + invited)); return; }
+// an invite link fills in its table once: Let's play joins it, and after that the start screen goes back
+// to making a brand-new table (a fresh code) every time
+var invite = '';
+function setInvite(code) {
+  invite = code; $('code').value = code;
+  $('createBtn').textContent = 'Join table ' + code; $('newBtn').hidden = false;
+  $('netNote').textContent = 'You’re invited to table ' + code + '. Type your name, then join.';
+}
+function clearInvite() {
+  invite = ''; $('code').value = '';
+  $('createBtn').textContent = 'Let’s play'; $('newBtn').hidden = true;
+  if (/[?&]table=/.test(location.search) || /^#table-/i.test(location.hash)) {
+    const u = new URL(location.href); u.searchParams.delete('table'); if (/^#table-/i.test(u.hash)) u.hash = '';
+    try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+  }
+  if (/invited to table/.test($('netNote').textContent)) $('netNote').textContent = '';
+}
+async function newGame() {
   if (!db) { $('practiceBtn').click(); return; }
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
@@ -555,12 +570,17 @@ $('createBtn').addEventListener('click', async () => {
   st.seats[0] = { uid, name: nick(), bot: false };
   try { const ref = db.doc('tables/' + code); await ref.set(st); openTable(ref, st); }
   catch (e) { toast('Could not create a table. You need permission to contribute to this page.'); }
+}
+$('createBtn').addEventListener('click', () => {
+  if (db && invite) { const c = invite; clearInvite(); openTable(db.doc('tables/' + c)); return; }
+  newGame();
 });
+$('newBtn').addEventListener('click', () => { clearInvite(); newGame(); });
 $('joinBtn').addEventListener('click', () => {
   const code = $('code').value.trim().toUpperCase();
   if (!db) return;
   if (!/^[A-Z]{4}$/.test(code)) { toast('Enter the four-letter table code.'); return; }
-  openTable(db.doc('tables/' + code));
+  clearInvite(); openTable(db.doc('tables/' + code));
 });
 $('leaveBtn').addEventListener('click', () => {
   const st = table && table.state;
@@ -666,10 +686,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
     } catch (e) { $('netNote').textContent = 'Couldn’t reach online tables just now. Practice works, and you can reload to try again.'; return; }
     $('joinBtn').disabled = false;
     const invited = (new URLSearchParams(location.search).get('table') || '').toUpperCase();
-    if (/^[A-Z]{4}$/.test(invited)) {
-      $('code').value = invited;
-      $('netNote').textContent = 'You’re invited to table ' + invited + '. Type your name, then tap Let’s play.';
-    } else $('netNote').textContent = '';
+    if (/^[A-Z]{4}$/.test(invited)) setInvite(invited); else $('netNote').textContent = '';
     if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode)); else render();
     return;
   }
@@ -685,7 +702,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   if (!db) { offline(); return; }
   $('joinBtn').disabled = false;
   const hashCode = (location.hash.match(/^#table-([a-z]{4})$/i) || [])[1];
-  if (hashCode) { $('code').value = hashCode.toUpperCase(); $('netNote').textContent = 'You’re invited to table ' + hashCode.toUpperCase() + '. Type your name, then tap Let’s play.'; }
+  if (hashCode) setInvite(hashCode.toUpperCase());
   else $('netNote').textContent = canWrite ? '' : 'You can watch tables. To play, ask the owner for permission to contribute.';
   if (pendingCode && !table) openTable(db.doc('tables/' + pendingCode));
   else render();

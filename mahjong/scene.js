@@ -172,7 +172,13 @@ export class Stage {
     preloadFaces();
     this.ray = new T.Raycaster(); this.v2 = new T.Vector2(); this.v3 = new T.Vector3();
     this._pointer(canvas);
-    window.addEventListener('resize', () => this.fit());
+    // re-measure whenever the canvas really changes size: rotation in an installed app can report
+    // the new size after the resize event, which stretched the table
+    const refit = () => { this.fit(); clearTimeout(this._fitT); this._fitT = setTimeout(() => this.fit(), 350); };
+    window.addEventListener('resize', refit);
+    window.addEventListener('orientationchange', () => { refit(); setTimeout(() => this.fit(), 800); });
+    if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+    if (window.ResizeObserver) { let lw = 0, lh = 0; new ResizeObserver(() => { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (w !== lw || h !== lh) { lw = w; lh = h; this.fit(); } }).observe(this.canvas); }
     this.fit();
     this.last = performance.now();
     const loop = t => { this.frame(t); requestAnimationFrame(loop); };
