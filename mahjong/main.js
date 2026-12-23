@@ -832,7 +832,8 @@ $('haveCode').addEventListener('click', () => { const r = $('codeRow'), open = r
 playLogo();
 
 // ---------- live camera and voice at the table ----------
-// The platform has no video calling, so each player's camera is sent as small JPEG frames (about 4 a second)
+// Inside Claude the table's live channel is the platform's room; on the website it's direct WebRTC links between players (net-rtc.js).
+// Either way each player's camera is sent as small JPEG frames (about 4 a second)
 // and their voice as 8 kHz telephone-quality audio in third-of-a-second packets, over the table's live channel.
 // Everything is matched to a seat by the sender's account id stamped by the platform, never by what a message claims.
 const avOnline = () => !!(table && !table.local && AV.room);
@@ -864,12 +865,19 @@ function avControls() {
 async function avSync(st, me) {
   AV.st = st; AV.seat = me;
   const want = table && !table.local && st && st.code ? 'mj-' + String(st.code).toLowerCase() : '';
+  // on the website, keep a direct connection to each other seated person at the table
+  const people = () => [0, 1, 2, 3].map(i => st.seats[i]).filter(p => p && !p.bot).map(p => p.uid);
+  if (want === AV.roomName && AV.room && AV.room.setPeers) AV.room.setPeers(me >= 0 ? people() : []);
   if (want === AV.roomName || AV.joining) return;
   if (AV.room) { try { AV.room.leave(); } catch (e) {} AV.room = null; avStop(); }
   AV.roomName = want; if (!want) return;
   AV.joining = true;
   try {
-    const lobby = window.claude && window.claude.use ? await window.claude.use('room') : null;
+    let lobby = window.claude && window.claude.use ? await window.claude.use('room') : null;
+    if (!lobby && NET === 'firebase' && window.RTCPeerConnection) {
+      const { rtcRoom } = await import('./net-rtc.js');
+      lobby = { join: async () => { const r = rtcRoom(db, String(st.code), uid); r.setPeers(me >= 0 ? people() : []); return r; } };
+    }
     if (lobby && AV.roomName === want) {
       const r = await lobby.join(want);
       if (AV.roomName !== want) { r.leave(); return; }
