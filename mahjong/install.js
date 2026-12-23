@@ -11,7 +11,7 @@ const installed = () => navigator.standalone === true || matchMedia('(display-mo
 let deferred = null;
 
 export function setupInstall() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  watchForUpdates();
   if (installed()) return;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; maybeShow(); });
   window.addEventListener('appinstalled', () => { hide(); $('installBtn').hidden = true; deferred = null; });
@@ -73,3 +73,38 @@ function stepsFor(list) {
   });
 }
 function hide() { $('installCard').hidden = true; }
+
+// ---------- new versions ----------
+// Each deploy writes version.json. The game notes the version it started with, and checks again whenever it
+// comes back to the screen (an installed iPhone app is usually resumed, not restarted) and every few minutes.
+// On the start screen a new version installs itself at once; during a game a small banner offers it, and it
+// installs by itself the next time you're back on the start screen, so nobody is pulled out of a hand.
+let swReg = null, startV = null, pending = false;
+async function latest() {
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return (await r.json()).v || null; }
+  catch (e) { return null; }
+}
+const atStart = () => !$('intro').hidden;
+async function applyUpdate() {
+  try { if (swReg) { await swReg.update().catch(() => {}); (swReg.active || swReg.waiting || swReg.installing)?.postMessage('clear'); } } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+  location.reload();
+}
+async function check() {
+  const v = await latest(); if (!v) return;
+  if (!startV) { startV = v; return; }
+  if (v === startV) return;
+  pending = true;
+  if (atStart()) applyUpdate(); else $('updBar').hidden = false;
+}
+function watchForUpdates() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; }).catch(() => {});
+  check();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  window.addEventListener('pageshow', check); window.addEventListener('focus', check);
+  setInterval(check, 5 * 60 * 1000);
+  // back on the start screen with an update waiting: install it
+  new MutationObserver(() => { if (pending && atStart()) applyUpdate(); }).observe($('intro'), { attributes: true, attributeFilter: ['hidden'] });
+  $('updGo').addEventListener('click', applyUpdate);
+  $('updLater').addEventListener('click', () => { $('updBar').hidden = true; });
+}
