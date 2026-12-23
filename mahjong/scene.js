@@ -309,7 +309,7 @@ export class Stage {
   // fly up over some tiles (a player's new Pung, Kong or Chow, or a winning hand laid out), look down on them
   // from that player's side for `hold` ms, then go back to the view you had. Any tap or double-tap of your own
   // during the flight takes over, and the camera stays where you put it.
-  tourTiles(ids, hold = 3000) {
+  tourTiles(ids, hold = 3000, shift = null) {
     const c = new T.Vector3(), votes = [0, 0, 0, 0]; let n = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const id of ids) {
       const g = this.tiles.get(id); if (!g || !g.visible) continue;
@@ -324,7 +324,7 @@ export class Stage {
     const dist = Math.max(2.6, Math.min(7.5, (1.7 + span * 1.05) * narrow));
     const back = this._tour ? this._tour.back : this.focused ? { p: this.focusP.clone(), dist: this.focusDist, v: this.focusV } : null;
     this.focusOn(c, dist, owner, { aerial: true, tour: true });
-    this._tour = { back, at: c.clone() };
+    this._tour = { back, at: c.clone(), shift };
     clearTimeout(this._tourT);
     this._tourT = setTimeout(() => {
       const t = this._tour; this._tour = null; this.aerial = false;
@@ -419,9 +419,13 @@ export class Stage {
     this.cam.position.set(this.camPos.x + hd.x * amp, this.camPos.y + hd.y * amp * 0.5, this.camPos.z);
     this.cam.lookAt(this.camTarget);
     this.play = (this.play || 0) + ((this.playT || 0) - (this.play || 0)) * (1 - Math.exp(-dt * 6));
-    if (this.play > 0.002) {
+    // during a flight, slide the picture so the set sits clear of the call card
+    const sT = this._tour && this._tour.shift ? this._tour.shift : { x: 0, y: 0 }, ks = 1 - Math.exp(-dt * 5);
+    this.shiftX = (this.shiftX || 0) + (sT.x - (this.shiftX || 0)) * ks; this.shiftY = (this.shiftY || 0) + (sT.y - (this.shiftY || 0)) * ks;
+    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5;
+    if (this.play > 0.002 || shifting) {
       const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W;
-      this.cam.setViewOffset(W, H, 0, -this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
+      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
     } else if (this._offset) { this.cam.clearViewOffset(); this._offset = false; }
     const m = 1 - Math.exp(-dt * 13);
     for (const g of this.tiles.values()) {

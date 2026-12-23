@@ -428,11 +428,21 @@ function tileRow(groups, hi) {
 }
 var MELD_TAG = { pung: 'Pung', kong: 'Kong', ckong: 'Concealed kong', chow: 'Chow' };
 var pipTimer = 0, tourUntil = 0;
-// the camera flies over to the player who just made a set (or won) and looks down on it
-function tourTo(st, s, ids, hold, self = false) {
-  if (!stage || (s === mySeat(st) && !self)) return;     // your own sets: keep your hand in view
+// the camera flies over to whoever just completed a set (or won), you included, and looks down on it,
+// with the picture slid aside so the set isn't hidden under the call card
+function tourTo(st, s, ids, hold) {
+  if (!stage) return;
   if (document.body.classList.contains('playing-call')) return;   // you have a play to make
-  requestAnimationFrame(() => { if (stage.tourTiles(ids, hold)) tourUntil = Math.max(tourUntil, performance.now() + hold); });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const W = innerWidth, H = innerHeight, pip = $('pip').getBoundingClientRect();
+    let shift = null;
+    if ($('pip').classList.contains('on') && pip.width) {
+      // card on the right: move the set left into the free space; card at the bottom: move it up
+      if (pip.left > W * 0.35) shift = { x: Math.round((W - pip.left + 12) / 2), y: 0 };
+      else shift = { x: 0, y: Math.round((H - pip.top + 12) / 2) };
+    }
+    if (stage.tourTiles(ids, hold, shift)) tourUntil = Math.max(tourUntil, performance.now() + hold);
+  }));
 }
 function showPip(st, c) {
   const melds = st.melds[c.seat] || [];
@@ -450,7 +460,7 @@ function showPip(st, c) {
   logCall(st, word, c.seat, m.tiles, from, false);
   const cam = AV.avEls[c.seat];
   if (cam && !cam.hidden) $('pipIn').querySelector('.who2').prepend(h('img', { className: 'face', alt: '', src: cam.querySelector('img').src }));
-  tourTo(st, c.seat, m.tiles, 3200);
+  tourTo(st, c.seat, m.tiles, c.seat === mySeat(st) ? 2400 : 3200);
   $('pip').classList.add('on');
   clearTimeout(pipTimer); pipTimer = setTimeout(() => $('pip').classList.remove('on'), 3200);
   return true;
@@ -460,7 +470,7 @@ function announce(st) {
   const c = st.call, word = { pung: 'Pung', chow: 'Chow', kong: 'Kong', win: 'Mahjong', draw: 'Draw' }[c.type];
   if (!word) { clack(); return; }
   chime(c.type === 'win');
-  if (c.type === 'win' && c.seat >= 0) tourTo(st, c.seat, [...(st.hands[c.seat] || []), ...(st.melds[c.seat] || []).flatMap(x => x.tiles)], 3000, true);
+  if (c.type === 'win' && c.seat >= 0) tourTo(st, c.seat, [...(st.hands[c.seat] || []), ...(st.melds[c.seat] || []).flatMap(x => x.tiles)], 3000);
   if (c.type === 'win' && c.seat >= 0) logCall(st, 'Mahjong', c.seat, null, st.result && st.result.self ? 'Won by self-draw' : st.result && st.result.from != null ? 'Won on ' + nameOf(st, st.result.from) + '’s discard' : 'Won the hand', true);
   if (c.type !== 'win' && c.type !== 'draw' && showPip(st, c)) return;
   const el = $('callout');
