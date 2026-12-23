@@ -130,6 +130,7 @@ function render() {
   if (sel != null && !(me >= 0 && st.hands[me].includes(sel))) sel = null;
   if (me >= 0) syncOrder(st.hands[me]); else myOrder = [];
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
+  if (st.call && st.call.type === 'win' && st.call.n !== lastCall && st.phase === 'over') { tourUntil = performance.now() + 3000; setTimeout(render, 3050); }
   avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
@@ -298,7 +299,7 @@ function doDiscard(id) {
 }
 
 function renderResult(st, me) {
-  const show = st.phase === 'over';
+  const show = st.phase === 'over' && performance.now() >= tourUntil - 50;
   $('result').hidden = !show;
   if (!show) { resSig = ''; return; }
   $('pip').classList.remove('on');
@@ -426,7 +427,13 @@ function tileRow(groups, hi) {
   return row;
 }
 var MELD_TAG = { pung: 'Pung', kong: 'Kong', ckong: 'Concealed kong', chow: 'Chow' };
-var pipTimer = 0;
+var pipTimer = 0, tourUntil = 0;
+// the camera flies over to the player who just made a set (or won) and looks down on it
+function tourTo(st, s, ids, hold, self = false) {
+  if (!stage || (s === mySeat(st) && !self)) return;     // your own sets: keep your hand in view
+  if (document.body.classList.contains('playing-call')) return;   // you have a play to make
+  requestAnimationFrame(() => { if (stage.tourTiles(ids, hold)) tourUntil = Math.max(tourUntil, performance.now() + hold); });
+}
 function showPip(st, c) {
   const melds = st.melds[c.seat] || [];
   let m = melds[melds.length - 1];
@@ -441,6 +448,9 @@ function showPip(st, c) {
     h('div', { className: 'from', textContent: from }),
     tileRow([{ tiles: m.tiles }]));
   logCall(st, word, c.seat, m.tiles, from, false);
+  const cam = AV.avEls[c.seat];
+  if (cam && !cam.hidden) $('pipIn').querySelector('.who2').prepend(h('img', { className: 'face', alt: '', src: cam.querySelector('img').src }));
+  tourTo(st, c.seat, m.tiles, 3200);
   $('pip').classList.add('on');
   clearTimeout(pipTimer); pipTimer = setTimeout(() => $('pip').classList.remove('on'), 3200);
   return true;
@@ -450,6 +460,7 @@ function announce(st) {
   const c = st.call, word = { pung: 'Pung', chow: 'Chow', kong: 'Kong', win: 'Mahjong', draw: 'Draw' }[c.type];
   if (!word) { clack(); return; }
   chime(c.type === 'win');
+  if (c.type === 'win' && c.seat >= 0) tourTo(st, c.seat, [...(st.hands[c.seat] || []), ...(st.melds[c.seat] || []).flatMap(x => x.tiles)], 3000, true);
   if (c.type === 'win' && c.seat >= 0) logCall(st, 'Mahjong', c.seat, null, st.result && st.result.self ? 'Won by self-draw' : st.result && st.result.from != null ? 'Won on ' + nameOf(st, st.result.from) + '’s discard' : 'Won the hand', true);
   if (c.type !== 'win' && c.type !== 'draw' && showPip(st, c)) return;
   const el = $('callout');
@@ -466,7 +477,7 @@ function drive() {
   if (st.phase === 'play') {
     const p = st.seats[st.turn];
     // if the host has gone quiet for 9 s, any seated player moves the bot instead
-    if (p && p.bot && ((host && el > 900) || (me >= 0 && el > 9000))) {
+    if (p && p.bot && ((host && el > 900 && performance.now() > tourUntil) || (me >= 0 && el > 9000))) {
       const n = st.n;
       commit(d => (d.n !== n || d.phase !== 'play' ? false : G.act(d, d.turn, G.botTurn(d, d.turn))));
     }
