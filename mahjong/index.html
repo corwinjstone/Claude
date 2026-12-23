@@ -143,6 +143,7 @@ body.focusmode #who2{top:14px}
     <button class="go" id="nmSave">Save</button>
   </form>
 </aside>
+<div id="updBar" role="status" hidden><span>A new version of Mahjong is ready.</span><button class="go" id="updGo">Update</button><button id="updLater" aria-label="Later">Later</button></div>
 <aside id="installCard" class="ins" role="dialog" aria-labelledby="insT" hidden>
   <img src="brand/icon192.png" alt="" class="ico">
   <div class="tx"><h2 id="insT">Play full screen</h2><p id="insP"></p><ol id="insSteps" hidden></ol>
@@ -218,6 +219,11 @@ body.focusmode #who2{top:14px}
 #avDock .me img{width:100%;height:100%;object-fit:cover;display:block}
 #avDock .me.talk{box-shadow:0 0 0 2px #7fe0b0,0 0 0 4px #0b3226,0 0 14px 3px rgba(127,224,176,.8)}
 
+/* new version banner */
+#updBar{position:fixed;z-index:47;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:linear-gradient(#11483a,#082a20);border:1.5px solid #c9a55a;box-shadow:0 10px 28px rgba(0,0,0,.55);color:#f6efd9;font-size:14px;white-space:nowrap;max-width:calc(100vw - 16px)}
+#updBar span{overflow:hidden;text-overflow:ellipsis}
+#updBar button{min-height:34px;padding:0 14px;border-radius:999px;font-weight:700}
+#updBar #updLater{background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891;font-weight:500}
 /* install banner */
 #installCard{position:fixed;z-index:46;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));display:flex;gap:14px;align-items:flex-start;padding:16px 16px 14px;border-radius:16px;background:linear-gradient(#11483a,#082a20);border:1.5px solid #c9a55a;box-shadow:0 0 0 4px rgba(8,42,32,.7),0 18px 40px rgba(0,0,0,.6);color:#f6efd9;animation:insIn .45s cubic-bezier(.2,.8,.2,1)}
 #installCard.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
@@ -605,6 +611,21 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 /* the call pop-up: much bigger tiles so a call reads at a glance */
 #pip{width:min(440px,calc(100vw - 28px))} #pip .mts{--tw:72px}
 @media (max-width:520px){#pip .mts{--tw:58px}}
+/* phone turned sideways: little height, so every card gets smaller and starts just under the top bar */
+@media (max-height:500px){
+ #pip{top:58px;right:10px;width:min(300px,42vw)} #pip .in{padding:8px 10px 10px;gap:4px}
+ #pip .word{font-size:22px;margin-top:2px} #pip .who2{font-size:14px} #pip .who2 .w{width:20px;height:20px;font-size:12px}
+ #pip .from{font-size:11px;margin-top:-2px} #pip .mts{--tw:40px;margin-top:2px} #pip .rec{top:8px;left:12px}
+ #pip .who2 .face{width:24px;height:24px}
+ #lastCard{padding:10px 14px 10px;gap:6px;max-height:calc(100vh - 70px);overflow:auto}
+ #lastCard .mts{--tw:36px} #lastCard .calls button:not(.deco){min-height:40px;padding:6px 14px;font-size:14px}
+ #chance{padding:10px 14px;gap:8px;max-height:calc(100vh - 70px);overflow:auto} #chance .nm{font-size:18px} #chance .calls button:not(.deco){min-height:40px;padding:6px 14px;font-size:14px}
+ #lastCard{top:calc(50% + 26px)} #lastCard canvas{width:84px;border-radius:9px;box-shadow:0 0 0 3px #2f6b3d,0 6px 16px rgba(0,0,0,.45)}
+ #lastCard .nm{font-size:16px} #lastCard .by{font-size:11.5px}
+ #chance{top:calc(50% + 26px)}
+ /* the score board keeps its design, just drawn smaller */
+ #result.board{top:calc(50% + 26px);max-height:calc(100% - 60px)} #result .in{zoom:.66;max-height:calc((100vh - 76px) / .66)}
+}
 @media (max-width:600px){#result .sbox{padding:12px 14px 40px} #result .pts b{font-size:30px} #result .pts span{font-size:17px}
   #result #resScores{border-spacing:0 5px} #resScores tr:not(.hd) td{padding:6px 10px} #resScores tr.hd td{font-size:12px!important;padding:0 10px!important} #resScores td:nth-child(2),#resScores tr:not(.hd) td:nth-child(2){width:4em;font-size:15px} #resScores tr:not(.hd) td:first-child{font-size:16px} #result .sbox{margin-bottom:28px} #result .dvd{display:none} #result h2{margin-top:0} #resScores td:last-child,#resScores tr:not(.hd) td:last-child{font-size:22px} #result .dealbtn{min-height:50px;font-size:21px}}
 
