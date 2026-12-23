@@ -289,7 +289,9 @@ export class Stage {
   // lean over one part of the table, looking from the side of the seat that owns it so its tiles read upright
   // owner: which side of the table the tiles belong to (0 you, 1 right, 2 across, 3 left, -1 nobody).
   // The camera looks from that side, so the tiles read upright.
-  focusOn(p, dist, owner = -1) {
+  focusOn(p, dist, owner = -1, opts = {}) {
+    this.aerial = !!opts.aerial;
+    if (!opts.tour) { clearTimeout(this._tourT); this._tour = null; }
     const ax = Math.abs(p.x), az = Math.abs(p.z);
     const bySpot = ax < 1.0 && az < 1.0 ? (this.focused ? this.focusV : 0) : az >= ax ? (p.z > 0 ? 0 : 2) : (p.x > 0 ? 1 : 3);
     if (this.focused && dist == null) dist = this.focusDist;
@@ -300,11 +302,40 @@ export class Stage {
     this._aimFocus();
     if (fresh) this._fc = null;   // first lean-in: the base-to-focus arc does the travelling
     this.focusT = 1;
-    if (this.onFocus) this.onFocus(true);
+    if (this.onFocus && !opts.tour) this.onFocus(true);
   }
-  unfocus() { this.focusT = 0; if (this.onFocus) this.onFocus(false); }
+  unfocus() { clearTimeout(this._tourT); this._tour = null; this.aerial = false; this.focusT = 0; if (this.onFocus) this.onFocus(false); }
+
+  // fly up over some tiles (a player's new Pung, Kong or Chow, or a winning hand laid out), look down on them
+  // from that player's side for `hold` ms, then go back to the view you had. Any tap or double-tap of your own
+  // during the flight takes over, and the camera stays where you put it.
+  tourTiles(ids, hold = 3000) {
+    const c = new T.Vector3(), votes = [0, 0, 0, 0]; let n = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const id of ids) {
+      const g = this.tiles.get(id); if (!g || !g.visible) continue;
+      const p = g.userData.tp; c.x += p.x; c.z += p.z; n++;
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
+      if (g.userData.owner >= 0) votes[g.userData.owner]++;
+    }
+    if (!n) return false;
+    c.multiplyScalar(1 / n);
+    const owner = votes.indexOf(Math.max(...votes)), span = Math.max(x1 - x0, z1 - z0);
+    const narrow = this.cam.aspect < 0.85 ? 1.6 : 1;
+    const dist = Math.max(2.6, Math.min(7.5, (1.7 + span * 1.05) * narrow));
+    const back = this._tour ? this._tour.back : this.focused ? { p: this.focusP.clone(), dist: this.focusDist, v: this.focusV } : null;
+    this.focusOn(c, dist, owner, { aerial: true, tour: true });
+    this._tour = { back, at: c.clone() };
+    clearTimeout(this._tourT);
+    this._tourT = setTimeout(() => {
+      const t = this._tour; this._tour = null; this.aerial = false;
+      if (!t) return;
+      if (t.back) this.focusOn(t.back.p, t.back.dist, t.back.v, { tour: true });
+      else { this.focusT = 0; }
+    }, hold);
+    return true;
+  }
   _aimFocus() {
-    const el = 1.05, d = this.focusDist;
+    const el = this.aerial ? 1.3 : 1.05, d = this.focusDist;   // aerial: nearly straight down
     this.focusTarget.copy(this.focusP).setY(0.1);
     this.focusPos.set(0, Math.sin(el) * d, Math.cos(el) * d).applyQuaternion(qY[this.focusV]).add(this.focusTarget);
   }
@@ -450,6 +481,7 @@ export class Stage {
     c.addEventListener('pointerdown', e => {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) { pinch = { d: spread() }; down = null; this.dragId = null; return; }
+      if (this._tour) { clearTimeout(this._tourT); this._tour = null; }   // you took over the camera
       down = { x: e.clientX, y: e.clientY, hx: this.head.tx, hy: this.head.ty, moved: false, tile: this.focused ? null : this._hitTile(e) };
       if (down.tile != null) { try { c.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } }
     });
