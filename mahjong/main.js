@@ -343,7 +343,25 @@ function renderResult(st, me) {
     }));
   $('nextBtn').hidden = !isHost(st);
   $('resNote').textContent = isHost(st) ? '' : 'Waiting for the host to deal the next hand.';
+  requestAnimationFrame(fitResult);
 }
+// sideways phone: size the tiles (and, if needed, the score text) so the whole card, Deal button
+// included, fits on screen without scrolling
+const SHORT = matchMedia('(max-height:500px) and (orientation:landscape)');
+function fitResult() {
+  const box = $('result'), inn = box.querySelector('.in'), hand = $('resHand');
+  if (box.hidden) return;
+  inn.classList.remove('tight');
+  if (!SHORT.matches) { hand.style.removeProperty('--tw'); return; }
+  const over = () => inn.scrollHeight > inn.clientHeight + 1;
+  const top = Math.max(16, Math.min(40, Math.floor((inn.clientWidth * 0.7 - 40) / 15)));
+  const set = tw => hand.style.setProperty('--tw', tw + 'px', 'important');
+  // largest tile size that fits, with normal or compact score text; take whichever gives bigger tiles
+  const best = tight => { inn.classList.toggle('tight', tight); for (let tw = top; tw >= 14; tw--) { set(tw); if (!over()) return tw; } return 0; };
+  const a = best(false), b = a >= top ? 0 : best(true);
+  if (a >= b && a) { inn.classList.remove('tight'); set(a); } else { inn.classList.add('tight'); set(b || 14); }
+}
+addEventListener('resize', () => requestAnimationFrame(fitResult));
 
 function renderLobby(st) {
   const sig = JSON.stringify([st.seats, st.host, uid, canWrite]);

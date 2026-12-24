@@ -636,7 +636,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 
 /* ---- win card on a phone turned sideways: two columns (winning hand 70%, scores 30%), Deal across the bottom ---- */
 @media (max-height:500px) and (orientation:landscape){
- #result.board{top:calc(58px + env(safe-area-inset-top))!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;left:calc(10px + env(safe-area-inset-left))!important;right:calc(10px + env(safe-area-inset-right))!important;
+ #result.board{top:calc(52px + env(safe-area-inset-top))!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;left:calc(10px + env(safe-area-inset-left))!important;right:calc(10px + env(safe-area-inset-right))!important;
   width:auto!important;max-width:none!important;max-height:none!important;transform:none!important;padding:6px!important;display:flex}
  #result .jw{width:14px;height:14px} #result .fret{width:22px;height:22px}
  #result .in{flex:1;min-height:0;max-height:none!important;overflow:auto;padding:8px 16px 8px!important;display:grid!important;
@@ -654,11 +654,22 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
  #resScores tr.hd td{font-size:10px!important;padding:0 2px 3px!important;letter-spacing:.04em}
  #resScores td:first-child{width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #resScores td:last-child{font-size:15px!important}
- #resScores td,#resScores td:first-child,#resScores td:last-child{font-size:12px!important;padding:3px 2px!important}
+ #resScores td,#resScores td:first-child,#resScores td:last-child{font-size:12px!important;padding:3px 2px!important;line-height:1.2!important}
+ #result #resScores{border-spacing:0 3px}
+ #result .note:empty{display:none}
  #resScores i{font-size:8px!important;padding:0 4px!important}
  #result .dvd{display:none}
  #result .dealbtn{grid-column:1 / -1;grid-row:4;min-height:40px!important;font-size:17px!important;margin:2px 0 0!important;position:relative!important}
  #result .note{grid-column:1 / -1;grid-row:5;margin:0;font-size:12px;text-align:center}
+ #result .in{overflow:hidden}
+ #result .mts .tag{margin-top:7px;font-size:8.5px}
+ #result .in.tight h2{font-size:20px!important} #result .in.tight .sub{font-size:11px!important;margin-bottom:2px!important}
+ #result .in.tight .sbox{padding:4px 8px 20px!important;margin-bottom:12px!important} #result .in.tight .sbox table td{font-size:10px!important;padding:1px 0!important}
+ #result .in.tight #resScores td{font-size:11px!important;padding:1px 2px!important} #result .in.tight #resScores{border-spacing:0 1px} #result .in.tight #resScores tr.hd td{font-size:9px!important}
+ #result .in.tight .dealbtn{min-height:34px!important;font-size:15px!important}
+ #result .in.tight .mts .tag{font-size:8px;margin-top:2px}
+ /* call card: less empty space, bigger tiles */
+ #pip{width:min(340px,40vw)} #pip .mts{--tw:50px!important}
 }
 </style>
 <section class="sheet board" id="result" hidden aria-labelledby="resTitle">
