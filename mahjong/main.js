@@ -152,13 +152,13 @@ function sortHand() { myOrder = []; render(); }
 
 // The discard card: the last discarded tile shown large. While you may claim it, it opens by itself
 // with the calls you can make; tap the tile on the table (or the middle of the table, or press L) to open it any time.
-let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0;
+let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0, cardManual = false;
 function openCard() {
   const st = table && table.state;
   if (!st || st.phase === 'lobby' || !st.last) { toast('Nothing has been discarded yet.'); return; }
-  cardOpen = true; cardSig = ''; renderCard(st); syncPlayView();
+  cardOpen = true; cardManual = true; cardSig = ''; renderCard(st); syncPlayView();
 }
-function closeCard() { cardOpen = false; cardSig = ''; clearTimeout(cardTimer); $('lastCard').hidden = true; syncPlayView(); }
+function closeCard() { cardOpen = false; cardManual = false; cardSig = ''; clearTimeout(cardTimer); $('lastCard').hidden = true; syncPlayView(); }
 function whyNot(st, me) {
   const k = G.kindOf(st.last.tile), have = st.hands[me].filter(id => G.kindOf(id) === k).length;
   if (st.last.seat === me) return 'This is your own discard.';
@@ -174,7 +174,9 @@ function renderCard(st) {
   if (!st || !st.last || st.phase === 'lobby') { card.hidden = true; return; }
   const me = mySeat(st), o = me >= 0 ? G.claimOptions(st, me) : null;
   const answered = me >= 0 && st.claims && st.claims[me] && st.claims[me].n === st.n ? st.claims[me].type : null;
-  if (o && !answered && cardAuto !== st.n) { cardAuto = st.n; cardOpen = true; }  // open by itself once per claimable discard
+  if (o && !answered && cardAuto !== st.n) { cardAuto = st.n; cardOpen = true; cardManual = false; }  // open by itself once per claimable discard
+  // once you've answered, the card that opened by itself goes away for good (only a card you opened yourself stays)
+  if (answered && cardOpen && !cardManual) { closeCard(); return; }
   if (!cardOpen) { card.hidden = true; return; }
   const sig = [st.n, st.phase, me, answered, !!o].join('|');
   if (sig === cardSig) return;
@@ -541,6 +543,18 @@ function drive() {
 setInterval(drive, 300);
 
 // ---------- controls ----------
+if (stage) stage.freeRect = () => {
+  const W = innerWidth, H = innerHeight, bar = $('bar').getBoundingClientRect();
+  let x0 = 0, x1 = W, y0 = Math.max(0, bar.bottom + 4), y1 = H;
+  if (document.body.classList.contains('rackon') && !$('rack').hidden) y1 = Math.min(y1, $('rack').getBoundingClientRect().top);
+  else { const a = $('actions').getBoundingClientRect(); if (a.height) y1 = Math.min(y1, a.top + a.height * 0.4); }
+  const pip = $('pip');
+  if (pip.classList.contains('on')) {
+    const r = pip.getBoundingClientRect();
+    if (r.width && r.left > W * 0.35) x1 = Math.min(x1, r.left); else if (r.height && r.top > H * 0.3) y1 = Math.min(y1, r.top);
+  }
+  return y1 - y0 > 80 && x1 - x0 > 80 ? { x0, x1, y0, y1 } : null;
+};
 // tap a tile in your hand to choose it; tap it again on your turn to discard it (3D table and the close-up rack)
 function pickTile(id) {
   const st = table && table.state;
