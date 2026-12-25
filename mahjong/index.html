@@ -254,6 +254,13 @@ body.focusmode #who2{top:14px}
  #installCard li b{font-size:13.5px}#installCard li small{font-size:11.5px}#installCard .ib button{min-height:36px}}
 @media (prefers-reduced-motion:reduce){#installCard,#installCard .pt{animation:none}}
 #pip .who2 .face{width:30px;height:30px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px #e2c27a;margin-right:6px;vertical-align:middle}
+/* close-up rack on upright phones */
+#rack{position:fixed;z-index:5;left:0;right:0;padding:10px 10px 14px;pointer-events:none}
+#rack .rk{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 5px;--tw:min(60px,calc((100vw - 56px) / 7));touch-action:none;user-select:none;-webkit-user-select:none}
+#rack canvas{width:var(--tw);height:auto;display:block;border-radius:6px;cursor:pointer;transition:transform .16s ease;
+ box-shadow:0 2px 0 #e7dcc1,0 4px 0 #cfc2a2,0 5px 0 #2a8a62,0 8px 0 #145a40,0 12px 16px rgba(0,0,0,.5)}
+#rack canvas.sel{transform:translateY(-12px);box-shadow:0 0 0 2.5px #f7dd92,0 2px 0 #e7dcc1,0 4px 0 #cfc2a2,0 5px 0 #2a8a62,0 8px 0 #145a40,0 0 22px rgba(247,221,146,.75)}
+body.rackon #avDock{bottom:calc(var(--rackB,60px) + var(--rackTop,0px) + 6px)}
 /* name editor */
 #namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
 #namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
@@ -317,6 +324,7 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 <div id="callout" aria-live="polite"></div>
 <div id="actions"></div>
 <div id="avDock" hidden></div>
+<div id="rack" hidden aria-label="Your hand, close up"><div class="rk" id="rackTiles"></div></div>
 <div id="pip" class="plq" role="status" aria-live="polite"><div class="in" id="pipIn"></div></div>
 <div id="toast" role="status" hidden></div>
 <style>
