@@ -309,6 +309,29 @@ export class Stage {
   // fly up over some tiles (a player's new Pung, Kong or Chow, or a winning hand laid out), look down on them
   // from that player's side for `hold` ms, then go back to the view you had. Any tap or double-tap of your own
   // during the flight takes over, and the camera stays where you put it.
+  // a soft golden halo on the felt under a set that was just laid down, with a fine gold rim
+  _glowAt(x0, x1, z0, z1, ids, hold) {
+    if (!this.glow) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const g = c.getContext('2d'), rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      for (let i = 0; i < 26; i++) { const k = i / 25, pad = 8 + k * 52; rr(pad, pad * 0.62, 512 - 2 * pad, 256 - 2 * pad * 0.62, 40); g.fillStyle = `rgba(247,214,138,${0.012 + k * k * 0.05})`; g.fill(); }
+      rr(62, 40, 388, 176, 26); g.lineWidth = 3; g.strokeStyle = 'rgba(255,233,170,.9)'; g.stroke();
+      const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding;
+      const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
+      this.glow = new T.Mesh(new T.PlaneGeometry(1, 1), mat); this.glow.rotation.x = -Math.PI / 2; this.glow.renderOrder = 2; this.glow.visible = false;
+      this.scene.add(this.glow); this.glowA = 0;
+    }
+    let y = 1e9;
+    for (const id of ids) { const g = this.tiles.get(id); if (g && g.visible) y = Math.min(y, g.userData.tp.y); }
+    const wide = x1 - x0 >= z1 - z0, foot = Math.max(W, H) + 0.42;
+    // the canvas rim sits inside a 512x256 margin, so stretch the plane to put the rim just outside the tiles
+    const sx = (x1 - x0 + foot) / (388 / 512), sz = (z1 - z0 + foot) / (176 / 256);
+    this.glow.scale.set(wide ? sx : sz, wide ? sz : sx, 1);
+    this.glow.rotation.z = wide ? 0 : Math.PI / 2;
+    this.glow.position.set((x0 + x1) / 2, y - D / 2 + 0.006, (z0 + z1) / 2);
+    this.glowUntil = performance.now() + hold + 600;
+  }
+
   tourTiles(ids, hold = 3000, shift = null) {
     const c = new T.Vector3(), votes = [0, 0, 0, 0]; let n = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const id of ids) {
@@ -319,9 +342,10 @@ export class Stage {
     }
     if (!n) return false;
     c.multiplyScalar(1 / n);
+    this._glowAt(x0, x1, z0, z1, ids, hold);
     const owner = votes.indexOf(Math.max(...votes)), span = Math.max(x1 - x0, z1 - z0);
     const narrow = this.cam.aspect < 0.85 ? 1.6 : 1;
-    const dist = Math.max(2.6, Math.min(7.5, (1.7 + span * 1.05) * narrow));
+    const dist = Math.max(1.85, Math.min(7, (1.15 + span * 0.85) * narrow));
     const back = this._tour ? this._tour.back : this.focused ? { p: this.focusP.clone(), dist: this.focusDist, v: this.focusV } : null;
     this.focusOn(c, dist, owner, { aerial: true, tour: true });
     this._tour = { back, at: c.clone(), shift };
@@ -427,6 +451,12 @@ export class Stage {
       const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W;
       this.cam.setViewOffset(W, H, this.shiftX, this.shiftY - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
     } else if (this._offset) { this.cam.clearViewOffset(); this._offset = false; }
+    if (this.glow) {
+      const on = performance.now() < (this.glowUntil || 0) ? 1 : 0;
+      this.glowA += (on - this.glowA) * (1 - Math.exp(-dt * (on ? 4 : 2.5)));
+      this.glow.visible = this.glowA > 0.01;
+      this.glow.material.opacity = this.glowA * (0.78 + 0.22 * Math.sin(t / 380));
+    }
     const m = 1 - Math.exp(-dt * 13);
     for (const g of this.tiles.values()) {
       if (!g.visible) continue;
