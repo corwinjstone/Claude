@@ -516,13 +516,19 @@ export class Stage {
     this.cam.lookAt(this.camTarget);
     this.play = (this.play || 0) + ((this.playT || 0) - (this.play || 0)) * (1 - Math.exp(-dt * 6));
     // during a flight, slide the picture so the set sits clear of the call card
-    const sT = this._tour && this._tour.shift ? this._tour.shift : { x: 0, y: 0 }, ks = 1 - Math.exp(-dt * 5);
-    this.shiftX = (this.shiftX || 0) + (sT.x - (this.shiftX || 0)) * ks; this.shiftY = (this.shiftY || 0) + (sT.y - (this.shiftY || 0)) * ks;
-    this.lift = (this.lift || 0) + ((this.liftT || 0) - (this.lift || 0)) * ks;
-    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5 || Math.abs(this.lift) > 0.5;
+    // Where the picture's centre should land. Leaning in (double-tap or a call flight): the middle of the screen
+    // space that's actually free (below the top bar, above the close-up rack, beside the call card), so the
+    // thing you're looking at sits centred in what you can see. Otherwise: the table lifted above the rack.
+    const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W, ks = 1 - Math.exp(-dt * 5);
+    let tx = 0, ty = this.liftT || 0;
+    if ((this.focusT > 0.5 || this._tour) && this.freeRect) {
+      const f = this.freeRect();
+      if (f) { tx = W / 2 - (f.x0 + f.x1) / 2; ty = H / 2 - (f.y0 + f.y1) / 2; }
+    }
+    this.offX = (this.offX || 0) + (tx - (this.offX || 0)) * ks; this.offY = (this.offY || 0) + (ty - (this.offY || 0)) * ks;
+    const shifting = Math.abs(this.offX) > 0.5 || Math.abs(this.offY) > 0.5;
     if (this.play > 0.002 || shifting) {
-      const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W;
-      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY + this.lift - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
+      this.cam.setViewOffset(W, H, this.offX, this.offY - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
     } else if (this._offset) { this.cam.clearViewOffset(); this._offset = false; }
     if (this.plates && t - (this._plT || 0) > 240) { this._plT = t; for (const pl of this.plates) if (pl && pl.mesh.visible && pl.info.av) this._drawPlate(pl); }
     if (this.glow) {
