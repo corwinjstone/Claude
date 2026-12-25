@@ -236,6 +236,7 @@ function renderChance(st, me) {
 function renderWho(st, view, me) {
   const act = st.active, len = act.length, vi = Math.max(0, act.indexOf(view));
   for (let v = 0; v < 4; v++) $('who' + v).hidden = true;
+  const plates = [];
   for (const s of act) {
     const k = (act.indexOf(s) - vi + len) % len, v = len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k;
     const el = $('who' + v);
@@ -243,6 +244,8 @@ function renderWho(st, view, me) {
     el.dataset.seat = s;
     el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '') + (whoOpen.has(s) ? '' : ' mini');
     el.title = whoOpen.has(s) ? '' : nameOf(st, s) + ' · tap for details';
+    if (s !== me) plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
+      turn: st.phase === 'play' && st.turn === s, av: avatarFor(s, false) });
     el.replaceChildren(
       avatarFor(s, s === me),
       h('span', { className: 'ini', 'aria-hidden': 'true', textContent: (nameOf(st, s).trim()[0] || '?').toUpperCase() }),
@@ -251,6 +254,8 @@ function renderWho(st, view, me) {
       h('span', { className: 's', textContent: String(st.scores[s] || 0).replace('-', '−') }),
     );
   }
+  // the floating name tags are gone: names now sit on the table as flat plates (double-tap one to read it)
+  if (stage) stage.setPlates(st.phase === 'lobby' ? [] : plates);
 }
 
 function btn(label, cls, fn, disabled) {

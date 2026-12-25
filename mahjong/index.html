@@ -261,6 +261,8 @@ body.focusmode #who2{top:14px}
  box-shadow:0 2px 0 #e7dcc1,0 4px 0 #cfc2a2,0 5px 0 #2a8a62,0 8px 0 #145a40,0 12px 16px rgba(0,0,0,.5)}
 #rack canvas.sel{transform:translateY(-12px);box-shadow:0 0 0 2.5px #f7dd92,0 2px 0 #e7dcc1,0 4px 0 #cfc2a2,0 5px 0 #2a8a62,0 8px 0 #145a40,0 0 22px rgba(247,221,146,.75)}
 body.rackon #avDock{bottom:calc(var(--rackB,60px) + var(--rackTop,0px) + 6px)}
+/* players' names now lie on the table; the floating tags stay in the page only to carry live camera pictures */
+.who{display:none!important}
 /* name editor */
 #namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
 #namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
