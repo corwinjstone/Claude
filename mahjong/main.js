@@ -60,6 +60,7 @@ function merge(d, o) {
 const writeErr = () => toast('That did not save. Check your connection and that you may contribute to this page.');
 
 function closeTable() {
+  document.body.classList.remove('won');
   if (typeof closeCard === 'function') { cardOpen = false; $('lastCard').hidden = true; syncPlayView(); }
   if (table && table.unsub) table.unsub();
   table = null; sel = null;
@@ -131,7 +132,7 @@ function render() {
   if (me >= 0) syncOrder(st.hands[me]); else myOrder = [];
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
   if (st.call && st.call.type === 'win' && st.call.n !== lastCall && st.phase === 'over') { tourUntil = performance.now() + 3000; setTimeout(render, 3050); }
-  avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderResult(st, me); renderChance(st, me);
+  avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderRack(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
   syncPlayView();
@@ -186,7 +187,8 @@ function renderCard(st) {
     h('div', { className: 'by', textContent: 'Discarded by ' + nameOf(st, seat) + (taker != null ? ' · taken by ' + nameOf(st, taker) : '') })];
   clearTimeout(cardTimer);
   if (o && !answered) {
-    const call = (type, tiles) => () => patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } });
+    // answering closes the card straight away; the result shows on the table (and in the call card if you won the tile)
+    const call = (type, tiles) => () => { patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } }); closeCard(); };
     const row = h('div', { className: 'calls' });
     if (o.win) row.append(btn('Mahjong', 'hot', call('win')));
     if (o.kong) row.append(btn('Kong', 'go', call('kong')));
@@ -234,6 +236,7 @@ function renderChance(st, me) {
 function renderWho(st, view, me) {
   const act = st.active, len = act.length, vi = Math.max(0, act.indexOf(view));
   for (let v = 0; v < 4; v++) $('who' + v).hidden = true;
+  const plates = [];
   for (const s of act) {
     const k = (act.indexOf(s) - vi + len) % len, v = len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k;
     const el = $('who' + v);
@@ -241,6 +244,8 @@ function renderWho(st, view, me) {
     el.dataset.seat = s;
     el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '') + (whoOpen.has(s) ? '' : ' mini');
     el.title = whoOpen.has(s) ? '' : nameOf(st, s) + ' · tap for details';
+    if (s !== me) plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
+      turn: st.phase === 'play' && st.turn === s, av: avatarFor(s, false) });
     el.replaceChildren(
       avatarFor(s, s === me),
       h('span', { className: 'ini', 'aria-hidden': 'true', textContent: (nameOf(st, s).trim()[0] || '?').toUpperCase() }),
@@ -249,6 +254,8 @@ function renderWho(st, view, me) {
       h('span', { className: 's', textContent: String(st.scores[s] || 0).replace('-', '−') }),
     );
   }
+  // the floating name tags are gone: names now sit on the table as flat plates (double-tap one to read it)
+  if (stage) stage.setPlates(st.phase === 'lobby' ? [] : plates);
 }
 
 function btn(label, cls, fn, disabled) {
@@ -276,7 +283,8 @@ function renderActions(st, me) {
   else {
     const o = G.claimOptions(st, me);
     if (o && !mine) {
-      const call = (type, tiles) => () => patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } });
+      // answering closes the card straight away; the result shows on the table (and in the call card if you won the tile)
+    const call = (type, tiles) => () => { patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } }); closeCard(); };
       const last = G.kindOf(st.last.tile);
       msg(G.kindName(last) + ' discarded.');
       if (o.win) out.push(btn('Mahjong', 'hot', call('win')));
@@ -300,7 +308,7 @@ function doDiscard(id) {
 
 function renderResult(st, me) {
   const show = st.phase === 'over' && performance.now() >= tourUntil - 50;
-  $('result').hidden = !show;
+  $('result').hidden = !show; document.body.classList.toggle('won', show);
   if (!show) { resSig = ''; return; }
   $('pip').classList.remove('on');
   const sig = st.n + '|' + me;
@@ -353,8 +361,9 @@ function fitResult() {
   if (box.hidden) return;
   inn.classList.remove('tight');
   if (!SHORT.matches) { hand.style.removeProperty('--tw'); return; }
-  const over = () => inn.scrollHeight > inn.clientHeight + 1;
-  const top = Math.max(16, Math.min(40, Math.floor((inn.clientWidth * 0.7 - 40) / 15)));
+  const colL = box.querySelector('.colL');
+  const over = () => inn.scrollHeight > inn.clientHeight + 1 || hand.scrollWidth > hand.clientWidth + 1 || colL.scrollWidth > colL.clientWidth + 1 || colL.scrollHeight > colL.clientHeight + 1;
+  const top = Math.max(16, Math.min(64, Math.floor((inn.clientWidth * 0.7 - 30) / 12)));
   const set = tw => hand.style.setProperty('--tw', tw + 'px', 'important');
   // largest tile size that fits, with normal or compact score text; take whichever gives bigger tiles
   const best = tight => { inn.classList.toggle('tight', tight); for (let tw = top; tw >= 14; tw--) { set(tw); if (!over()) return tw; } return 0; };
@@ -532,16 +541,18 @@ function drive() {
 setInterval(drive, 300);
 
 // ---------- controls ----------
+// tap a tile in your hand to choose it; tap it again on your turn to discard it (3D table and the close-up rack)
+function pickTile(id) {
+  const st = table && table.state;
+  if (!st || st.phase === 'lobby') return;
+  const me = mySeat(st);
+  if (me < 0 || !st.hands[me].includes(id)) return;
+  if (sel === id && st.phase === 'play' && st.turn === me) { doDiscard(id); return; }
+  sel = sel === id ? null : id;
+  render();
+}
 if (stage) {
-  stage.onPick = id => {
-    const st = table && table.state;
-    if (!st || st.phase === 'lobby') return;
-    const me = mySeat(st);
-    if (me < 0 || !st.hands[me].includes(id)) return;
-    if (sel === id && st.phase === 'play' && st.turn === me) { doDiscard(id); return; }
-    sel = sel === id ? null : id;
-    render();
-  };
+  stage.onPick = pickTile;
   stage.onDrag = (id, x) => {
     const n = myOrder.length, from = myOrder.indexOf(id);
     if (from < 0) return;
@@ -1110,3 +1121,73 @@ $('nameForm').addEventListener('submit', e => {
   $('namePanel').hidden = true; toast('You’re now ' + n + ' at the table.');
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('namePanel').hidden) $('namePanel').hidden = true; });
+
+// ---------- close-up rack (upright phones) ----------
+// The empty lower part of an upright phone shows your hand again, large: tap to choose, tap again to discard,
+// drag a tile sideways to move it in your hand, exactly as on the table.
+var rackSig = '', rackDrag = null;
+const UPRIGHT = matchMedia('(orientation:portrait) and (max-width:600px)');
+function renderRack(st, me) {
+  const rack = $('rack'), on = !!stage && UPRIGHT.matches && me >= 0 && st && ['play', 'claim'].includes(st.phase) && myOrder.length > 0;
+  document.body.classList.toggle('rackon', on);
+  if (!on) { rack.hidden = true; rackSig = ''; if (stage) stage.setLift(0); return; }
+  rack.hidden = false;
+  const rb = (document.body.classList.contains('playing-call') ? 0 : $('actions').offsetHeight);
+  rack.style.bottom = rb + 'px'; document.documentElement.style.setProperty('--rackB', rb + 'px');
+  document.documentElement.style.setProperty('--rackTop', rack.offsetHeight + 'px');
+  const myTurn = st.phase === 'play' && st.turn === me;
+  const sig = [myOrder.join(','), sel, myTurn].join('|');
+  if (sig === rackSig) return;
+  rackSig = sig;
+  rack.classList.toggle('turn', myTurn);
+  const row = $('rackTiles');
+  row.replaceChildren(...myOrder.map(id => {
+    const c = faceCanvas(G.kindOf(id)); c.dataset.id = id; c.className = id === sel ? 'sel' : '';
+    c.setAttribute('role', 'button'); c.setAttribute('aria-label', G.kindName(G.kindOf(id)) + (id === sel ? ', chosen' : ''));
+    return c;
+  }));
+  requestAnimationFrame(() => {
+    document.documentElement.style.setProperty('--rackTop', rack.offsetHeight + 'px');
+    // move the table up so it sits in the space above the rack
+    if (stage) stage.setLift(Math.round((rack.offsetHeight + rb) * 0.5));
+  });
+  if (rackDrag && rackDrag.moved) liftDragged();
+}
+// the tile you're dragging lifts off the rack and follows your finger
+function liftDragged() {
+  const c = document.querySelector('#rackTiles canvas[data-id="' + rackDrag.id + '"]'); if (!c) return;
+  c.classList.add('drag'); c.style.transform = '';
+  const r = c.getBoundingClientRect();
+  c.style.transform = `translate(${rackDrag.cx - (r.left + r.width / 2)}px, ${rackDrag.cy - (r.top + r.height / 2) - 14}px) scale(1.12)`;
+}
+UPRIGHT.addEventListener('change', () => render());
+(() => {
+  const row = $('rackTiles');
+  row.addEventListener('pointerdown', e => {
+    const c = e.target.closest('canvas'); if (!c) return;
+    rackDrag = { id: +c.dataset.id, x: e.clientX, y: e.clientY, moved: false };
+    row.setPointerCapture(e.pointerId);
+  });
+  row.addEventListener('pointermove', e => {
+    if (!rackDrag) return;
+    if (!rackDrag.moved && Math.hypot(e.clientX - rackDrag.x, e.clientY - rackDrag.y) < 10) return;
+    rackDrag.moved = true; rackDrag.cx = e.clientX; rackDrag.cy = e.clientY;
+    const me = document.querySelector('#rackTiles canvas.drag');
+    if (me) me.style.visibility = 'hidden';           // look past the lifted tile to the one underneath
+    const over = document.elementFromPoint(e.clientX, e.clientY), c = over && over.closest && over.closest('#rackTiles canvas');
+    if (me) me.style.visibility = '';
+    liftDragged();
+    if (!c) return;
+    const to = myOrder.indexOf(+c.dataset.id), from = myOrder.indexOf(rackDrag.id);
+    if (to < 0 || from < 0 || to === from) return;
+    myOrder.splice(from, 1); myOrder.splice(to, 0, rackDrag.id);
+    render();
+  });
+  const end = () => {
+    const d = rackDrag; rackDrag = null;
+    if (d && !d.moved) pickTile(d.id);
+    else if (d) { const c = document.querySelector('#rackTiles canvas.drag'); if (c) { c.classList.remove('drag'); c.style.transform = ''; } }
+  };
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', () => { rackDrag = null; const c = document.querySelector('#rackTiles canvas.drag'); if (c) { c.classList.remove('drag'); c.style.transform = ''; } });
+})();

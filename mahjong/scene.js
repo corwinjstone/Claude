@@ -309,6 +309,78 @@ export class Stage {
   // fly up over some tiles (a player's new Pung, Kong or Chow, or a winning hand laid out), look down on them
   // from that player's side for `hold` ms, then go back to the view you had. Any tap or double-tap of your own
   // during the flight takes over, and the camera stays where you put it.
+  // slide the whole picture up by px (the close-up rack covers the bottom of an upright phone)
+  setLift(px) { this.liftT = px; }
+
+  // ---------- name plates: a jade-and-gold place card lying flat in front of each other player's rack ----------
+  // list: [{ v, seat, name, wind, score, turn, av }] (av: the element holding that player's live camera picture).
+  // The card reads from the middle of the table, so the player across from you reads upright.
+  setPlates(list) {
+    if (!this.plates) this.plates = [];
+    const want = new Set(list.map(p => p.v));
+    for (let v = 0; v < 4; v++) if (this.plates[v] && !want.has(v)) this.plates[v].mesh.visible = false;
+    for (const p of list) {
+      let pl = this.plates[p.v];
+      if (!pl) {
+        const c = document.createElement('canvas'); c.width = 800; c.height = 184;
+        const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
+        const mesh = new T.Mesh(new T.PlaneGeometry(1.95, 0.45), mat);
+        mesh.receiveShadow = true;
+        const q = qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
+        mesh.quaternion.copy(q);
+        mesh.position.copy(new T.Vector3(0, 0.012, 3.62).applyQuaternion(qY[p.v]));
+        mesh.userData.plateV = p.v;
+        this.scene.add(mesh);
+        pl = this.plates[p.v] = { mesh, c, t, key: '' };
+      }
+      pl.info = p; pl.mesh.visible = true;
+      this._drawPlate(pl);
+    }
+  }
+  _drawPlate(pl) {
+    const p = pl.info, img = p.av && !p.av.hidden ? p.av.querySelector('img') : null, src = img && img.complete && img.naturalWidth ? img.src : '';
+    const key = [p.name, p.wind, p.score, p.turn, src.length, src.slice(-24)].join('|');
+    if (key === pl.key) return;
+    pl.key = key;
+    const g = pl.c.getContext('2d'), W2 = pl.c.width, H2 = pl.c.height, cut = 22;
+    const oct = (i) => { g.beginPath(); g.moveTo(cut + i, i); g.lineTo(W2 - cut - i, i); g.lineTo(W2 - i, cut + i); g.lineTo(W2 - i, H2 - cut - i); g.lineTo(W2 - cut - i, H2 - i); g.lineTo(cut + i, H2 - i); g.lineTo(i, H2 - cut - i); g.lineTo(i, cut + i); g.closePath(); };
+    g.clearRect(0, 0, W2, H2);
+    const bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#17634a'); bg.addColorStop(1, '#0a3527');
+    oct(0); g.fillStyle = '#c9a55a'; g.fill();
+    oct(5); g.fillStyle = bg; g.fill();
+    oct(13); g.lineWidth = 2; g.strokeStyle = p.turn ? 'rgba(255,236,170,.95)' : 'rgba(216,183,106,.6)'; g.stroke();
+    if (p.turn) { g.save(); oct(5); g.clip(); const gl = g.createRadialGradient(W2 / 2, H2 / 2, 10, W2 / 2, H2 / 2, W2 / 2); gl.addColorStop(0, 'rgba(247,221,146,.28)'); gl.addColorStop(1, 'rgba(247,221,146,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, H2); g.restore(); }
+    // medallion: live camera picture, or the seat wind
+    const cx = 94, cy = H2 / 2, r = 62;
+    g.save(); g.beginPath(); g.arc(cx, cy, r + 6, 0, Math.PI * 2); g.fillStyle = '#c9a55a'; g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+    if (src) { const iw = img.naturalWidth, ih = img.naturalHeight, s2 = Math.max((2 * r) / iw, (2 * r) / ih); g.drawImage(img, cx - (iw * s2) / 2, cy - (ih * s2) / 2, iw * s2, ih * s2); }
+    else {
+      const mg = g.createRadialGradient(cx - 18, cy - 20, 6, cx, cy, r); mg.addColorStop(0, '#fff1bd'); mg.addColorStop(0.55, '#d8b76a'); mg.addColorStop(1, '#8c6422');
+      g.fillStyle = mg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+      g.fillStyle = '#1a1205'; g.font = '64px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.wind[0], cx, cy + 3);
+    }
+    g.restore();
+    // name, with wind and score underneath
+    let fs = 64; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    while (g.measureText(p.name).width > W2 - 220 && fs > 34) { fs -= 2; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`; }
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#fbf0cf'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6; g.fillText(p.name, 186, 98);
+    g.shadowBlur = 0;
+    g.font = '600 26px Oswald, "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#e2c27a';
+    const sc = String(p.score).replace('-', '−');
+    g.fillText((p.wind + ' wind').toUpperCase().split('').join(' ') + '   ·   ' + sc + ' PTS', 188, 142);
+    pl.t.needsUpdate = true;
+  }
+  _hitPlate(e) {
+    if (!this.plates) return null;
+    this._ndc(e);
+    const objs = this.plates.filter(pl => pl && pl.mesh.visible).map(pl => pl.mesh);
+    const hit = this.ray.intersectObjects(objs, false)[0];
+    return hit ? hit.object : null;
+  }
+
   // a soft golden halo on the felt under a set that was just laid down, with a fine gold rim
   _glowAt(x0, x1, z0, z1, ids, hold) {
     if (!this.glow) {
@@ -446,11 +518,13 @@ export class Stage {
     // during a flight, slide the picture so the set sits clear of the call card
     const sT = this._tour && this._tour.shift ? this._tour.shift : { x: 0, y: 0 }, ks = 1 - Math.exp(-dt * 5);
     this.shiftX = (this.shiftX || 0) + (sT.x - (this.shiftX || 0)) * ks; this.shiftY = (this.shiftY || 0) + (sT.y - (this.shiftY || 0)) * ks;
-    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5;
+    this.lift = (this.lift || 0) + ((this.liftT || 0) - (this.lift || 0)) * ks;
+    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5 || Math.abs(this.lift) > 0.5;
     if (this.play > 0.002 || shifting) {
       const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W;
-      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
+      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY + this.lift - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
     } else if (this._offset) { this.cam.clearViewOffset(); this._offset = false; }
+    if (this.plates && t - (this._plT || 0) > 240) { this._plT = t; for (const pl of this.plates) if (pl && pl.mesh.visible && pl.info.av) this._drawPlate(pl); }
     if (this.glow) {
       const on = performance.now() < (this.glowUntil || 0) ? 1 : 0;
       this.glowA += (on - this.glowA) * (1 - Math.exp(-dt * (on ? 4 : 2.5)));
@@ -556,7 +630,12 @@ export class Stage {
         if (ownHit != null) { if (this.onPick) this.onPick(ownHit); }
         else {
           const p = this._tablePoint(e);
-          if (dbl) {
+          const plate = dbl ? this._hitPlate(e) : null;
+          if (plate) {
+            clearTimeout(this._centerTimer);
+            const again = this.focused && plate.position.distanceTo(this.focusP) < 0.8;
+            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, (plate.userData.plateV + 2) % 4);
+          } else if (dbl) {
             // double tap on or near tiles: lean in (closer each time). On bare felt: back to your hand.
             clearTimeout(this._centerTimer);
             const near = p && this._cluster(p, 0.38);
