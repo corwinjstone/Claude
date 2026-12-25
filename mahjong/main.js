@@ -343,7 +343,25 @@ function renderResult(st, me) {
     }));
   $('nextBtn').hidden = !isHost(st);
   $('resNote').textContent = isHost(st) ? '' : 'Waiting for the host to deal the next hand.';
+  requestAnimationFrame(fitResult);
 }
+// sideways phone: size the tiles (and, if needed, the score text) so the whole card, Deal button
+// included, fits on screen without scrolling
+const SHORT = matchMedia('(max-height:500px) and (orientation:landscape)');
+function fitResult() {
+  const box = $('result'), inn = box.querySelector('.in'), hand = $('resHand');
+  if (box.hidden) return;
+  inn.classList.remove('tight');
+  if (!SHORT.matches) { hand.style.removeProperty('--tw'); return; }
+  const over = () => inn.scrollHeight > inn.clientHeight + 1;
+  const top = Math.max(16, Math.min(40, Math.floor((inn.clientWidth * 0.7 - 40) / 15)));
+  const set = tw => hand.style.setProperty('--tw', tw + 'px', 'important');
+  // largest tile size that fits, with normal or compact score text; take whichever gives bigger tiles
+  const best = tight => { inn.classList.toggle('tight', tight); for (let tw = top; tw >= 14; tw--) { set(tw); if (!over()) return tw; } return 0; };
+  const a = best(false), b = a >= top ? 0 : best(true);
+  if (a >= b && a) { inn.classList.remove('tight'); set(a); } else { inn.classList.add('tight'); set(b || 14); }
+}
+addEventListener('resize', () => requestAnimationFrame(fitResult));
 
 function renderLobby(st) {
   const sig = JSON.stringify([st.seats, st.host, uid, canWrite]);
@@ -356,15 +374,17 @@ function renderLobby(st) {
     const p = st.seats[i], meHere = p && p.uid === uid;
     const r = h('div', { className: 'cell' + (meHere ? ' me' : '') });
     const who = h('span', { className: 'who2' });
-    if (p) who.append(h('span', { className: 'nm' }, nameOf(st, i), ...(meHere ? [h('i', { textContent: 'YOU' })] : [])));
+    if (p) who.append(h('span', { className: 'nml' }, h('span', { className: 'nm', textContent: nameOf(st, i) }), ...(meHere ? [h('i', { className: 'you', textContent: 'YOU' })] : [])));
     else who.append(h('span', { className: 'nm open', textContent: 'Open seat' }));
     r.append(h('span', { className: 'no', textContent: String(i + 1) }), who);
     const acts = h('span', { className: 'acts' });
     if (!p && canWrite && !seated) acts.append(btn('Sit here', 'go', () => sit(i)));
-    if (!p && seated) acts.append(btn('Invite a player', 'go', () => openInvite(i)));
+    if (!p && seated) acts.append(btn('Invite a player', 'go', () => copyLink(null, true)));
+    if (!p && host) acts.append(btn('Add bot', '', () => patch({ seats: { [i]: { uid: 'bot' + i, name: botName(st), bot: true } } })));
     if (p && p.bot && host) acts.append(btn('Remove', '', () => patch({ seats: { [i]: null } })));
     if (meHere) acts.append(btn('Stand up', '', () => patch({ seats: { [i]: null } })));
     if (acts.children.length) r.append(acts);
+    if (!p && acts.children.length > 1) r.classList.add('two');
     rows.push(r);
   }
   $('seats').replaceChildren(...rows);
@@ -428,6 +448,13 @@ function tileRow(groups, hi) {
 }
 var MELD_TAG = { pung: 'Pung', kong: 'Kong', ckong: 'Concealed kong', chow: 'Chow' };
 var pipTimer = 0, tourUntil = 0;
+// bots get a playful single name; the * marks them as bots
+const BOT_NAMES = ['Mochi', 'Pip', 'Ziggy', 'Biscuit', 'Juniper', 'Noodle', 'Pepper', 'Dumpling', 'Clover', 'Bao', 'Marmalade', 'Waffles', 'Sunny', 'Tofu', 'Pickles', 'Ginger', 'Lychee', 'Nutmeg', 'Boba', 'Kiwi'];
+function botName(st, taken = []) {
+  const used = new Set([...taken, ...[0, 1, 2, 3].map(i => st.seats[i] && st.seats[i].name)].filter(Boolean).map(n => String(n).replace(/\*$/, '')));
+  const free = BOT_NAMES.filter(n => !used.has(n));
+  return (free.length ? free[Math.floor(Math.random() * free.length)] : 'Bot ' + (used.size + 1)) + '*';
+}
 // the camera flies over to whoever just completed a set (or won), you included, and looks down on it,
 // with the picture slid aside so the set isn't hidden under the call card
 function tourTo(st, s, ids, hold) {
@@ -562,7 +589,7 @@ $('practiceBtn').addEventListener('click', () => {
   const st = G.newTable('SOLO', uid), bots = Number($('botsN').value) || 3;
   st.seats[0] = { uid, name: nick(), bot: false };
   const spots = bots === 1 ? [2] : bots === 2 ? [1, 3] : [1, 2, 3];
-  for (const i of spots) st.seats[i] = { uid: 'bot' + i, name: 'Bot ' + G.WINDS[i], bot: true };
+  for (const i of spots) st.seats[i] = { uid: 'bot' + i, name: botName(st), bot: true };
   G.startHand(st);
   openTable(null, st);
 });
@@ -1018,10 +1045,13 @@ setInterval(() => { const now = performance.now(); for (const s in AV.avEls) { c
 const GAME_URL = 'https://claude.ai/artifact/7GnL5oD3MgYifSUMsWGyYK';
 const gameLink = () => NET === 'firebase' ? location.origin + location.pathname + '?table=' + curCode() : GAME_URL + '#table-' + curCode().toLowerCase();
 const curCode = () => (table && !table.local && table.state && table.state.code) || '';
-async function copyLink(noteEl) {
+async function copyLink(noteEl, quick = false) {
   const link = gameLink();
-  try { await navigator.clipboard.writeText(link); toast('Invite link copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = ''; }
-  catch (e) { if (noteEl) noteEl.textContent = link; toast('Copy isn’t available here. The link is shown so you can copy it.'); }
+  try { await navigator.clipboard.writeText(link); toast(quick ? 'Link copied. Text it to a friend.' : 'Invite link copied. Paste it into a text or email.'); if (noteEl) noteEl.textContent = ''; }
+  catch (e) {
+    if (quick) { openInvite(); return; }    // copying isn't allowed here: show the link so it can be copied by hand
+    if (noteEl) noteEl.textContent = link; toast('Copy isn’t available here. The link is shown so you can copy it.');
+  }
 }
 var invSeat = -1;
 function openInvite(seat) {
@@ -1033,7 +1063,7 @@ function openInvite(seat) {
   $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
 }
 $('inviteBtn').addEventListener('click', () => openInvite());
-$('invBot').addEventListener('click', () => { if (invSeat >= 0) patch({ seats: { [invSeat]: { uid: 'bot' + invSeat, name: 'Bot ' + (invSeat + 1), bot: true } } }); $('invite').hidden = true; });
+$('invBot').addEventListener('click', () => { if (invSeat >= 0) patch({ seats: { [invSeat]: { uid: 'bot' + invSeat, name: botName(table.state), bot: true } } }); $('invite').hidden = true; });
 $('invClose').addEventListener('click', () => { $('invite').hidden = true; });
 $('invShare').addEventListener('click', openShare); $('lobShare').addEventListener('click', openShare);
 $('invCopy').addEventListener('click', () => copyLink($('invNote')));
