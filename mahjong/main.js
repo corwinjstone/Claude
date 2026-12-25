@@ -60,6 +60,7 @@ function merge(d, o) {
 const writeErr = () => toast('That did not save. Check your connection and that you may contribute to this page.');
 
 function closeTable() {
+  document.body.classList.remove('won');
   if (typeof closeCard === 'function') { cardOpen = false; $('lastCard').hidden = true; syncPlayView(); }
   if (table && table.unsub) table.unsub();
   table = null; sel = null;
@@ -300,7 +301,7 @@ function doDiscard(id) {
 
 function renderResult(st, me) {
   const show = st.phase === 'over' && performance.now() >= tourUntil - 50;
-  $('result').hidden = !show;
+  $('result').hidden = !show; document.body.classList.toggle('won', show);
   if (!show) { resSig = ''; return; }
   $('pip').classList.remove('on');
   const sig = st.n + '|' + me;
@@ -353,8 +354,9 @@ function fitResult() {
   if (box.hidden) return;
   inn.classList.remove('tight');
   if (!SHORT.matches) { hand.style.removeProperty('--tw'); return; }
-  const over = () => inn.scrollHeight > inn.clientHeight + 1;
-  const top = Math.max(16, Math.min(40, Math.floor((inn.clientWidth * 0.7 - 40) / 15)));
+  const colL = box.querySelector('.colL');
+  const over = () => inn.scrollHeight > inn.clientHeight + 1 || hand.scrollWidth > hand.clientWidth + 1 || colL.scrollWidth > colL.clientWidth + 1 || colL.scrollHeight > colL.clientHeight + 1;
+  const top = Math.max(16, Math.min(64, Math.floor((inn.clientWidth * 0.7 - 30) / 12)));
   const set = tw => hand.style.setProperty('--tw', tw + 'px', 'important');
   // largest tile size that fits, with normal or compact score text; take whichever gives bigger tiles
   const best = tight => { inn.classList.toggle('tight', tight); for (let tw = top; tw >= 14; tw--) { set(tw); if (!over()) return tw; } return 0; };
