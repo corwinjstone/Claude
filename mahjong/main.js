@@ -153,7 +153,7 @@ function sortHand() { myOrder = []; render(); }
 
 // The discard card: the last discarded tile shown large. While you may claim it, it opens by itself
 // with the calls you can make; tap the tile on the table (or the middle of the table, or press L) to open it any time.
-let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0, cardManual = false;
+let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0, cardManual = false, cardShownAt = 0, cardClaimable = false;
 function openCard() {
   const st = table && table.state;
   if (!st || st.phase === 'lobby' || !st.last) { toast('Nothing has been discarded yet.'); return; }
@@ -210,8 +210,16 @@ function renderCard(st) {
     cardTimer = setTimeout(closeCard, 4000);
   }
   card.replaceChildren(...kids);
-  card.hidden = false;
+  card.hidden = false; cardShownAt = Date.now(); cardClaimable = claimable;
 }
+// watchdog: whatever happens, a card that isn't offering you a claim right now is gone within 5 seconds,
+// and a claim card goes the moment the claim is no longer yours to make
+setInterval(() => {
+  const card = $('lastCard'); if (card.hidden) return;
+  const st = table && table.state, me = st ? mySeat(st) : -1;
+  const still = !!(st && st.phase === 'claim' && me >= 0 && G.claimOptions(st, me) && !(st.claims && st.claims[me] && st.claims[me].n === st.n));
+  if ((cardClaimable && !still) || (!still && Date.now() - cardShownAt > 5000)) closeCard();
+}, 500);
 $('lastCard').addEventListener('click', e => { if (!e.target.closest('button')) { const st = table && table.state, me = st ? mySeat(st) : -1; if (!(st && me >= 0 && G.claimOptions(st, me))) closeCard(); } });
 
 // your own big moment: the tile you drew wins, or completes a kong. Shown large in the centre.
