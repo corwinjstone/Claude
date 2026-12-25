@@ -309,6 +309,9 @@ export class Stage {
   // fly up over some tiles (a player's new Pung, Kong or Chow, or a winning hand laid out), look down on them
   // from that player's side for `hold` ms, then go back to the view you had. Any tap or double-tap of your own
   // during the flight takes over, and the camera stays where you put it.
+  // slide the whole picture up by px (the close-up rack covers the bottom of an upright phone)
+  setLift(px) { this.liftT = px; }
+
   // ---------- name plates: a jade-and-gold place card lying flat in front of each other player's rack ----------
   // list: [{ v, seat, name, wind, score, turn, av }] (av: the element holding that player's live camera picture).
   // The card reads from the middle of the table, so the player across from you reads upright.
@@ -515,10 +518,11 @@ export class Stage {
     // during a flight, slide the picture so the set sits clear of the call card
     const sT = this._tour && this._tour.shift ? this._tour.shift : { x: 0, y: 0 }, ks = 1 - Math.exp(-dt * 5);
     this.shiftX = (this.shiftX || 0) + (sT.x - (this.shiftX || 0)) * ks; this.shiftY = (this.shiftY || 0) + (sT.y - (this.shiftY || 0)) * ks;
-    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5;
+    this.lift = (this.lift || 0) + ((this.liftT || 0) - (this.lift || 0)) * ks;
+    const shifting = Math.abs(this.shiftX) > 0.5 || Math.abs(this.shiftY) > 0.5 || Math.abs(this.lift) > 0.5;
     if (this.play > 0.002 || shifting) {
       const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, portrait = H > W;
-      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
+      this.cam.setViewOffset(W, H, this.shiftX, this.shiftY + this.lift - this.play * (portrait ? 0.2 : 0.27) * H, W, H); this._offset = true;
     } else if (this._offset) { this.cam.clearViewOffset(); this._offset = false; }
     if (this.plates && t - (this._plT || 0) > 240) { this._plT = t; for (const pl of this.plates) if (pl && pl.mesh.visible && pl.info.av) this._drawPlate(pl); }
     if (this.glow) {

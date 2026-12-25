@@ -1130,7 +1130,7 @@ const UPRIGHT = matchMedia('(orientation:portrait) and (max-width:600px)');
 function renderRack(st, me) {
   const rack = $('rack'), on = !!stage && UPRIGHT.matches && me >= 0 && st && ['play', 'claim'].includes(st.phase) && myOrder.length > 0;
   document.body.classList.toggle('rackon', on);
-  if (!on) { rack.hidden = true; rackSig = ''; return; }
+  if (!on) { rack.hidden = true; rackSig = ''; if (stage) stage.setLift(0); return; }
   rack.hidden = false;
   const rb = (document.body.classList.contains('playing-call') ? 0 : $('actions').offsetHeight);
   rack.style.bottom = rb + 'px'; document.documentElement.style.setProperty('--rackB', rb + 'px');
@@ -1146,7 +1146,19 @@ function renderRack(st, me) {
     c.setAttribute('role', 'button'); c.setAttribute('aria-label', G.kindName(G.kindOf(id)) + (id === sel ? ', chosen' : ''));
     return c;
   }));
-  requestAnimationFrame(() => document.documentElement.style.setProperty('--rackTop', rack.offsetHeight + 'px'));
+  requestAnimationFrame(() => {
+    document.documentElement.style.setProperty('--rackTop', rack.offsetHeight + 'px');
+    // move the table up so it sits in the space above the rack
+    if (stage) stage.setLift(Math.round((rack.offsetHeight + rb) * 0.5));
+  });
+  if (rackDrag && rackDrag.moved) liftDragged();
+}
+// the tile you're dragging lifts off the rack and follows your finger
+function liftDragged() {
+  const c = document.querySelector('#rackTiles canvas[data-id="' + rackDrag.id + '"]'); if (!c) return;
+  c.classList.add('drag'); c.style.transform = '';
+  const r = c.getBoundingClientRect();
+  c.style.transform = `translate(${rackDrag.cx - (r.left + r.width / 2)}px, ${rackDrag.cy - (r.top + r.height / 2) - 14}px) scale(1.12)`;
 }
 UPRIGHT.addEventListener('change', () => render());
 (() => {
@@ -1159,15 +1171,23 @@ UPRIGHT.addEventListener('change', () => render());
   row.addEventListener('pointermove', e => {
     if (!rackDrag) return;
     if (!rackDrag.moved && Math.hypot(e.clientX - rackDrag.x, e.clientY - rackDrag.y) < 10) return;
-    rackDrag.moved = true;
+    rackDrag.moved = true; rackDrag.cx = e.clientX; rackDrag.cy = e.clientY;
+    const me = document.querySelector('#rackTiles canvas.drag');
+    if (me) me.style.visibility = 'hidden';           // look past the lifted tile to the one underneath
     const over = document.elementFromPoint(e.clientX, e.clientY), c = over && over.closest && over.closest('#rackTiles canvas');
+    if (me) me.style.visibility = '';
+    liftDragged();
     if (!c) return;
     const to = myOrder.indexOf(+c.dataset.id), from = myOrder.indexOf(rackDrag.id);
     if (to < 0 || from < 0 || to === from) return;
     myOrder.splice(from, 1); myOrder.splice(to, 0, rackDrag.id);
     render();
   });
-  const end = () => { if (rackDrag && !rackDrag.moved) pickTile(rackDrag.id); rackDrag = null; };
+  const end = () => {
+    const d = rackDrag; rackDrag = null;
+    if (d && !d.moved) pickTile(d.id);
+    else if (d) { const c = document.querySelector('#rackTiles canvas.drag'); if (c) { c.classList.remove('drag'); c.style.transform = ''; } }
+  };
   row.addEventListener('pointerup', end);
-  row.addEventListener('pointercancel', () => { rackDrag = null; });
+  row.addEventListener('pointercancel', () => { rackDrag = null; const c = document.querySelector('#rackTiles canvas.drag'); if (c) { c.classList.remove('drag'); c.style.transform = ''; } });
 })();
