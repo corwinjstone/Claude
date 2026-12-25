@@ -81,21 +81,33 @@ function hide() { $('installCard').hidden = true; }
 // installs by itself the next time you're back on the start screen, so nobody is pulled out of a hand.
 let swReg = null, startV = null, pending = false;
 async function latest() {
-  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return (await r.json()).v || null; }
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const d = await r.json(); return d && d.v ? { v: d.v, at: d.at || '' } : null; }
   catch (e) { return null; }
 }
 const atStart = () => !$('intro').hidden;
+let lastTouch = 0, startAt = '';
+for (const ev of ['pointerdown', 'keydown', 'input']) addEventListener(ev, () => { lastTouch = Date.now(); }, true);
+const busy = () => Date.now() - lastTouch < 12000 || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
 async function applyUpdate() {
+  if (atStart() && busy()) { $('updBar').hidden = false; return; }   // never reload under someone's fingers
   try { if (swReg) { await swReg.update().catch(() => {}); (swReg.active || swReg.waiting || swReg.installing)?.postMessage('clear'); } } catch (e) {}
   try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
   location.reload();
 }
+let checking = false;
 async function check() {
-  const v = await latest(); if (!v) return;
-  if (!startV) { startV = v; return; }
-  if (v === startV) return;
-  pending = true;
-  if (atStart()) applyUpdate(); else $('updBar').hidden = false;
+  if (checking || pending) return; checking = true;
+  try {
+    const a = await latest(); if (!a) return;
+    if (!startV) { startV = a.v; startAt = a.at; return; }
+    // only a genuinely newer deploy counts (right after a deploy, GitHub's servers can briefly disagree),
+    // and it has to show up twice in a row
+    if (a.v === startV || (startAt && a.at && a.at <= startAt)) return;
+    await new Promise(r => setTimeout(r, 2000));
+    const b = await latest(); if (!b || b.v !== a.v) return;
+    pending = true;
+    if (atStart() && !busy()) applyUpdate(); else $('updBar').hidden = false;
+  } finally { checking = false; }
 }
 function watchForUpdates() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; }).catch(() => {});
@@ -103,8 +115,10 @@ function watchForUpdates() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
   window.addEventListener('pageshow', check); window.addEventListener('focus', check);
   setInterval(check, 5 * 60 * 1000);
+  // an update waiting while you were busy installs once the start screen has been left alone for a moment
+  setInterval(() => { if (pending && atStart() && !busy()) applyUpdate(); }, 4000);
   // back on the start screen with an update waiting: install it
-  new MutationObserver(() => { if (pending && atStart()) applyUpdate(); }).observe($('intro'), { attributes: true, attributeFilter: ['hidden'] });
-  $('updGo').addEventListener('click', applyUpdate);
+  new MutationObserver(() => { if (pending && atStart() && !busy()) applyUpdate(); }).observe($('intro'), { attributes: true, attributeFilter: ['hidden'] });
+  $('updGo').addEventListener('click', () => { lastTouch = 0; document.activeElement && document.activeElement.blur && document.activeElement.blur(); applyUpdate(); });
   $('updLater').addEventListener('click', () => { $('updBar').hidden = true; });
 }
