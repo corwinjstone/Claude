@@ -911,7 +911,25 @@ function skipIntro() {
 }
 $('intro').addEventListener('pointerdown', skipIntro);
 document.addEventListener('keydown', e => { if (!$('intro').hidden && e.key !== 'Tab') skipIntro(); });
-$('haveCode').addEventListener('click', () => { const r = $('codeRow'), open = r.hidden; r.hidden = !open; $('haveCode').setAttribute('aria-expanded', String(open)); if (open) $('code').focus(); });
+$('haveCode').addEventListener('click', () => { const r = $('codeRow'), open = r.hidden; r.hidden = !open; $('haveCode').setAttribute('aria-expanded', String(open)); if (open) { $('code').focus(); keepAboveKeyboard(); } });
+// The start screen doesn't scroll, so when the phone's keyboard opens we slide its content up just enough
+// that the box you're typing in (and its Join button) sits clear above the keyboard, then slide back after.
+function keepAboveKeyboard() {
+  const col = document.querySelector('#intro .scol'), el = document.activeElement;
+  if (!col) return;
+  if (!el || !el.matches || !el.matches('#intro input')) { col.style.transform = ''; return; }
+  const vv = window.visualViewport, visBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  const cur = parseFloat((col.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+  const target = el.id === 'code' ? $('codeRow') : el.closest('.plaque') || el;
+  const bottom = target.getBoundingClientRect().bottom - cur;      // where it sits with no slide
+  const need = Math.max(0, bottom + 16 - visBottom);
+  col.style.transform = need ? `translateY(${-Math.round(need)}px)` : '';
+}
+for (const id of ['code', 'nick']) {
+  $(id).addEventListener('focus', () => { keepAboveKeyboard(); setTimeout(keepAboveKeyboard, 350); setTimeout(keepAboveKeyboard, 800); });
+  $(id).addEventListener('blur', () => setTimeout(keepAboveKeyboard, 50));
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', keepAboveKeyboard); visualViewport.addEventListener('scroll', keepAboveKeyboard); }
 playLogo();
 
 // ---------- live camera and voice at the table ----------
