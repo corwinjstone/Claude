@@ -51,5 +51,5 @@ export async function startFirebase(config) {
       };
     },
   };
-  return { db, uid };
+  return { db, uid, user: cred.user };
 }

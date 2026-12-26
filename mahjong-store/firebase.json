@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "public": "dist",
+    "predeploy": ["bash build.sh"],
+    "ignore": ["**/.*"],
+    "rewrites": [{ "source": "/api/**", "function": { "functionId": "shop", "region": "us-central1" } }],
+    "headers": [{ "source": "/play/**/*.@(js|html|json|webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  },
+  "functions": [{ "source": "functions", "codebase": "default" }],
+  "firestore": { "rules": "firestore.rules" }
+}

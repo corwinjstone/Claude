@@ -1,0 +1,17 @@
+rules_version = '2';
+// Online tables are for people who own the game. "paid" is set on a player's sign-in by functions/index.js only.
+// Purchases live in "licenses", which no rule opens, so nothing in a browser can read or write them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns() { return request.auth != null && request.auth.token.get('paid', false) == true; }
+    function isTable(code) { return code.matches('^[A-Z]{4}$'); }
+    // camera and voice introductions between two players: CODE-av-<id>-<id>
+    function isMine(code) { return code.matches('^[A-Z]{4}-av-.*') && code.matches('.*' + request.auth.uid + '.*'); }
+    match /tables/{code} {
+      allow read: if owns() && (isTable(code) || isMine(code));
+      allow create: if owns() && ((isTable(code) && request.resource.data.host == request.auth.uid) || isMine(code));
+      allow update: if owns() && (isTable(code) || isMine(code));
+      allow delete: if false;
+    }
+  }
+}

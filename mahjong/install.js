@@ -25,12 +25,13 @@ export function setupInstall() {
     deferred = null; hide();
     if (outcome !== 'accepted') $('installBtn').hidden = false;
   });
+  addEventListener('mj:unlocked', () => { const again = setInterval(() => { if ($('keyPanel').hidden) { clearInterval(again); maybeShow(); } }, 400); });
   setTimeout(() => { ready = true; maybeShow(); }, 3200);   // after the logo has settled
 }
 function snoozed() { try { return Date.now() < +(localStorage.getItem(KEY) || 0); } catch (e) { return false; } }
 let ready = false;
 function maybeShow() {
-  if (!ready || snoozed() || installed() || !$('installCard').hidden) return;
+  if (!ready || document.body.classList.contains('locked') || snoozed() || installed() || !$('installCard').hidden) return;
   if (deferred || iOS || macSafari) show();
 }
 function show() {

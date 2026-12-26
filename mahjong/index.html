@@ -143,6 +143,15 @@ body.focusmode #who2{top:14px}
     <button class="go" id="nmSave">Save</button>
   </form>
 </aside>
+<aside id="keyPanel" class="plq" role="dialog" aria-labelledby="kpT" hidden>
+  <div class="in">
+    <h2 id="kpT">The game is yours</h2>
+    <p>This play key opens the game on your other phones and computers, and once more after you add it to an iPhone Home Screen. It’s on your receipt too.</p>
+    <p class="k" id="kpKey"></p>
+    <div class="ib"><button id="kpCopy">Copy key</button><button class="go" id="kpClose">Done</button></div>
+    <p class="note" id="kpNote" role="status"></p>
+  </div>
+</aside>
 <div id="updBar" role="status" hidden><span>A new version of Mahjong is ready.</span><button class="go" id="updGo">Update</button><button id="updLater" aria-label="Later">Later</button></div>
 <aside id="installCard" class="ins" role="dialog" aria-labelledby="insT" hidden>
   <img src="brand/icon192.png" alt="" class="ico">
@@ -165,6 +174,7 @@ body.focusmode #who2{top:14px}
   <button id="soundBtn" aria-pressed="true">Sound</button>
   <hr>
   <button id="nameBtn">Change my name</button>
+  <button id="keyBtn" hidden>My play key</button>
   <button id="installBtn" hidden>Install the app</button>
   <button id="inviteBtn" hidden>Invite players</button>
   <button id="shareBtn" hidden>Share this table</button>
@@ -410,6 +420,28 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 @keyframes sbgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:none}}
 @keyframes logoIn{0%{opacity:0;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.55)}28%{opacity:1;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.42)}52%{opacity:1;transform:translateY(calc(45vh - var(--lh) / 2)) scale(1.38)}100%{opacity:1;transform:none}}
 @keyframes homeIn{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+/* buying the game: takes the place of the start controls until this device owns it (pay.js) */
+#pay[hidden],#keyPanel[hidden],#keyRow[hidden],#keyBtn[hidden]{display:none!important}
+body.locked #home,body.locked #menuBtn{display:none!important}
+#pay{width:min(640px,58vw);margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:2.2vh}
+#pay .lead{margin:0;text-align:center;font:clamp(20px,3.4vh,30px)/1.25 var(--display);color:#f6efd9;text-shadow:0 2px 8px #000;text-wrap:balance}
+#pay .playbtn{width:min(100%,460px);aspect-ratio:448/62;min-height:0;padding:0;border:0;border-radius:0;background:url(brand/ctl/create.png) center/100% 100% no-repeat;color:#fff3d0;font:600 clamp(17px,2.8vh,24px)/1 var(--body);text-shadow:0 1px 2px rgba(0,0,0,.6);filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#pay .playbtn:hover{filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)) brightness(1.12)}
+#pay .codelnk{min-height:44px;padding:4px 8px;border:0;background:none;color:#f1e6c6;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#pay .coderow{display:flex;gap:8px}
+#pay .coderow input{width:210px;min-height:46px;text-align:center;letter-spacing:.06em;font:600 17px var(--body);text-transform:uppercase;background:rgba(0,0,0,.55);border:1px solid rgba(216,183,106,.7);border-radius:8px;color:#f6efd9}
+#pay .coderow button{min-height:46px;padding:0 18px;font-weight:700;background:var(--jade);color:#06302a;border:0;border-radius:8px}
+#pay .net{margin:0;text-align:center;font:500 15px/1.4 var(--body);color:#f6efd9;text-shadow:0 1px 3px #000;max-width:460px;min-height:1.4em}
+#pay .net.bad{color:#ffd2bf}
+@media (max-width:700px){#pay{width:94vw}}
+@media (max-height:520px){#pay{gap:1.2vh}#pay:has(#keyRow:not([hidden])) .lead,#pay:has(#keyRow:not([hidden])) .playbtn{display:none}}
+#keyPanel{position:fixed;z-index:48;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 24px));--cut:16px}
+#keyPanel .in{margin:2px;padding:20px 22px 16px;max-height:calc(100vh - 24px);overflow:auto;background:linear-gradient(#0f3f31,#082a20);--c:15px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+#keyPanel h2{margin:0 0 8px;font:400 26px/1.15 var(--display);color:#f3d891;text-align:center}
+#keyPanel p{margin:0;font-size:15px;color:#e2ece5;text-align:center}
+#keyPanel .k{margin:14px 0;font:600 27px/1.2 Oswald,var(--display);letter-spacing:.05em;color:#ffe9a6;white-space:nowrap;user-select:all;-webkit-user-select:all}
+#keyPanel .ib{display:flex;gap:10px} #keyPanel .ib button{flex:1;min-height:46px;font-weight:600}
+#keyPanel .note{min-height:1.4em;margin-top:8px}
 </style>
 <div id="intro">
 <div class="sbg" aria-hidden="true"></div>
@@ -426,6 +458,13 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
     <div class="coderow" id="codeRow" hidden><input id="code" maxlength="4" placeholder="CODE" aria-label="Table code" autocapitalize="characters"><button id="joinBtn" disabled>Join</button></div>
     <p class="net" id="netNote"></p>
     <div hidden><button id="practiceBtn" tabindex="-1">Practice</button><select id="botsN" tabindex="-1"><option value="3">3 bots</option></select></div>
+  </section>
+  <section id="pay" aria-label="Get the game" hidden>
+    <p class="lead" id="payLead">One payment. Yours to keep.</p>
+    <button class="playbtn" id="payBtn">Get the game, <span id="payPrice">$0.99</span></button>
+    <button class="codelnk" id="haveKey" aria-expanded="false" aria-controls="keyRow">Already have it? Enter your play key</button>
+    <form class="coderow" id="keyRow" hidden novalidate><input id="keyIn" maxlength="20" placeholder="XXXX-XXXX-XXXX" aria-label="Play key" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="keyGo">Unlock</button></form>
+    <p class="net" id="payNote" role="status"></p>
   </section>
 </div>
 </div>

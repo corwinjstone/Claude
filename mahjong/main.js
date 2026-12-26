@@ -758,6 +758,8 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   const c = window.claude;
   const offline = () => { $('netNote').textContent = 'Let’s play starts a game against bots.'; };
   if (!c || !c.use) {
+    const shop = await import('./pay.js').catch(() => null);
+    if (shop && !shop.openShop()) return;          // moving to the shop's address
     import('./install.js').then(x => x.setupInstall()).catch(() => {});
     // the public website: Firebase, if this copy of the site has been given its setup keys
     const cfg = await import('./firebase-config.js').then(x => x.default).catch(() => null);
@@ -765,6 +767,7 @@ if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
     try {
       const { startFirebase } = await import('./net-firebase.js');
       const fb = await startFirebase(cfg);
+      if (shop) await shop.signedInAs(fb.user);
       db = fb.db; uid = fb.uid; canWrite = true; NET = 'firebase';
     } catch (e) { $('netNote').textContent = 'Couldn’t reach online tables just now. Practice works, and you can reload to try again.'; return; }
     $('joinBtn').disabled = false;
