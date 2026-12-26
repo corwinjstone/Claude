@@ -81,6 +81,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 .pick{display:flex;justify-content:center;gap:20px;--w:clamp(60px,16vw,82px)}
 .pick button{padding:0;border:0;background:none;border-radius:8px;transition:transform .15s}
 .pick button:hover{transform:translateY(-6px)} .pick button:disabled{opacity:.4;transform:none;cursor:default}
+.say b,.rules b{font-weight:700;color:var(--gold)}
 .slide .say{margin-top:34px;font-size:18px;min-height:3.2em}
 .next{min-height:48px;padding:8px 22px;border:0;border-radius:4px;background:var(--gold);color:var(--ink);font-weight:700;margin-top:14px;text-decoration:none;display:inline-grid;place-items:center} .next.off{visibility:hidden}
 .arr{position:absolute;top:44%;z-index:1;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(6,42,32,.85);color:var(--gold);display:grid;place-items:center} .arr:disabled{opacity:.3;cursor:default} .arr svg{width:22px}
@@ -100,11 +101,11 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 
 <style>
 .rooms{background:var(--deep)}
-.view{position:relative;aspect-ratio:1800/835;max-height:min(86svh,900px);width:100%;overflow:hidden}
+.view{position:relative;aspect-ratio:1800/957;max-height:min(92svh,1000px);width:100%;overflow:hidden}
 .view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s} .view img.on{opacity:1}
 .rooms .wrap{padding-block:34px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
 .rooms p{margin-top:10px} .seg{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:760px){.view{aspect-ratio:3/2}.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
+@media(max-width:760px){.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
 </style>
 <section class="rooms" id="rooms">
   <div class="view"><img class="on" src="img/cafe.webp" alt="The peacock table mat on an oak table in a sunlit brick café"><img src="img/kitchen.webp" alt="The same table in a modern kitchen with walnut cabinets" loading="lazy"><img src="img/backyard.webp" alt="The same table in a green, tree-shaded backyard" loading="lazy"></div>
@@ -142,6 +143,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 .get .fan{display:flex;--w:clamp(64px,17vw,104px);margin-bottom:18px} .get .fan .tile{margin-inline:-3px} .get .fan .tile:nth-child(1){transform:rotate(-9deg) translateY(9px)} .get .fan .tile:nth-child(2){transform:rotate(-3deg)} .get .fan .tile:nth-child(3){transform:rotate(3deg)} .get .fan .tile:nth-child(4){transform:rotate(9deg) translateY(9px)}
 .faq{padding:0 0 84px} .faq .wrap{max-width:780px} .faq details{border-top:1px solid rgba(236,200,120,.4)} .faq details:last-child{border-bottom:1px solid rgba(236,200,120,.4)}
 .faq summary{padding:18px 0;min-height:44px;font:22px/1.25 var(--display);cursor:pointer} .faq details p{padding-bottom:20px}
+.rules h3{font-size:20px;color:var(--gold);margin:6px 0 6px} .rules ul,.rules ol{margin:0 0 22px;padding-left:22px;display:grid;gap:8px;max-width:62ch}
 footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between} footer nav{display:flex;gap:22px}
 </style>
 <section class="get" id="start"><div class="wrap">
@@ -154,6 +156,36 @@ footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:fl
   <details><summary>What do I need to play?</summary><p>A recent phone, tablet or computer with a web browser. The game opens right there, with nothing to download.</p></details>
   <details><summary>Can I add it to my Home Screen?</summary><p>Yes. The game shows you how, and then it opens full screen like any other app. On an iPhone, open it in Safari first.</p></details>
   <details><summary>How do my friends join?</summary><p>Start a table and tap Invite a player to copy your link, then text it to them. It opens your table on their own phone or computer.</p></details>
+  <details class="rules"><summary>Mahjong rules</summary>
+    <h3>The goal</h3>
+    <p>Be first to build a winning hand: four sets and a pair. A set is any of these.</p>
+    <ul>
+      <li><b>“Chow”</b> A run: three numbers in a row, in the same suit.</li>
+      <li><b>“Pung”</b> Three of a kind.</li>
+      <li><b>“Kong”</b> Four of a kind. You draw an extra tile when you make one.</li>
+    </ul>
+    <p>Two special hands also win: seven pairs, and thirteen orphans. For thirteen orphans you need every 1, every 9, each wind and each dragon, plus one match.</p>
+    <h3>Your turn</h3>
+    <ol>
+      <li>Draw a tile. The game does this for you.</li>
+      <li>Tap a tile you don’t need, then tap it again to throw it away.</li>
+      <li>Flowers are set aside and replaced for you.</li>
+    </ol>
+    <h3>Taking a tile someone throws away</h3>
+    <ul>
+      <li>Anyone can call <b>“Pung”</b>, <b>“Kong”</b> or <b>“Mahjong”</b>.</li>
+      <li>You can call <b>“Chow”</b> only on the player right before you.</li>
+      <li>If two players want it, <b>“Mahjong”</b> wins, then <b>“Pung”</b> or <b>“Kong”</b>, then <b>“Chow”</b>.</li>
+      <li>You have 15 seconds to call.</li>
+    </ul>
+    <h3>Winning and points</h3>
+    <ul>
+      <li>When your hand is complete, call <b>“Mahjong”</b>.</li>
+      <li>Special patterns add bonus steps, called fan. Each fan doubles your points, from 1 up to 256.</li>
+      <li>If you drew the winning tile yourself, every other player pays you. If someone threw it, only they pay, and they pay double.</li>
+      <li>If the tiles run out first, nobody wins and you deal again.</li>
+    </ul>
+  </details>
 </div></section>
 </main>
 <footer><div class="wrap"><span>Mahjong at the Jade Table</span><nav aria-label="More"><a href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><a href="help.html">Help and privacy</a></nav></div></footer>
@@ -163,16 +195,16 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
 
 // four hands to finish: [tab, title, explanation, sets (0 = the missing tile), [tile, answer] ...]; the right tile comes last
-const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 4: '5 of dots', 5: '6 of dots', 6: '7 of dots', 7: '8 of dots', 9: '1 of bamboo', 11: '3 of bamboo', 12: '4 of bamboo', 13: '5 of bamboo', 17: '9 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 27: 'East wind', 30: 'North wind', 31: 'red dragon', 32: 'black dragon', 33: 'white dragon' };
+const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 4: '5 of dots', 5: '6 of dots', 6: '7 of dots', 7: '8 of dots', 9: '1 of bamboo', 11: '3 of bamboo', 12: '4 of bamboo', 13: '5 of bamboo', 17: '9 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 27: 'East wind', 30: 'North wind', 31: 'red dragon', 32: 'green dragon', 33: 'white dragon' };
 const HANDS = [
   ['Run', 'A run: three in a row', 'Three numbers in order, all in the same suit. Like 3, 4, 5 in cards.', [[11, 12, 0]],
-    [[4, 'Right number, wrong suit. That’s a 5 of dots, and this run is bamboo.'], [13, 'That’s a run: 3, 4, 5 of bamboo. Players call it a chow.'], [17, 'Right suit, but 9 doesn’t come after 4. You need the next number.']], 13],
+    [[4, 'Right number, wrong suit. That’s a 5 of dots, and this run is bamboo.'], [13, '<b>“Run!”</b> That’s 3, 4, 5 of bamboo. In the game you’d call <b>“Chow!”</b>'], [17, 'Right suit, but 9 doesn’t come after 4. You need the next number.']], 13],
   ['3 of a kind', 'Three of a kind', 'Three tiles that match exactly. When someone throws away the one you need, you can grab it.', [[30, 30, 0]],
-    [[30, 'Three North winds. In the game you’d call “Pung!” to take it.'], [27, 'That’s East. All three have to be the same tile, and these are North.'], [6, 'That’s a 7 of dots. You need one that matches the North winds.']], 30],
+    [[30, '<b>“Pung!”</b> That’s three North winds. Call it to take the tile you need.'], [27, 'That’s East. All three have to be the same tile, and these are North.'], [6, 'That’s a 7 of dots. You need one that matches the North winds.']], 30],
   ['4 of a kind', 'Four of a kind', 'All four copies of the same tile. It counts as one set, and you draw an extra tile for making it.', [[31, 31, 31, 0]],
-    [[32, 'That’s the black dragon. These three are red.'], [33, 'That’s the white dragon. These three are red.'], [31, 'All four red dragons. In the game you’d call “Kong!”']], 31],
+    [[32, 'That’s the green dragon. These three are red.'], [33, 'That’s the white dragon. These three are red.'], [31, '<b>“Kong!”</b> That’s all four red dragons.']], 31],
   ['Winning hand', 'Put it together and win', 'A winning hand is four sets and a pair. Runs, three of a kind and four of a kind all count as sets.', [[1, 2, 3], [13, 13, 13], [24, 25, 26], [5, 0, 7], [31, 31]],
-    [[30, 'North would need more Norths, and there aren’t any here. Try again.'], [9, 'The bamboo is already three of a kind. Look at the dots.'], [6, 'Mahjong! 6, 7, 8 of dots is your fourth set, and the two dragons are your pair.'], [32, 'You already have your pair of dragons. It’s a run that’s unfinished.']], 6],
+    [[30, 'North would need more Norths, and there aren’t any here. Try again.'], [9, 'The bamboo is already three of a kind. Look at the dots.'], [6, '<b>“Mahjong!”</b> 6, 7, 8 of dots is your fourth set, and the two dragons are your pair.'], [32, 'You already have your pair of dragons. It’s a run that’s unfinished.']], 6],
 ];
 $('#tabs').innerHTML = HANDS.map(h => `<button>${h[0]}</button>`).join('');
 $('#track').innerHTML = HANDS.map(([, title, text, sets, picks], i) => `<article class="slide" aria-label="${title}"><h3>${title}</h3><p>${text}</p>
@@ -191,7 +223,7 @@ track.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -
 slides.forEach((s, k) => {
   const [, , , , picks, right] = HANDS[k], btns = [...s.querySelectorAll('.pick button')], next = s.querySelector('.next');
   btns.forEach((b, i) => b.addEventListener('click', () => {
-    s.querySelector('.say').textContent = picks[i][1]; b.disabled = true; if (picks[i][0] !== right) return;
+    s.querySelector('.say').innerHTML = picks[i][1]; b.disabled = true; if (picks[i][0] !== right) return;
     const g = s.querySelector('.gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(right); g.setAttribute('aria-label', NAMES[right]);
     s.querySelector('.hand').classList.add('won'); btns.forEach(x => { x.disabled = true; }); next.classList.remove('off');
   }));
