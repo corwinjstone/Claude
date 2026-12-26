@@ -648,6 +648,13 @@ function setInvite(code) {
   $('createBtn').textContent = 'Join table ' + code; $('newBtn').hidden = false;
   $('netNote').textContent = 'You’re invited to table ' + code + '. Type your name, then join.';
 }
+// an invitation that arrives while the installed game is already open (install.js)
+addEventListener('mj:invite', e => {
+  if (table && !table.local && table.state && table.state.code === e.detail) return;
+  setInvite(e.detail);
+  if (!$('intro').hidden) return;
+  toast('You’re invited to table ' + e.detail + '. Leave this table to join it.');
+});
 function clearInvite() {
   invite = ''; $('code').value = '';
   $('createBtn').textContent = 'Let’s play'; $('newBtn').hidden = true;
