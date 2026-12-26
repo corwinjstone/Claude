@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mahjong at the Jade Table</title>
-<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors try a small finish-the-hand puzzle, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
+<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors swipe through four small puzzles on runs, three of a kind, four of a kind and a winning hand, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
 <meta name="description" content="Classic Mahjong around one beautiful 3D table, with family and friends on their own phones and computers. Free to play.">
 <meta property="og:title" content="Mahjong at the Jade Table">
 <meta property="og:description" content="Classic Mahjong around one 3D table, with everyone on their own phone or computer. Free to play.">
@@ -25,7 +25,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--deep);color:var(--ivory);font:17px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
-h2{font-size:clamp(32px,4.6vw,50px)} p{margin:0;max-width:62ch}
+h2{font-size:clamp(32px,4.6vw,50px)} p{margin:0;max-width:62ch;text-wrap:pretty}
 a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .wrap{width:min(1180px,100% - 40px);margin-inline:auto}
@@ -64,39 +64,50 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 <style>
 .try{background:linear-gradient(rgba(8,60,62,.72),rgba(8,60,62,.72)),url(img/mat.webp) center/min(1000px,150%) ;padding:72px 0 76px;text-align:center}
 .try p{margin:12px auto 0}
-.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:30px 26px;margin:38px 0 44px;--w:clamp(46px,5.7vw,70px)}
-.set{display:flex;gap:4px}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0}
+.tabs button,.seg button{min-height:48px;padding:8px 20px;border:1.5px solid var(--gold);border-radius:4px;background:rgba(6,42,32,.75);color:var(--gold)}
+.tabs button[aria-current=true],.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
+.car{position:relative}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain} .track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:36px 64px 8px;display:flex;flex-direction:column;align-items:center}
+.slide h3{font-size:clamp(28px,3.4vw,38px)}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:30px 26px;margin:34px 0 40px;--w:clamp(46px,4.6vw,62px)}
+.hand.one{--w:clamp(66px,8vw,96px)}
+.set{display:flex;gap:4px} .one .set{gap:8px}
 .gap{width:var(--w);aspect-ratio:4/5;border-radius:6px;border:2px dashed var(--gold);display:grid;place-items:center;font:28px var(--display);color:var(--gold)}
 .gap.tile{border:0;animation:set .35s ease-out}
 @keyframes set{from{transform:translateY(-26px) rotate(-5deg)}to{transform:none}}
 .won .set .tile{box-shadow:0 0 0 2px var(--gold),0 5px 0 #cfc2a2,0 6px 0 #2a8a62,0 10px 0 #145a40,0 0 30px rgba(247,221,146,.55)}
-.pick{display:flex;justify-content:center;gap:20px;--w:clamp(62px,17vw,86px)}
+.pick{display:flex;justify-content:center;gap:20px;--w:clamp(60px,16vw,82px)}
 .pick button{padding:0;border:0;background:none;border-radius:8px;transition:transform .15s}
 .pick button:hover{transform:translateY(-6px)} .pick button:disabled{opacity:.4;transform:none;cursor:default}
-.try .say{margin-top:34px;font-size:18px;min-height:3.2em}
+.slide .say{margin-top:34px;font-size:18px;min-height:3.2em}
+.next{min-height:48px;padding:8px 22px;border:0;border-radius:4px;background:var(--gold);color:var(--ink);font-weight:700;margin-top:14px;text-decoration:none;display:inline-grid;place-items:center} .next.off{visibility:hidden}
+.arr{position:absolute;top:44%;z-index:1;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(6,42,32,.85);color:var(--gold);display:grid;place-items:center} .arr:disabled{opacity:.3;cursor:default} .arr svg{width:22px}
+#prev{left:0}#nextS{right:0}
+@media(max-width:760px){.slide{padding:32px 0 6px}.arr{display:none}.tabs{display:grid;grid-template-columns:1fr 1fr}.tabs button{padding:8px 6px;font-size:16px}}
 </style>
 <section class="try" id="try"><div class="wrap">
-  <h2>One tile from winning</h2>
-  <p>A winning hand is four sets and a pair. This one is missing a single tile. Which would you call?</p>
-  <div class="hand" id="hand"></div>
-  <div class="pick" id="pick"></div>
-  <p class="say" id="trySay" role="status"></p>
+  <h2>Learn it in four hands</h2>
+  <p>Each one is missing a single tile. Tap the tile that finishes it.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Examples"></div>
+  <div class="car">
+    <button class="arr" id="prev" aria-label="Previous example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="track" id="track" tabindex="0" role="region" aria-label="Example hands"></div>
+    <button class="arr" id="nextS" aria-label="Next example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </div></section>
 
 <style>
-.rooms{position:relative;min-height:620px;display:flex;align-items:flex-end;background:#0a1f18;isolation:isolate;overflow:hidden}
-.rooms img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
-.rooms img.on{opacity:1}
-.rooms::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,42,32,0) 35%,rgba(6,42,32,.94) 82%)}
-.rooms .wrap{padding-block:40px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 40px;align-items:end}
-.rooms p{margin-top:10px}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{min-height:48px;padding:8px 20px;border:1.5px solid var(--gold);border-radius:4px;background:rgba(6,42,32,.75);color:var(--gold)}
-.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
-@media(max-width:760px){.rooms{min-height:540px}.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
+.rooms{background:var(--deep)}
+.view{position:relative;aspect-ratio:1800/835;max-height:min(86svh,900px);width:100%;overflow:hidden}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s} .view img.on{opacity:1}
+.rooms .wrap{padding-block:34px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
+.rooms p{margin-top:10px} .seg{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:760px){.view{aspect-ratio:3/2}.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
 </style>
 <section class="rooms" id="rooms">
-  <img class="on" src="img/cafe.webp" alt="A sunlit brick café with wooden tables"><img src="img/kitchen.webp" alt="A modern kitchen with walnut cabinets" loading="lazy"><img src="img/backyard.webp" alt="A green, tree-shaded backyard" loading="lazy">
+  <div class="view"><img class="on" src="img/cafe.webp" alt="The peacock table mat on an oak table in a sunlit brick café"><img src="img/kitchen.webp" alt="The same table in a modern kitchen with walnut cabinets" loading="lazy"><img src="img/backyard.webp" alt="The same table in a green, tree-shaded backyard" loading="lazy"></div>
   <div class="wrap"><div><h2>Pick where you play</h2><p id="roomSay">The corner café, mid-morning, with nobody waiting for your table.</p></div>
   <div class="seg" role="group" aria-label="Room"><button aria-pressed="true">Café</button><button aria-pressed="false">Kitchen</button><button aria-pressed="false">Backyard</button></div></div>
 </section>
@@ -119,7 +130,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 <section class="know"><div class="wrap">
   <h2>A proper set, and proper manners</h2>
   <dl>
-    <div><dt>All 144 tiles</dt><dd>Classic rules with chows, pungs, kongs and flowers, and simplified Hong Kong scoring worked out for you.</dd></div>
+    <div><dt>All 144 tiles</dt><dd>Classic rules, with runs, three of a kind, four of a kind and flowers. The game works out the score for you, in a simplified Hong Kong style.</dd></div>
     <div><dt>Faces and voices, if you want them</dt><dd>Turn on your camera and microphone to talk while you play, or leave them off and just play.</dd></div>
     <div><dt>Nobody can peek</dt><dd>Lean in to read any tile on the table. Other players’ hands stay blank from every angle.</dd></div>
     <div><dt>Good company when you’re alone</dt><dd>Play against bots whenever you like. Once you’ve played a game on your device, that works without a connection.</dd></div>
@@ -151,20 +162,45 @@ footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:fl
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
 
-// one tile from winning
-const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 13: '5 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 31: 'dragon', 5: '6 of dots', 7: '8 of dots' };
-$('#hand').innerHTML = [[1, 2, 3], [13, 13, 13], [24, 25, 26], [5, 0, 7], [31, 31]].map(s => `<div class="set">${s.map(n => n ? `<span class="tile" role="img" aria-label="${NAMES[n]}" style="background-image:${src(n)}"></span>` : '<span class="gap" id="gap" role="img" aria-label="Missing tile">?</span>').join('')}</div>`).join('');
-const PICKS = [[30, 'North wind', 'North only pairs with another North, and there isn’t one here. Try again.'], [9, '1 of bamboo', 'The bamboo set is already three alike. Look at the dots.'], [6, '7 of dots', 'Mahjong! 6, 7, 8 of dots makes the fourth set, and the dragons are your pair.'], [32, 'White dragon', 'Close, but the pair is already there. It’s a run that’s unfinished.']];
-$('#pick').innerHTML = PICKS.map(([n, name]) => `<button aria-label="Call the ${name}"><span class="tile" style="background-image:${src(n)}"></span></button>`).join('');
-$$('#pick button').forEach((b, i) => b.addEventListener('click', () => {
-  $('#trySay').textContent = PICKS[i][2]; b.disabled = true; if (PICKS[i][0] !== 6) return;
-  const g = $('#gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(6); g.setAttribute('aria-label', '7 of dots');
-  $('#hand').classList.add('won'); $$('#pick button').forEach(x => { x.disabled = true; });
-}));
+// four hands to finish: [tab, title, explanation, sets (0 = the missing tile), [tile, answer] ...]; the right tile comes last
+const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 4: '5 of dots', 5: '6 of dots', 6: '7 of dots', 7: '8 of dots', 9: '1 of bamboo', 11: '3 of bamboo', 12: '4 of bamboo', 13: '5 of bamboo', 17: '9 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 27: 'East wind', 30: 'North wind', 31: 'red dragon', 32: 'black dragon', 33: 'white dragon' };
+const HANDS = [
+  ['Run', 'A run: three in a row', 'Three numbers in order, all in the same suit. Like 3, 4, 5 in cards.', [[11, 12, 0]],
+    [[4, 'Right number, wrong suit. That’s a 5 of dots, and this run is bamboo.'], [13, 'That’s a run: 3, 4, 5 of bamboo. Players call it a chow.'], [17, 'Right suit, but 9 doesn’t come after 4. You need the next number.']], 13],
+  ['3 of a kind', 'Three of a kind', 'Three tiles that match exactly. When someone throws away the one you need, you can grab it.', [[30, 30, 0]],
+    [[30, 'Three North winds. In the game you’d call “Pung!” to take it.'], [27, 'That’s East. All three have to be the same tile, and these are North.'], [6, 'That’s a 7 of dots. You need one that matches the North winds.']], 30],
+  ['4 of a kind', 'Four of a kind', 'All four copies of the same tile. It counts as one set, and you draw an extra tile for making it.', [[31, 31, 31, 0]],
+    [[32, 'That’s the black dragon. These three are red.'], [33, 'That’s the white dragon. These three are red.'], [31, 'All four red dragons. In the game you’d call “Kong!”']], 31],
+  ['Winning hand', 'Put it together and win', 'A winning hand is four sets and a pair. Runs, three of a kind and four of a kind all count as sets.', [[1, 2, 3], [13, 13, 13], [24, 25, 26], [5, 0, 7], [31, 31]],
+    [[30, 'North would need more Norths, and there aren’t any here. Try again.'], [9, 'The bamboo is already three of a kind. Look at the dots.'], [6, 'Mahjong! 6, 7, 8 of dots is your fourth set, and the two dragons are your pair.'], [32, 'You already have your pair of dragons. It’s a run that’s unfinished.']], 6],
+];
+$('#tabs').innerHTML = HANDS.map(h => `<button>${h[0]}</button>`).join('');
+$('#track').innerHTML = HANDS.map(([, title, text, sets, picks], i) => `<article class="slide" aria-label="${title}"><h3>${title}</h3><p>${text}</p>
+  <div class="hand${sets.length > 1 ? '' : ' one'}">${sets.map(s => `<div class="set">${s.map(n => n ? `<span class="tile" role="img" aria-label="${NAMES[n]}" style="background-image:${src(n)}"></span>` : '<span class="gap" role="img" aria-label="Missing tile">?</span>').join('')}</div>`).join('')}</div>
+  <div class="pick">${picks.map(([n]) => `<button aria-label="${NAMES[n]}"><span class="tile" style="background-image:${src(n)}"></span></button>`).join('')}</div>
+  <p class="say" role="status"></p>${HANDS[i + 1] ? `<button class="next off">Next: ${HANDS[i + 1][0]}</button>` : '<a class="next off" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>'}</article>`).join('');
+const track = $('#track'), slides = $$('.slide'), tabs = $$('#tabs button');
+let at = 0;
+const go = i => { i = Math.max(0, Math.min(slides.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+const mark = () => { at = Math.round(track.scrollLeft / track.clientWidth); tabs.forEach((t, i) => t.setAttribute('aria-current', String(i === at))); $('#prev').disabled = at === 0; $('#nextS').disabled = at === slides.length - 1; slides.forEach((s, i) => { s.inert = i !== at; }); };
+track.addEventListener('scroll', mark, { passive: true }); mark();
+addEventListener('resize', () => { track.scrollLeft = at * track.clientWidth; });
+tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+$('#prev').addEventListener('click', () => go(at - 1)); $('#nextS').addEventListener('click', () => go(at + 1));
+track.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } });
+slides.forEach((s, k) => {
+  const [, , , , picks, right] = HANDS[k], btns = [...s.querySelectorAll('.pick button')], next = s.querySelector('.next');
+  btns.forEach((b, i) => b.addEventListener('click', () => {
+    s.querySelector('.say').textContent = picks[i][1]; b.disabled = true; if (picks[i][0] !== right) return;
+    const g = s.querySelector('.gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(right); g.setAttribute('aria-label', NAMES[right]);
+    s.querySelector('.hand').classList.add('won'); btns.forEach(x => { x.disabled = true; }); next.classList.remove('off');
+  }));
+  if (next.tagName === 'BUTTON') next.addEventListener('click', () => go(k + 1));
+});
 
 // rooms
 const ROOMS = ['The corner café, mid-morning, with nobody waiting for your table.', 'The kitchen table, where most good games end up anyway.', 'The backyard, under the trees, for a long slow afternoon.'];
-const pics = $$('.rooms img'), segs = $$('.seg button');
+const pics = $$('.view img'), segs = $$('.seg button');
 segs.forEach((b, i) => b.addEventListener('click', () => { segs.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); pics.forEach((x, j) => { x.loading = 'eager'; x.classList.toggle('on', i === j); }); $('#roomSay').textContent = ROOMS[i]; }));
 }</script>
 </body>
