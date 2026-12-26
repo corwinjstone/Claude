@@ -269,6 +269,8 @@ function renderWho(st, view, me) {
   }
   // the floating name tags are gone: names now sit on the table as flat plates (double-tap one to read it)
   if (stage) stage.setPlates(st.phase === 'lobby' ? [] : plates);
+  // the seat winds on the mat, one in front of every rack
+  if (stage) stage.setWinds(st.phase === 'lobby' ? [] : act.map(s => { const k = (act.indexOf(s) - vi + len) % len; return { v: len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k, wind: G.WINDS[G.windOf(st, s)], turn: st.phase === 'play' && st.turn === s }; }));
 }
 
 function btn(label, cls, fn, disabled) {

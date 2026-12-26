@@ -312,6 +312,44 @@ export class Stage {
   // slide the whole picture up by px (the close-up rack covers the bottom of an upright phone)
   setLift(px) { this.liftT = px; }
 
+  // ---------- seat winds printed on the mat ----------
+  // A gold East / South / West / North sits on the felt in front of every rack, yours included, and always
+  // reads upright from your seat. The one whose turn it is glows. list: [{ v, wind: 'East', turn }]
+  setWinds(list) {
+    if (!this.winds) this.winds = [];
+    const want = new Set(list.map(w => w.v));
+    for (let v = 0; v < 4; v++) if (this.winds[v] && !want.has(v)) this.winds[v].mesh.visible = false;
+    for (const w of list) {
+      let m = this.winds[w.v];
+      if (!m) {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        const mat = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.35, metalness: 0.55, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.25, depthWrite: false });
+        const mesh = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), mat);
+        mesh.rotation.x = -Math.PI / 2;                                    // flat on the felt, reading upright from your seat
+        mesh.position.copy(new T.Vector3(-1.62, 0.006, 3.62).applyQuaternion(qY[w.v]));
+        mesh.renderOrder = 1;
+        this.scene.add(mesh);
+        m = this.winds[w.v] = { mesh, c, t, key: '' };
+      }
+      m.mesh.visible = true;
+      const key = w.wind + '|' + !!w.turn;
+      if (key === m.key) continue;
+      m.key = key;
+      const g = m.c.getContext('2d'), C = 128;
+      g.clearRect(0, 0, 256, 256);
+      if (w.turn) { const gl = g.createRadialGradient(C, C, 40, C, C, 128); gl.addColorStop(0, 'rgba(247,221,146,.45)'); gl.addColorStop(1, 'rgba(247,221,146,0)'); g.fillStyle = gl; g.fillRect(0, 0, 256, 256); }
+      g.strokeStyle = w.turn ? 'rgba(255,236,170,1)' : 'rgba(226,194,122,.85)';
+      g.lineWidth = 5; g.beginPath(); g.arc(C, C, 108, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1.5; g.beginPath(); g.arc(C, C, 96, 0, Math.PI * 2); g.stroke();
+      const cn = { East: '東', South: '南', West: '西', North: '北' }[w.wind] || '';
+      g.fillStyle = w.turn ? '#fff2c4' : '#e8cc85'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 104px "Cormorant Garamond", Georgia, serif'; g.fillText(w.wind[0], C, C - 14);
+      g.font = '40px "Noto Serif SC", "Songti SC", serif'; g.fillText(cn, C, C + 58);
+      m.t.needsUpdate = true;
+    }
+  }
+
   // ---------- name plates: a jade-and-gold place card lying flat in front of each other player's rack ----------
   // list: [{ v, seat, name, wind, score, turn, av }] (av: the element holding that player's live camera picture).
   // The card reads from the middle of the table, so the player across from you reads upright.
@@ -359,7 +397,7 @@ export class Stage {
     else {
       const mg = g.createRadialGradient(cx - 18, cy - 20, 6, cx, cy, r); mg.addColorStop(0, '#fff1bd'); mg.addColorStop(0.55, '#d8b76a'); mg.addColorStop(1, '#8c6422');
       g.fillStyle = mg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-      g.fillStyle = '#1a1205'; g.font = '64px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.wind[0], cx, cy + 3);
+      g.fillStyle = '#1a1205'; g.font = '64px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((p.name.trim()[0] || '?').toUpperCase(), cx, cy + 3);
     }
     g.restore();
     // name, with wind and score underneath
@@ -370,7 +408,7 @@ export class Stage {
     g.shadowBlur = 0;
     g.font = '600 26px Oswald, "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#e2c27a';
     const sc = String(p.score).replace('-', '−');
-    g.fillText((p.wind + ' wind').toUpperCase().split('').join(' ') + '   ·   ' + sc + ' PTS', 188, 142);
+    g.fillText(sc + (Math.abs(p.score) === 1 ? ' POINT' : ' POINTS'), 188, 142);
     pl.t.needsUpdate = true;
   }
   _hitPlate(e) {
