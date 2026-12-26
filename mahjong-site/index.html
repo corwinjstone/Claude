@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mahjong at the Jade Table</title>
-<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors swipe through four small puzzles on runs, three of a kind, four of a kind and a winning hand, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
+<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors spin 3D tiles to learn what each one means, swipe through four small puzzles on runs, three of a kind, four of a kind and a winning hand, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
 <meta name="description" content="Classic Mahjong around one beautiful 3D table, with family and friends on their own phones and computers. Free to play.">
 <meta property="og:title" content="Mahjong at the Jade Table">
 <meta property="og:description" content="Classic Mahjong around one 3D table, with everyone on their own phone or computer. Free to play.">
@@ -56,7 +56,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 <header class="hero"><div class="wrap"><div class="txt">
   <img src="img/logo.webp" width="900" height="543" alt="Mahjong at the Jade Table">
   <h1>Everyone back at the same table</h1>
-  <p>Classic Mahjong in 3D for two to four players, each on their own phone or computer. See their faces, hear them call.</p>
+  <p>Classic Mahjong in 3D for two to four players, each on their own phone or computer. Text a link and deal them in.</p>
   <div class="act"><a class="play" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><span>Free, with no account to make</span></div>
 </div></div></header>
 
@@ -78,11 +78,21 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 .gap.tile{border:0;animation:set .35s ease-out}
 @keyframes set{from{transform:translateY(-26px) rotate(-5deg)}to{transform:none}}
 .won .set .tile{box-shadow:0 0 0 2px var(--gold),0 5px 0 #cfc2a2,0 6px 0 #2a8a62,0 10px 0 #145a40,0 0 30px rgba(247,221,146,.55)}
-.pick{display:flex;justify-content:center;gap:20px;--w:clamp(60px,16vw,82px)}
-.pick button{padding:0;border:0;background:none;border-radius:8px;transition:transform .15s}
+.pick{position:relative;z-index:2;display:flex;justify-content:center;gap:20px;--w:clamp(60px,16vw,82px)}
+.pick button{position:relative;transform-style:preserve-3d;padding:0;border:0;background:none;border-radius:8px;transition:transform .15s}
 .pick button:hover{transform:translateY(-6px)} .pick button:disabled{opacity:.4;transform:none;cursor:default}
 .say b,.rules b{font-weight:700;color:var(--gold)}
-.slide .say{margin-top:34px;font-size:18px;min-height:3.2em}
+.pick .tile,.pick .bk{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.bk{position:absolute;inset:0;border-radius:calc(var(--w)*.09);background:#5fa57c url(img/jade.webp) center/cover;background-blend-mode:multiply;transform:rotateY(180deg)}
+.pick button::after{content:"";position:absolute;inset:-3px -3px -8px;border-radius:9px;pointer-events:none;opacity:0;box-shadow:0 0 0 2px rgba(255,226,150,.9),0 0 26px 7px rgba(247,214,130,.6)}
+.ready .pick button:not(:disabled)::after{opacity:.55;animation:lure 2.4s ease-in-out calc(var(--i)*.45s) infinite}
+@keyframes lure{0%,100%{opacity:.22}45%{opacity:.95}}
+.wait .pick button{opacity:0;pointer-events:none}
+.slide .say{margin-top:32px;font-size:18px;min-height:3.2em}
+.pool{position:relative;flex:1;align-self:center;width:min(100%,680px);min-height:200px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pool i{position:absolute;left:0;top:0;width:44px;height:55px;margin:-27px 0 0 -22px;border-radius:5px;background:#5fa57c url(img/jade.webp) center/300%;background-blend-mode:multiply;box-shadow:inset 0 0 0 1px rgba(190,240,205,.28),inset 0 2px 3px rgba(220,255,230,.3),0 1px 0 #d9ccab,0 2px 0 #cfc2a2,0 5px 9px rgba(0,0,0,.45);will-change:transform;transition:opacity .25s}
+.pool i.up{background-size:cover;background-color:#f4ead2;background-blend-mode:normal;box-shadow:0 2px 0 #cfc2a2,0 3px 0 #1f7452,0 6px 9px rgba(0,0,0,.45)}
+.pool .next{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0;white-space:nowrap;box-shadow:0 6px 22px rgba(0,0,0,.5)}
 .next{min-height:48px;padding:8px 22px;border:0;border-radius:4px;background:var(--gold);color:var(--ink);font-weight:700;margin-top:14px;text-decoration:none;display:inline-grid;place-items:center} .next.off{visibility:hidden}
 .arr{position:absolute;top:44%;z-index:1;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(6,42,32,.85);color:var(--gold);display:grid;place-items:center} .arr:disabled{opacity:.3;cursor:default} .arr svg{width:22px}
 #prev{left:0}#nextS{right:0}
@@ -97,6 +107,30 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
     <div class="track" id="track" tabindex="0" role="region" aria-label="Example hands"></div>
     <button class="arr" id="nextS" aria-label="Next example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
+</div></section>
+
+<style>
+.meet{background:radial-gradient(90% 60% at 50% 24%,#14694c 0,#0a3b2b 55%,var(--deep) 100%);padding:80px 0 76px}
+.meet .top{text-align:center} .meet .top p{margin:12px auto 0}
+.stage{position:relative;margin:8px 0 0}
+.stage canvas{display:block;width:100%;height:clamp(300px,42vw,470px);touch-action:pan-y;cursor:grab} .stage canvas:active{cursor:grabbing}
+.stage .flat{display:none;justify-content:center;padding:40px 0;--w:150px} .no3d .stage canvas{display:none} .no3d .stage .flat{display:flex}
+.cap{max-width:none;text-align:center;font:clamp(26px,3vw,34px)/1.15 var(--display);color:var(--gold)} .cap::first-letter{text-transform:uppercase}
+.tip{text-align:center;font-size:15px;margin:4px auto 0!important}
+.meet .tabs{margin-top:26px}
+.info{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px 60px;margin-top:38px;align-items:start}
+.info h3{font-size:32px} .info dl{margin:14px 0 0;display:grid;gap:14px} .info dt{font-weight:700} .info dd{margin:2px 0 0;max-width:60ch} .info b{color:var(--gold)}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:22px 14px}
+.all button{padding:0 0 10px;border:0;background:none;--w:100%;display:block;border-radius:8px} .all .tile{width:100%;border-radius:7px;transition:transform .15s} .all button:hover .tile{transform:translateY(-4px)}
+.all button[aria-pressed=true] .tile{box-shadow:0 0 0 3px var(--gold),0 5px 0 #cfc2a2,0 8px 0 #2a8a62,0 0 24px rgba(247,214,130,.5)}
+@media(max-width:760px){.meet{padding:60px 0;overflow:hidden}.stage{margin-inline:-20px}.meet .tabs{grid-template-columns:1fr 1fr 1fr}.info{grid-template-columns:minmax(0,1fr)}.all{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 10px;grid-row:1}}
+</style>
+<section class="meet" id="meet"><div class="wrap">
+  <div class="top"><h2>Meet the tiles</h2><p>A set has 144 tiles: three number suits, plus winds, dragons and flowers. There are four of every tile except the flowers.</p></div>
+  <div class="stage"><canvas id="stage" role="img" aria-label="Mahjong tiles turning in 3D"></canvas><div class="flat"><span class="tile" id="flat"></span></div></div>
+  <p class="cap" id="cap" aria-live="polite"></p><p class="tip">Drag the tile to spin it</p>
+  <div class="tabs" id="kinds" role="group" aria-label="Kinds of tile"></div>
+  <div class="info"><div id="about"></div><div class="all" id="all" role="group" aria-label="Tiles of this kind"></div></div>
 </div></section>
 
 <style>
@@ -132,7 +166,6 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
   <h2>A proper set, and proper manners</h2>
   <dl>
     <div><dt>All 144 tiles</dt><dd>Classic rules, with runs, three of a kind, four of a kind and flowers. The game works out the score for you, in a simplified Hong Kong style.</dd></div>
-    <div><dt>Faces and voices, if you want them</dt><dd>Turn on your camera and microphone to talk while you play, or leave them off and just play.</dd></div>
     <div><dt>Nobody can peek</dt><dd>Lean in to read any tile on the table. Other players’ hands stay blank from every angle.</dd></div>
     <div><dt>Good company when you’re alone</dt><dd>Play against bots whenever you like. Once you’ve played a game on your device, that works without a connection.</dd></div>
   </dl>
@@ -195,7 +228,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
 
 // four hands to finish: [tab, title, explanation, sets (0 = the missing tile), [tile, answer] ...]; the right tile comes last
-const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 4: '5 of dots', 5: '6 of dots', 6: '7 of dots', 7: '8 of dots', 9: '1 of bamboo', 11: '3 of bamboo', 12: '4 of bamboo', 13: '5 of bamboo', 17: '9 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 27: 'East wind', 30: 'North wind', 31: 'red dragon', 32: 'green dragon', 33: 'white dragon' };
+const NAMES = Array.from({ length: 42 }, (_, k) => k < 27 ? `${(k % 9) + 1} of ${['dots', 'bamboo', 'characters'][(k / 9) | 0]}` : k < 31 ? ['East', 'South', 'West', 'North'][k - 27] + ' wind' : k < 34 ? ['red', 'green', 'white'][k - 31] + ' dragon' : `flower ${k - 33}`);
 const HANDS = [
   ['Run', 'A run: three in a row', 'Three numbers in order, all in the same suit. Like 3, 4, 5 in cards.', [[11, 12, 0]],
     [[4, 'Right number, wrong suit. That’s a 5 of dots, and this run is bamboo.'], [13, '<b>“Run!”</b> That’s 3, 4, 5 of bamboo. In the game you’d call <b>“Chow!”</b>'], [17, 'Right suit, but 9 doesn’t come after 4. You need the next number.']], 13],
@@ -209,12 +242,76 @@ const HANDS = [
 $('#tabs').innerHTML = HANDS.map(h => `<button>${h[0]}</button>`).join('');
 $('#track').innerHTML = HANDS.map(([, title, text, sets, picks], i) => `<article class="slide" aria-label="${title}"><h3>${title}</h3><p>${text}</p>
   <div class="hand${sets.length > 1 ? '' : ' one'}">${sets.map(s => `<div class="set">${s.map(n => n ? `<span class="tile" role="img" aria-label="${NAMES[n]}" style="background-image:${src(n)}"></span>` : '<span class="gap" role="img" aria-label="Missing tile">?</span>').join('')}</div>`).join('')}</div>
-  <div class="pick">${picks.map(([n]) => `<button aria-label="${NAMES[n]}"><span class="tile" style="background-image:${src(n)}"></span></button>`).join('')}</div>
-  <p class="say" role="status"></p>${HANDS[i + 1] ? `<button class="next off">Next: ${HANDS[i + 1][0]}</button>` : '<a class="next off" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>'}</article>`).join('');
+  <div class="pick">${picks.map(([n], j) => `<button aria-label="${NAMES[n]}" style="--i:${j}"><span class="tile" style="background-image:${src(n)}"></span><span class="bk"></span></button>`).join('')}</div>
+  <p class="say" role="status">Which one finishes it?</p><div class="pool">${HANDS[i + 1] ? `<button class="next off">Next: ${HANDS[i + 1][0]}</button>` : '<a class="next off" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>'}</div></article>`).join('');
 const track = $('#track'), slides = $$('.slide'), tabs = $$('#tabs button');
-let at = 0;
+let at = 0, settle = 0, seen = false;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// the pool under each hand: loose tiles that get washed around by two "hands", then nudge each other to a stop
+const FACES = [0, 4, 8, 9, 14, 17, 18, 22, 25, 27, 28, 29, 31, 33, 35, 36];
+function makePool(box) {
+  let W = 0, H = 0, raf = 0, last = 0, mixT = 0, parted = false; const T = [], R = 27, E = 37;
+  const paint = t => { t.el.style.transform = `translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px) rotate(${t.a.toFixed(3)}rad)`; };
+  function lay() {
+    const w = box.clientWidth, h = box.clientHeight; if (!w || (w === W && h === H)) return;
+    if (!T.length) {
+      const n = Math.max(12, Math.min(26, Math.round((w * h) / 5200)));
+      for (let i = 0; i < n; i++) { const el = document.createElement('i'), up = i % 3 === 1; if (up) { el.className = 'up'; el.style.backgroundImage = src(FACES[(i * 5 + slides.indexOf(box.parentNode) * 3) % FACES.length]); } box.append(el); T.push({ el, x: R + Math.random() * (w - 2 * R), y: R + Math.random() * (h - 2 * R), a: Math.random() * 6.3, vx: 0, vy: 0, va: 0 }); }
+      W = w; H = h; for (let k = 0; k < 90; k++) step(1 / 60);
+    } else { for (const t of T) { t.x *= w / W; t.y *= h / H; } W = w; H = h; for (let k = 0; k < 20; k++) step(1 / 60); }
+    T.forEach(paint);
+  }
+  function step(dt) {
+    const push = Math.max(0, Math.min(1, mixT / 0.5)); mixT -= dt;
+    for (const t of T) {
+      if (push > 0) {      // each half is stirred around its own centre, in opposite directions
+        const left = t.x < W / 2, dx = (t.x - W * (left ? 0.29 : 0.71)) / (W * 0.25), dy = (t.y - H / 2) / (H * 0.36), s = left ? 1 : -1;
+        t.vx += (-dy * s * W * 2.3 - dx * W * 0.5) * dt * push; t.vy += (dx * s * H * 4.6 - dy * H * 0.9) * dt * push; t.va += s * 9 * dt * push;
+      }
+      if (parted) { const dx = t.x - W / 2, dy = t.y - H / 2, d = Math.hypot(dx / 1.7, dy) || 1; if (d < 78) { t.vx += (dx / d) * 1500 * dt; t.vy += (dy / d) * 500 * dt; } }
+      const k = Math.exp(-dt * 2.6); t.vx *= k; t.vy *= k; t.va *= k; t.x += t.vx * dt; t.y += t.vy * dt; t.a += t.va * dt;
+    }
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+      const a = T[i], b = T[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, o = R * 1.8 - d; if (o <= 0) continue;
+      const nx = dx / d, ny = dy / d, m = o * 0.32; a.x -= nx * m; a.y -= ny * m; b.x += nx * m; b.y += ny * m;
+      const r = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (r < 0) { a.vx += nx * r * 0.6; a.vy += ny * r * 0.6; b.vx -= nx * r * 0.6; b.vy -= ny * r * 0.6; a.va -= r * 0.004; b.va += r * 0.004; }
+    }
+    for (const t of T) { if (t.x < E) { t.x = E; t.vx = Math.abs(t.vx) * 0.5; } if (t.x > W - E) { t.x = W - E; t.vx = -Math.abs(t.vx) * 0.5; } if (t.y < E) { t.y = E; t.vy = Math.abs(t.vy) * 0.5; } if (t.y > H - E) { t.y = H - E; t.vy = -Math.abs(t.vy) * 0.5; } }
+  }
+  function run(now) { const dt = Math.min(0.034, (now - last) / 1000 || 0.016); last = now; step(dt); T.forEach(paint); raf = mixT > -1.6 ? requestAnimationFrame(run) : 0; }
+  function go(sec) { lay(); if (calm) return; mixT = sec; if (!raf) { last = performance.now(); raf = requestAnimationFrame(run); } }
+  new ResizeObserver(lay).observe(box);
+  return {
+    mix: go,
+    part() { parted = true; if (calm) { mixT = 0; for (let k = 0; k < 60; k++) step(1 / 60); T.forEach(paint); } else go(0.35); },
+    // hands over n tiles from near the middle and returns where they were
+    take(n) { return T.map(t => [Math.hypot(t.x - W / 2, t.y - H / 2), t]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, t]) => { t.el.style.opacity = 0; setTimeout(() => { t.el.remove(); }, 300); T.splice(T.indexOf(t), 1); return t; }).sort((a, b) => a.x - b.x); },
+  };
+}
+const pools = slides.map(s => makePool(s.querySelector('.pool')));
+slides.forEach((s, k) => { s.classList.add(calm ? 'ready' : 'wait'); s.querySelector('.pool').addEventListener('click', e => { if (!e.target.closest('.next')) pools[k].mix(1.1); }); });
+// when a hand comes into view: mix, then its choices rise out of the pool, turning over as they come
+function deal() {
+  const k = at, s = slides[k]; if (!seen || calm || !s.classList.contains('wait') || s.dataset.go) return;
+  s.dataset.go = 1; pools[k].mix(1.5);
+  setTimeout(() => {
+    const btns = [...s.querySelectorAll('.pick button')], from = pools[k].take(btns.length), pb = s.querySelector('.pool').getBoundingClientRect();
+    s.classList.remove('wait');
+    const moves = btns.map((b, i) => {
+      const r = b.getBoundingClientRect(), f = from[i], dx = pb.left + f.x - r.left - r.width / 2, dy = pb.top + f.y - r.top - r.height / 2, p = 'perspective(800px) ';
+      return b.animate([
+        { transform: `${p}translate(${dx}px,${dy}px) rotate(${f.a % 3.14}rad) rotateY(180deg) scale(.6)`, opacity: 1 },
+        { transform: `${p}translate(${dx * 0.35}px,${dy * 0.25 - 26}px) rotate(${(f.a % 3.14) * 0.2}rad) rotateY(70deg) scale(1.16)`, offset: 0.62, opacity: 1 },
+        { transform: `${p}translate(0,0) rotate(0rad) rotateY(0deg) scale(1)`, opacity: 1 },
+      ], { duration: 850, delay: i * 150, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'backwards' }).finished.catch(() => {});
+    });
+    Promise.all(moves).then(() => s.classList.add('ready'));
+  }, 1350);
+}
+new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen = true; deal(); } }, { rootMargin: '-30% 0px -25% 0px' }).observe($('.pick'));
 const go = i => { i = Math.max(0, Math.min(slides.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-const mark = () => { at = Math.round(track.scrollLeft / track.clientWidth); tabs.forEach((t, i) => t.setAttribute('aria-current', String(i === at))); $('#prev').disabled = at === 0; $('#nextS').disabled = at === slides.length - 1; slides.forEach((s, i) => { s.inert = i !== at; }); };
+const mark = () => { at = Math.round(track.scrollLeft / track.clientWidth); tabs.forEach((t, i) => t.setAttribute('aria-current', String(i === at))); $('#prev').disabled = at === 0; $('#nextS').disabled = at === slides.length - 1; slides.forEach((s, i) => { s.inert = i !== at; }); clearTimeout(settle); settle = setTimeout(deal, 140); };
 track.addEventListener('scroll', mark, { passive: true }); mark();
 addEventListener('resize', () => { track.scrollLeft = at * track.clientWidth; });
 tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
@@ -225,10 +322,51 @@ slides.forEach((s, k) => {
   btns.forEach((b, i) => b.addEventListener('click', () => {
     s.querySelector('.say').innerHTML = picks[i][1]; b.disabled = true; if (picks[i][0] !== right) return;
     const g = s.querySelector('.gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(right); g.setAttribute('aria-label', NAMES[right]);
-    s.querySelector('.hand').classList.add('won'); btns.forEach(x => { x.disabled = true; }); next.classList.remove('off');
+    s.querySelector('.hand').classList.add('won'); btns.forEach(x => { x.disabled = true; }); next.classList.remove('off'); pools[k].part();
   }));
   if (next.tagName === 'BUTTON') next.addEventListener('click', () => go(k + 1));
 });
+
+// meet the tiles: [tab, first tile, how many, how many in the set, what they are, how you use them]
+const SETS = '<b>“Pung”</b> is three of a kind and <b>“Kong”</b> is four of a kind.';
+const KINDS = [
+  ['Dots', 0, 9, '36 tiles, numbered 1 to 9', 'Count the round medallions. Five medallions is a 5 of dots.', 'Make a run, like 4, 5, 6 of dots, and call <b>“Chow”</b>. Or match them: ' + SETS],
+  ['Bamboo', 9, 9, '36 tiles, numbered 1 to 9', 'Count the bamboo sticks. The 1 is the odd one out: it’s a bird.', 'Make a run, like 2, 3, 4 of bamboo, and call <b>“Chow”</b>. Or match them: ' + SETS],
+  ['Characters', 18, 9, '36 tiles, numbered 1 to 9', 'The blue character on top is the number, and the red one below means ten thousand. The corner number helps while you learn.', 'Make a run, like 7, 8, 9 of characters, and call <b>“Chow”</b>. Or match them: ' + SETS],
+  ['Winds', 27, 4, '16 tiles: East, South, West and North', 'Every player sits at one of the winds. The letter in the corner tells you which tile is which.', 'Winds have no numbers, so they can’t make a run. Match them: ' + SETS + ' Three of your own wind scores a bonus.'],
+  ['Dragons', 31, 3, '12 tiles: red, green and white', 'The most prized tiles on the table. In this set, the green dragon is drawn in black.', 'Dragons can’t make a run either. Match them: ' + SETS + ' Three of any dragon scores a bonus.'],
+  ['Flowers', 34, 8, '8 tiles, one of each', 'The lucky extras. They’re the only tiles that don’t come in fours.', 'You never play them. When you draw one, the game sets it beside your hand and gives you another tile. Win without any flowers and you score a bonus.'],
+];
+let kind = 4, pick = 0, stage = null;
+$('#kinds').innerHTML = KINDS.map(k => `<button>${k[0]}</button>`).join('');
+const list = () => Array.from({ length: KINDS[kind][2] }, (_, i) => KINDS[kind][1] + i);
+function choose(i, quick) {
+  const n = KINDS[kind][2]; pick = (i + n) % n; const id = KINDS[kind][1] + pick;
+  $('#cap').textContent = NAMES[id]; $('#flat').style.backgroundImage = src(id);
+  $$('#all button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === pick)));
+  if (stage) stage.show(list(), pick, quick);
+}
+function family(k) {
+  kind = k; const [name, , , count, what, use] = KINDS[k];
+  $$('#kinds button').forEach((b, j) => b.setAttribute('aria-current', String(j === k)));
+  $('#about').innerHTML = `<h3>${name}</h3><p>${count}</p><dl><div><dt>What they are</dt><dd>${what}</dd></div><div><dt>How you use them</dt><dd>${use}</dd></div></dl>`;
+  $('#all').innerHTML = list().map(id => `<button aria-label="${NAMES[id]}"><span class="tile" style="background-image:${src(id)}"></span></button>`).join('');
+  $$('#all button').forEach((b, j) => b.addEventListener('click', () => choose(j)));
+  choose(0);
+}
+$$('#kinds button').forEach((b, i) => b.addEventListener('click', () => family(i)));
+family(kind);
+// the 3D part loads as the section gets close, and rests whenever it is off screen
+let loading = false;
+new IntersectionObserver(async ([e]) => {
+  if (e.isIntersecting && !loading) {
+    loading = true;
+    try { const m = await import('./tiles3d.js'); stage = m.makeStage($('#stage'), { still: calm, onStep: d => choose(pick + d) }); } catch (err) { console.error(err); }
+    if (!stage) { $('#meet').classList.add('no3d'); $('.tip').hidden = true; } else choose(pick);
+  }
+}, { rootMargin: '500px' }).observe($('#stage'));
+let risen = false;
+new IntersectionObserver(([e]) => { const run = () => { if (!stage) return void (loading && !$('#meet').classList.contains('no3d') && setTimeout(run, 120)); if (!risen) { risen = true; stage.rise(); } stage.start(); }; if (e.isIntersecting) run(); else if (stage) stage.stop(); }, { threshold: 0.25 }).observe($('#stage'));
 
 // rooms
 const ROOMS = ['The corner café, mid-morning, with nobody waiting for your table.', 'The kitchen table, where most good games end up anyway.', 'The backyard, under the trees, for a long slow afternoon.'];
