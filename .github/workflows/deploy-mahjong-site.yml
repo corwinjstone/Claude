@@ -20,7 +20,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: peaceiris/actions-gh-pages@v4
+      - id: first
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./mahjong-site
+          destination_dir: jade-table
+          keep_files: true
+          commit_message: 'Deploy the Mahjong website to GitHub Pages'
+      # the game and the website publish to the same branch; if they collide, wait and try once more
+      - if: steps.first.outcome == 'failure'
+        run: sleep 25
+      - name: Try again after the other deploy
+        if: steps.first.outcome == 'failure'
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./mahjong-site

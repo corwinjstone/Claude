@@ -25,6 +25,21 @@ jobs:
         run: echo "{\"v\":\"${GITHUB_SHA::12}\",\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > mahjong/version.json
 
       - name: Deploy the game's static files to gh-pages
+        id: first
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./mahjong
+          exclude_assets: 'README.md'
+          destination_dir: mahjong
+          keep_files: true
+          commit_message: 'Deploy Mahjong at the Jade Table to GitHub Pages'
+      # the game and the website publish to the same branch; if they collide, wait and try once more
+      - if: steps.first.outcome == 'failure'
+        run: sleep 25
+      - name: Try again after the other deploy
+        if: steps.first.outcome == 'failure'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
