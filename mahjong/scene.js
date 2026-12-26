@@ -687,7 +687,7 @@ export class Stage {
 const ROOMS = {
   cafe: { img: 'rooms/cafe.jpg', ratio: 2048 / 427, wood: 'rooms/wood_light.jpg', bg: 0x3a2e24,
     hemi: [0xfff0dc, 0x4a3626, 0.75], sun: [0xffe0bc, 1.05, [-10, 15, 4]] },
-  kitchen: { img: 'rooms/kitchen.jpg', ratio: 2048 / 604, wood: 'rooms/wood_walnut.jpg', bg: 0x3b2618,
+  kitchen: { img: 'rooms/kitchen.jpg', ratio: 2048 / 603, wood: 'rooms/wood_walnut.jpg', bg: 0x3b2618,
     hemi: [0xfff2e2, 0x4a2c1c, 0.7], sun: [0xffe4c2, 1.15, [-12, 13, 3]] },
   backyard: { img: 'rooms/backyard.jpg', ratio: 2048 / 426, wood: 'rooms/wood_light.jpg', bg: 0x4f5e3a,
     hemi: [0xe6f2ff, 0x5e7a45, 0.8], sun: [0xfff3da, 1.35, [9, 18, 6]] },
