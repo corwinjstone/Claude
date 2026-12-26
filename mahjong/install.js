@@ -12,6 +12,7 @@ let deferred = null;
 
 export function setupInstall() {
   watchForUpdates();
+  openedByLink();
   if (installed()) return;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; maybeShow(); });
   window.addEventListener('appinstalled', () => { hide(); $('installBtn').hidden = true; deferred = null; });
@@ -121,4 +122,18 @@ function watchForUpdates() {
   new MutationObserver(() => { if (pending && atStart() && !busy()) applyUpdate(); }).observe($('intro'), { attributes: true, attributeFilter: ['hidden'] });
   $('updGo').addEventListener('click', () => { lastTouch = 0; document.activeElement && document.activeElement.blur && document.activeElement.blur(); applyUpdate(); });
   $('updLater').addEventListener('click', () => { $('updBar').hidden = true; });
+}
+
+// ---------- links that open the installed game ----------
+// The browser hands links to the installed game (see launch_handler in the manifest). If its window is already open it
+// just comes forward, so a hand in progress is never reloaded, and a table invitation is followed from the start screen.
+function openedByLink() {
+  if (!('launchQueue' in window)) return;
+  const loaded = (performance.getEntriesByType('navigation')[0] || {}).name;
+  let first = true;
+  launchQueue.setConsumer(({ targetURL }) => {
+    const own = first && targetURL === loaded; first = false;        // the link this window was opened with: already handled
+    const code = (/[?&]table=([A-Za-z]{4})(?![A-Za-z])/.exec(targetURL || '') || [])[1];
+    if (!own && code) dispatchEvent(new CustomEvent('mj:invite', { detail: code.toUpperCase() }));   // main.js offers the table
+  });
 }
