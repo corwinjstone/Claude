@@ -257,7 +257,7 @@ function renderWho(st, view, me) {
     el.dataset.seat = s;
     el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '') + (whoOpen.has(s) ? '' : ' mini');
     el.title = whoOpen.has(s) ? '' : nameOf(st, s) + ' · tap for details';
-    if (s !== me) plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
+    plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
       turn: st.phase === 'play' && st.turn === s, av: avatarFor(s, false) });
     el.replaceChildren(
       avatarFor(s, s === me),
@@ -270,7 +270,16 @@ function renderWho(st, view, me) {
   // the floating name tags are gone: names now sit on the table as flat plates (double-tap one to read it)
   if (stage) stage.setPlates(st.phase === 'lobby' ? [] : plates);
   // the seat winds on the mat, one in front of every rack
-  if (stage) stage.setWinds(st.phase === 'lobby' ? [] : act.map(s => { const k = (act.indexOf(s) - vi + len) % len; return { v: len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k, wind: G.WINDS[G.windOf(st, s)], turn: st.phase === 'play' && st.turn === s }; }));
+  if (stage && st.phase === 'lobby') stage.setWinds([]);
+  else if (stage) {
+    // all four winds are part of the board whatever the number of players: seated players show their own
+    // wind, and any empty sides take the winds left over, in turn order
+    const sideOf = s => { const k = (act.indexOf(s) - vi + len) % len; return len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k; };
+    const winds = {}; for (const s of act) winds[sideOf(s)] = G.WINDS[G.windOf(st, s)];
+    const left = G.WINDS.filter(w => !Object.values(winds).includes(w));
+    for (let v = 0; v < 4; v++) if (!winds[v]) winds[v] = left.shift();
+    stage.setWinds([0, 1, 2, 3].map(v => ({ v, wind: winds[v] })));
+  }
 }
 
 function btn(label, cls, fn, disabled) {

@@ -335,7 +335,7 @@ export class Stage {
         m = this.winds[w.v] = { mesh, c, t, key: '' };
       }
       m.mesh.visible = true;
-      const key = w.wind + '|' + !!w.turn;
+      const key = w.wind;
       if (key === m.key) continue;
       m.key = key;
       const g = m.c.getContext('2d'), W2 = m.c.width, H2 = m.c.height, word = w.wind.toUpperCase();
@@ -345,7 +345,7 @@ export class Stage {
       if ('letterSpacing' in g) g.letterSpacing = '18px';
       // pressed into the felt: a darker shadow line under a soft light face, both low contrast
       g.fillStyle = 'rgba(0,25,18,.45)'; g.fillText(word, W2 / 2 + 2, H2 / 2 + 4);
-      g.fillStyle = w.turn ? 'rgba(236,214,160,.62)' : 'rgba(178,214,192,.36)'; g.fillText(word, W2 / 2, H2 / 2);
+      g.fillStyle = 'rgba(178,214,192,.36)'; g.fillText(word, W2 / 2, H2 / 2);   // the same for all four seats
       m.t.needsUpdate = true;
     }
   }
@@ -365,7 +365,8 @@ export class Stage {
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
         const mesh = new T.Mesh(new T.PlaneGeometry(1.95, 0.45), mat);
         mesh.receiveShadow = true;
-        const q = qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
+        // your own plate reads upright from your seat; the others face the middle of the table so you can read them
+        const q = p.v === 0 ? qx(-Math.PI / 2) : qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
         mesh.quaternion.copy(q);
         mesh.position.copy(new T.Vector3(0, 0.012, 3.62).applyQuaternion(qY[p.v]));
         mesh.userData.plateV = p.v;
@@ -681,7 +682,7 @@ export class Stage {
           if (plate) {
             clearTimeout(this._centerTimer);
             const again = this.focused && plate.position.distanceTo(this.focusP) < 0.8;
-            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, (plate.userData.plateV + 2) % 4);
+            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, plate.userData.plateV === 0 ? 0 : (plate.userData.plateV + 2) % 4);
           } else if (dbl) {
             // double tap on or near tiles: lean in (closer each time). On bare felt: back to your hand.
             clearTimeout(this._centerTimer);
