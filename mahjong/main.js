@@ -671,6 +671,9 @@ $('leaveBtn').addEventListener('click', () => {
   closeTable(); render();
 });
 $('startBtn').addEventListener('click', () => commit(d => (d.phase === 'lobby' ? G.startHand(d) : false)));
+// back from the lobby to the start screen (gives up your seat, same as Leave table)
+$('lobBack').addEventListener('click', () => $('leaveBtn').click());
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lobby').hidden && $('menu').hidden && $('invite').hidden && !document.querySelector('#tut:not([hidden]), #namePanel:not([hidden])')) $('leaveBtn').click(); });
 $('nextBtn').addEventListener('click', () => commit(d => (d.phase === 'over' ? G.startHand(d) : false)));
 $('rulesBtn').addEventListener('click', () => { $('rules').hidden = !$('rules').hidden; });
 {
@@ -933,6 +936,9 @@ if (window.visualViewport) { visualViewport.addEventListener('resize', keepAbove
 playLogo();
 
 // ---------- live camera and voice at the table ----------
+// Switched off for now (not ready): no camera or mic buttons, no permission prompts, no live pictures.
+// Set to true to bring it back.
+const AV_ON = false;
 // Inside Claude the table's live channel is the platform's room; on the website it's direct WebRTC links between players (net-rtc.js).
 // Either way each player's camera is sent as small JPEG frames (about 4 a second)
 // and their voice as 8 kHz telephone-quality audio in third-of-a-second packets, over the table's live channel.
@@ -964,6 +970,7 @@ function avControls() {
 }
 // join the table's own live room while seated at an online table; leave it otherwise
 async function avSync(st, me) {
+  if (!AV_ON) return;
   AV.st = st; AV.seat = me;
   const want = table && !table.local && st && st.code ? 'mj-' + String(st.code).toLowerCase() : '';
   // on the website, keep a direct connection to each other seated person at the table
@@ -1031,6 +1038,7 @@ async function avToggle(kind) {
   render();
 }
 async function avStart(quiet) {
+  if (!AV_ON) return;
   if (AV.stream || !avOnline()) return;
   let stream;
   try {
@@ -1132,6 +1140,7 @@ for (let v = 0; v < 4; v++) $('who' + v).addEventListener('click', () => {
 });
 // your own camera picture and the camera / mic buttons, tucked into a small dock at the lower left
 function renderDock(me) {
+  if (!AV_ON) { $('avDock').hidden = true; return; }
   const d = $('avDock'), show = avOnline() && me >= 0 && !!(table && table.state && table.state.phase !== 'lobby');
   d.hidden = !show; if (!show) return;
   const mine = avatarFor(me, true), live = !mine.hidden;
@@ -1260,7 +1269,7 @@ const TUT = [
     a: `<svg viewBox="0 0 260 130"><circle cx="60" cy="65" r="44" fill="none" stroke="rgba(226,194,122,.25)" stroke-width="8"/><circle cx="60" cy="65" r="44" fill="none" stroke="${G1}" stroke-width="8" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="70" transform="rotate(-90 60 65)"/><text x="60" y="76" text-anchor="middle" font-size="32" font-family="Georgia,serif" fill="${G1}">15</text><rect x="128" y="30" width="112" height="34" rx="17" fill="#1f7a56" stroke="${G1}"/><text x="184" y="53" text-anchor="middle" font-size="15" font-weight="700" font-family="sans-serif" fill="${IV}">PUNG</text><rect x="128" y="74" width="112" height="34" rx="17" fill="none" stroke="rgba(226,194,122,.6)"/><text x="184" y="97" text-anchor="middle" font-size="15" font-family="sans-serif" fill="${G1}">PASS</text></svg>` },
   { t: 'Look around the table', p: 'Double-tap any tiles to lean in, and again to go closer. Double-tap the bare felt to come back to your hand. Pinch to zoom.',
     a: `<svg viewBox="0 0 260 130"><path d="M30 110 L70 30 L190 30 L230 110 Z" fill="#0f5a41" stroke="${G1}" stroke-width="2"/>${[0, 1, 2].map(i => tileSvg(104 + i * 18, 60, 16)).join('')}<circle cx="130" cy="70" r="34" fill="none" stroke="${G2}" stroke-width="2.5" stroke-dasharray="5 5"><animate attributeName="r" values="26;38;26" dur="2s" repeatCount="indefinite"/></circle>${finger(200, 98)}${finger(60, 98)}</svg>` },
-  { t: 'Who’s at the table', p: 'Each player’s name sits on the table in front of their rack, and glows on their turn. Double-tap a name to read it. Your camera and mic buttons are at the lower left.',
+  { t: 'Who’s at the table', p: 'Each player’s name sits on the table in front of their rack, and glows on their turn. Double-tap a name to read it.',
     a: `<svg viewBox="0 0 260 130"><g transform="translate(40,38)"><path d="M14 0 H166 L180 14 V40 L166 54 H14 L0 40 V14 Z" fill="#0f5a41" stroke="${G1}" stroke-width="2.5"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.6s" repeatCount="indefinite"/></path><circle cx="30" cy="27" r="16" fill="${G1}"/><text x="30" y="34" text-anchor="middle" font-size="18" font-family="Georgia,serif" fill="#1a1205">E</text><text x="56" y="26" font-size="20" font-family="Georgia,serif" fill="${IV}">Mochi*</text><text x="57" y="44" font-size="10" letter-spacing="2" font-family="sans-serif" fill="${G1}">EAST · 12 PTS</text></g></svg>` },
 ];
 let tutI = 0, tutOpen = false;
