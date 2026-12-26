@@ -3,6 +3,7 @@
  "short_name": "Mahjong",
  "start_url": "./",
  "scope": "./",
+ "launch_handler": { "client_mode": "focus-existing" },
  "display": "fullscreen",
  "orientation": "any",
  "background_color": "#082a20",
