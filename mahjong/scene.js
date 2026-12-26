@@ -630,10 +630,13 @@ export class Stage {
       if (this.dragId != null) { const id = this.dragId; this.dragId = null; if (this.onDrop) this.onDrop(id); }
       else if (!down.moved) {
         const now = performance.now(), lt = this._lastTap;
-        const dbl = !!lt && now - lt.t < 350 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 45;
-        this._lastTap = dbl ? null : { t: now, x: e.clientX, y: e.clientY };
+        // a tap that chose or discarded a tile never starts a double-tap, and for a moment after it no
+        // double-tap counts: otherwise the tap after a discard lands where the tile was and swings the camera
+        const dbl = !!lt && !lt.pick && now - lt.t < 350 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 45 && now - (this._pickAt || 0) > 600;
         const ownHit = this.focused ? null : this._hitTile(e);
-        if (ownHit != null) { if (this.onPick) this.onPick(ownHit); }
+        this._lastTap = dbl ? null : { t: now, x: e.clientX, y: e.clientY, pick: ownHit != null };
+        if (ownHit != null) { this._pickAt = now; if (this.onPick) this.onPick(ownHit); }
+        else if (now - (this._pickAt || 0) < 600) { /* stray tap right after choosing or discarding: ignore */ }
         else {
           const p = this._tablePoint(e);
           const plate = dbl ? this._hitPlate(e) : null;
