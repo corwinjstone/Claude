@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong at the Jade Table</title>
+<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors try a small finish-the-hand puzzle, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
+<meta name="description" content="Classic Mahjong around one beautiful 3D table, with family and friends on their own phones and computers. Free to play.">
+<meta property="og:title" content="Mahjong at the Jade Table">
+<meta property="og:description" content="Classic Mahjong around one 3D table, with everyone on their own phone or computer. Free to play.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://corwinjstone.github.io/Claude/jade-table/">
+<meta property="og:image" content="https://corwinjstone.github.io/Claude/jade-table/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#062a20">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" as="image" href="img/table.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* One world, the game's own: lacquer green, brushed gold, ivory tiles. Same in light and dark by choice. */
+:root{color-scheme:dark;--deep:#062a20;--jade:#0f5a41;--felt:#0b4a4c;--gold:#ecc878;--ivory:#f8f1df;--ink:#06281f;--display:"Marcellus",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--deep);color:var(--ivory);font:17px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,50px)} p{margin:0;max-width:62ch}
+a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.play{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:12px 30px;border:0;border-radius:4px;background:linear-gradient(#f7dc98,#d9ab52);color:var(--ink);font-weight:700;font-size:19px;text-decoration:none;box-shadow:inset 0 0 0 1.5px #fff0c2,inset 0 0 0 4px #d9ab52,inset 0 0 0 5px rgba(90,58,10,.45),0 10px 24px rgba(0,0,0,.4)}
+.play:hover{filter:brightness(1.07)}
+.say{min-height:1.6em;font-size:15px}
+.tile{display:block;width:var(--w,64px);aspect-ratio:4/5;border-radius:calc(var(--w,64px)*.09);background:#f4ead2 center/cover;box-shadow:0 2px 0 #e7dcc1,0 5px 0 #cfc2a2,0 6px 0 #2a8a62,0 10px 0 #145a40,0 16px 18px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:min(100svh,860px);display:grid;align-items:center;background:url(img/table.webp) 62% 40%/cover;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(4,30,23,.97) 0,rgba(4,30,23,.9) 34%,rgba(4,30,23,.25) 62%,rgba(4,30,23,0) 80%)}
+.hero .wrap{padding-block:36px 48px}
+.hero .txt{width:min(520px,100%);display:grid;gap:20px;justify-items:start}
+.hero img{width:min(430px,86%);height:auto;margin-left:-14px;filter:drop-shadow(0 16px 26px rgba(0,0,0,.55))}
+.hero h1{font-size:clamp(38px,5.2vw,60px);line-height:1.04}
+.hero .act{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+@media(max-width:760px){
+ .hero{min-height:0;background:var(--deep)}
+ .hero::before{inset:0 0 auto;height:330px;background:linear-gradient(rgba(4,30,23,.1) 40%,var(--deep)),url(img/table.webp) 50% 0/auto 330px}
+ .hero .wrap{padding-block:20px 40px} .hero .txt{gap:16px;justify-items:center;text-align:center}
+ .hero img{width:min(330px,88%);margin:52px 0 6px} .hero .act{flex-direction:column} .hero .play{width:100%}
+}
+</style>
+<header class="hero"><div class="wrap"><div class="txt">
+  <img src="img/logo.webp" width="900" height="543" alt="Mahjong at the Jade Table">
+  <h1>Everyone back at the same table</h1>
+  <p>Classic Mahjong in 3D for two to four players, each on their own phone or computer. See their faces, hear them call.</p>
+  <div class="act"><a class="play" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><span>Free, with no account to make</span></div>
+</div></div></header>
+
+<main>
+<style>
+.try{background:linear-gradient(rgba(8,60,62,.72),rgba(8,60,62,.72)),url(img/mat.webp) center/min(1000px,150%) ;padding:72px 0 76px;text-align:center}
+.try p{margin:12px auto 0}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:30px 26px;margin:38px 0 44px;--w:clamp(46px,5.7vw,70px)}
+.set{display:flex;gap:4px}
+.gap{width:var(--w);aspect-ratio:4/5;border-radius:6px;border:2px dashed var(--gold);display:grid;place-items:center;font:28px var(--display);color:var(--gold)}
+.gap.tile{border:0;animation:set .35s ease-out}
+@keyframes set{from{transform:translateY(-26px) rotate(-5deg)}to{transform:none}}
+.won .set .tile{box-shadow:0 0 0 2px var(--gold),0 5px 0 #cfc2a2,0 6px 0 #2a8a62,0 10px 0 #145a40,0 0 30px rgba(247,221,146,.55)}
+.pick{display:flex;justify-content:center;gap:20px;--w:clamp(62px,17vw,86px)}
+.pick button{padding:0;border:0;background:none;border-radius:8px;transition:transform .15s}
+.pick button:hover{transform:translateY(-6px)} .pick button:disabled{opacity:.4;transform:none;cursor:default}
+.try .say{margin-top:34px;font-size:18px;min-height:3.2em}
+</style>
+<section class="try" id="try"><div class="wrap">
+  <h2>One tile from winning</h2>
+  <p>A winning hand is four sets and a pair. This one is missing a single tile. Which would you call?</p>
+  <div class="hand" id="hand"></div>
+  <div class="pick" id="pick"></div>
+  <p class="say" id="trySay" role="status"></p>
+</div></section>
+
+<style>
+.rooms{position:relative;min-height:620px;display:flex;align-items:flex-end;background:#0a1f18;isolation:isolate;overflow:hidden}
+.rooms img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.rooms img.on{opacity:1}
+.rooms::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,42,32,0) 35%,rgba(6,42,32,.94) 82%)}
+.rooms .wrap{padding-block:40px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 40px;align-items:end}
+.rooms p{margin-top:10px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:48px;padding:8px 20px;border:1.5px solid var(--gold);border-radius:4px;background:rgba(6,42,32,.75);color:var(--gold)}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
+@media(max-width:760px){.rooms{min-height:540px}.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
+</style>
+<section class="rooms" id="rooms">
+  <img class="on" src="img/cafe.webp" alt="A sunlit brick café with wooden tables"><img src="img/kitchen.webp" alt="A modern kitchen with walnut cabinets" loading="lazy"><img src="img/backyard.webp" alt="A green, tree-shaded backyard" loading="lazy">
+  <div class="wrap"><div><h2>Pick where you play</h2><p id="roomSay">The corner café, mid-morning, with nobody waiting for your table.</p></div>
+  <div class="seg" role="group" aria-label="Room"><button aria-pressed="true">Café</button><button aria-pressed="false">Kitchen</button><button aria-pressed="false">Backyard</button></div></div>
+</section>
+
+<style>
+.how{padding:84px 0} .how ol{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.how li{display:grid;gap:14px;align-content:start} .how li .tile{--w:84px;margin-bottom:12px} .how h3{font-size:27px}
+.know{background:var(--jade);padding:76px 0} .know .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px 72px}
+.know dl{margin:0;display:grid;gap:26px} .know dt{font:25px/1.2 var(--display)} .know dd{margin:6px 0 0;max-width:62ch}
+@media(max-width:760px){.how{padding:60px 0}.how ol{grid-template-columns:minmax(0,1fr);gap:28px}.how li{grid-template-columns:72px minmax(0,1fr);gap:4px 20px}.how li .tile{--w:62px;grid-row:span 2}.know{padding:60px 0}.know .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="how"><div class="wrap">
+  <h2>From a text message to the first deal</h2>
+  <ol>
+    <li><span class="tile" style="background-image:url(img/t00.webp)"></span><h3>Start a table</h3><p>Type your name and tap Let’s play. You’re at the table.</p></li>
+    <li><span class="tile" style="background-image:url(img/t01.webp)"></span><h3>Text the link</h3><p>It takes each friend straight to your table. Short a player? Seat a bot.</p></li>
+    <li><span class="tile" style="background-image:url(img/t02.webp)"></span><h3>Deal</h3><p>You look across the table from your own seat. Turn your phone sideways and play.</p></li>
+  </ol>
+</div></section>
+<section class="know"><div class="wrap">
+  <h2>A proper set, and proper manners</h2>
+  <dl>
+    <div><dt>All 144 tiles</dt><dd>Classic rules with chows, pungs, kongs and flowers, and simplified Hong Kong scoring worked out for you.</dd></div>
+    <div><dt>Faces and voices, if you want them</dt><dd>Turn on your camera and microphone to talk while you play, or leave them off and just play.</dd></div>
+    <div><dt>Nobody can peek</dt><dd>Lean in to read any tile on the table. Other players’ hands stay blank from every angle.</dd></div>
+    <div><dt>Good company when you’re alone</dt><dd>Play against bots whenever you like. Once you’ve played a game on your device, that works without a connection.</dd></div>
+  </dl>
+</div></section>
+
+<style>
+.get{padding:88px 0;text-align:center} .get .wrap{display:grid;justify-items:center;gap:20px}
+.get .fan{display:flex;--w:clamp(64px,17vw,104px);margin-bottom:18px} .get .fan .tile{margin-inline:-3px} .get .fan .tile:nth-child(1){transform:rotate(-9deg) translateY(9px)} .get .fan .tile:nth-child(2){transform:rotate(-3deg)} .get .fan .tile:nth-child(3){transform:rotate(3deg)} .get .fan .tile:nth-child(4){transform:rotate(9deg) translateY(9px)}
+.faq{padding:0 0 84px} .faq .wrap{max-width:780px} .faq details{border-top:1px solid rgba(236,200,120,.4)} .faq details:last-child{border-bottom:1px solid rgba(236,200,120,.4)}
+.faq summary{padding:18px 0;min-height:44px;font:22px/1.25 var(--display);cursor:pointer} .faq details p{padding-bottom:20px}
+footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between} footer nav{display:flex;gap:22px}
+</style>
+<section class="get" id="start"><div class="wrap">
+  <div class="fan" aria-hidden="true"><span class="tile" style="background-image:url(img/t31.webp)"></span><span class="tile" style="background-image:url(img/t30.webp)"></span><span class="tile" style="background-image:url(img/t09.webp)"></span><span class="tile" style="background-image:url(img/t35.webp)"></span></div>
+  <h2>Your seat is open</h2>
+  <p>Start a table and send the link, or warm up against the bots.</p>
+  <a class="play" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>
+</div></section>
+<section class="faq"><div class="wrap">
+  <details><summary>What do I need to play?</summary><p>A recent phone, tablet or computer with a web browser. The game opens right there, with nothing to download.</p></details>
+  <details><summary>Can I add it to my Home Screen?</summary><p>Yes. The game shows you how, and then it opens full screen like any other app. On an iPhone, open it in Safari first.</p></details>
+  <details><summary>How do my friends join?</summary><p>Start a table and tap Invite a player to copy your link, then text it to them. It opens your table on their own phone or computer.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Mahjong at the Jade Table</span><nav aria-label="More"><a href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><a href="help.html">Help and privacy</a></nav></div></footer>
+
+<script>{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
+
+// one tile from winning
+const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 13: '5 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 31: 'dragon', 5: '6 of dots', 7: '8 of dots' };
+$('#hand').innerHTML = [[1, 2, 3], [13, 13, 13], [24, 25, 26], [5, 0, 7], [31, 31]].map(s => `<div class="set">${s.map(n => n ? `<span class="tile" role="img" aria-label="${NAMES[n]}" style="background-image:${src(n)}"></span>` : '<span class="gap" id="gap" role="img" aria-label="Missing tile">?</span>').join('')}</div>`).join('');
+const PICKS = [[30, 'North wind', 'North only pairs with another North, and there isn’t one here. Try again.'], [9, '1 of bamboo', 'The bamboo set is already three alike. Look at the dots.'], [6, '7 of dots', 'Mahjong! 6, 7, 8 of dots makes the fourth set, and the dragons are your pair.'], [32, 'White dragon', 'Close, but the pair is already there. It’s a run that’s unfinished.']];
+$('#pick').innerHTML = PICKS.map(([n, name]) => `<button aria-label="Call the ${name}"><span class="tile" style="background-image:${src(n)}"></span></button>`).join('');
+$$('#pick button').forEach((b, i) => b.addEventListener('click', () => {
+  $('#trySay').textContent = PICKS[i][2]; b.disabled = true; if (PICKS[i][0] !== 6) return;
+  const g = $('#gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(6); g.setAttribute('aria-label', '7 of dots');
+  $('#hand').classList.add('won'); $$('#pick button').forEach(x => { x.disabled = true; });
+}));
+
+// rooms
+const ROOMS = ['The corner café, mid-morning, with nobody waiting for your table.', 'The kitchen table, where most good games end up anyway.', 'The backyard, under the trees, for a long slow afternoon.'];
+const pics = $$('.rooms img'), segs = $$('.seg button');
+segs.forEach((b, i) => b.addEventListener('click', () => { segs.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); pics.forEach((x, j) => { x.loading = 'eager'; x.classList.toggle('on', i === j); }); $('#roomSay').textContent = ROOMS[i]; }));
+}</script>
+</body>
+</html>
