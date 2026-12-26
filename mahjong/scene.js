@@ -365,8 +365,8 @@ export class Stage {
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
         const mesh = new T.Mesh(new T.PlaneGeometry(1.75, 1.75 * 500 / 1400), mat);
         mesh.receiveShadow = true;
-        // your own plate reads upright from your seat; the others face the middle of the table so you can read them
-        const q = p.v === 0 ? qx(-Math.PI / 2) : qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
+        // every plate, yours included, faces the middle of the table so the other players can read it
+        const q = qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
         mesh.quaternion.copy(q);
         mesh.position.copy(new T.Vector3(0, 0.012, 3.62).applyQuaternion(qY[p.v]));
         mesh.userData.plateV = p.v;
@@ -696,7 +696,7 @@ export class Stage {
           if (plate) {
             clearTimeout(this._centerTimer);
             const again = this.focused && plate.position.distanceTo(this.focusP) < 0.8;
-            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, plate.userData.plateV === 0 ? 0 : (plate.userData.plateV + 2) % 4);
+            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, (plate.userData.plateV + 2) % 4);
           } else if (dbl) {
             // double tap on or near tiles: lean in (closer each time). On bare felt: back to your hand.
             clearTimeout(this._centerTimer);
