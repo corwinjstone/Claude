@@ -370,10 +370,18 @@ export class Stage {
         face.receiveShadow = true;
         face.quaternion.copy(qx(-A).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2)));
         face.position.set(0, (PD / 2) * sinA + 0.004, 0);
-        const sh = new T.Shape(); sh.moveTo(-(PD / 2) * cosA - 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, PD * sinA); sh.closePath();
-        const bg = new T.ExtrudeGeometry(sh, { depth: PW + 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
-        bg.rotateY(-Math.PI / 2); bg.translate((PW + 0.02) / 2, 0, 0);
-        const body = new T.Mesh(bg, new T.MeshStandardMaterial({ color: 0x123d2c, roughness: 0.42, metalness: 0.05 }));
+        // the block under the card, built point by point: flat on the felt, tall at the back (rack side, +z),
+        // its sloped top just under the card
+        const hw = PW / 2 + 0.012, c0 = (PD / 2) * cosA + 0.012, ht = PD * sinA, V = [];
+        const P = { fl: [-hw, 0, -c0], fr: [hw, 0, -c0], bl: [-hw, 0, c0], br: [hw, 0, c0], tl: [-hw, ht, c0], tr: [hw, ht, c0] };
+        const tri = (...k) => k.forEach(n => V.push(...P[n]));
+        tri('fl', 'tl', 'tr', 'fl', 'tr', 'fr');   // sloped top
+        tri('bl', 'br', 'tr', 'bl', 'tr', 'tl');   // back
+        tri('fl', 'fr', 'br', 'fl', 'br', 'bl');   // bottom
+        tri('fl', 'bl', 'tl');                     // left end
+        tri('fr', 'tr', 'br');                     // right end
+        const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(V, 3)); bg.computeVertexNormals();
+        const body = new T.Mesh(bg, new T.MeshStandardMaterial({ color: 0x0d3324, roughness: 0.38, metalness: 0.05, side: T.DoubleSide }));
         body.castShadow = true; body.receiveShadow = true;
         const mesh = new T.Group(); mesh.add(body); mesh.add(face);
         mesh.quaternion.copy(qY[p.v]);
