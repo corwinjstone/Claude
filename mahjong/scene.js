@@ -328,7 +328,7 @@ export class Stage {
         const mat = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, metalness: 0, depthWrite: false });
         const mesh = new T.Mesh(new T.PlaneGeometry(2.6, 2.6 * 220 / 1024), mat);
         // flat on the felt, reading upright for the player in that seat
-        mesh.quaternion.copy(qY[w.v].clone().multiply(qx(-Math.PI / 2)));
+        mesh.quaternion.copy(qY[w.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2)));   // reads from across the table
         mesh.position.copy(new T.Vector3(0, 0.004, 3.0).applyQuaternion(qY[w.v]));
         mesh.renderOrder = 1;
         this.scene.add(mesh);
@@ -360,10 +360,10 @@ export class Stage {
     for (const p of list) {
       let pl = this.plates[p.v];
       if (!pl) {
-        const c = document.createElement('canvas'); c.width = 800; c.height = 184;
+        const c = document.createElement('canvas'); c.width = 1200; c.height = 330;
         const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
-        const mesh = new T.Mesh(new T.PlaneGeometry(1.95, 0.45), mat);
+        const mesh = new T.Mesh(new T.PlaneGeometry(1.95, 1.95 * 330 / 1200), mat);
         mesh.receiveShadow = true;
         // your own plate reads upright from your seat; the others face the middle of the table so you can read them
         const q = p.v === 0 ? qx(-Math.PI / 2) : qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
@@ -379,37 +379,84 @@ export class Stage {
   }
   _drawPlate(pl) {
     const p = pl.info, img = p.av && !p.av.hidden ? p.av.querySelector('img') : null, src = img && img.complete && img.naturalWidth ? img.src : '';
-    const key = [p.name, p.wind, p.score, p.turn, src.length, src.slice(-24)].join('|');
+    const key = [p.name, p.score, p.turn, src.length, src.slice(-24)].join('|');
     if (key === pl.key) return;
     pl.key = key;
-    const g = pl.c.getContext('2d'), W2 = pl.c.width, H2 = pl.c.height, cut = 22;
-    const oct = (i) => { g.beginPath(); g.moveTo(cut + i, i); g.lineTo(W2 - cut - i, i); g.lineTo(W2 - i, cut + i); g.lineTo(W2 - i, H2 - cut - i); g.lineTo(W2 - cut - i, H2 - i); g.lineTo(cut + i, H2 - i); g.lineTo(i, H2 - cut - i); g.lineTo(i, cut + i); g.closePath(); };
+    // deep green lacquer, a gold Greek-key border with fretwork corners, a gold coin with the player's initial
+    // between two jade clouds, the name in cream, and the points in a gold cartouche
+    const g = pl.c.getContext('2d'), W2 = pl.c.width, H2 = pl.c.height, GOLD = '#d4b36a', GOLD2 = '#a9853e';
+    const gold = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#f3dc9a'); gr.addColorStop(0.5, GOLD); gr.addColorStop(1, GOLD2); return gr; };
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
     g.clearRect(0, 0, W2, H2);
-    const bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#17634a'); bg.addColorStop(1, '#0a3527');
-    oct(0); g.fillStyle = '#c9a55a'; g.fill();
-    oct(5); g.fillStyle = bg; g.fill();
-    oct(13); g.lineWidth = 2; g.strokeStyle = p.turn ? 'rgba(255,236,170,.95)' : 'rgba(216,183,106,.6)'; g.stroke();
-    if (p.turn) { g.save(); oct(5); g.clip(); const gl = g.createRadialGradient(W2 / 2, H2 / 2, 10, W2 / 2, H2 / 2, W2 / 2); gl.addColorStop(0, 'rgba(247,221,146,.28)'); gl.addColorStop(1, 'rgba(247,221,146,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, H2); g.restore(); }
-    // medallion: live camera picture, or the seat wind
-    const cx = 94, cy = H2 / 2, r = 62;
-    g.save(); g.beginPath(); g.arc(cx, cy, r + 6, 0, Math.PI * 2); g.fillStyle = '#c9a55a'; g.fill(); g.restore();
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+    const bg = g.createLinearGradient(0, 0, W2 * 0.3, H2); bg.addColorStop(0, '#1d5a40'); bg.addColorStop(1, '#0f3a29');
+    rr(0, 0, W2, H2, 18); g.fillStyle = bg; g.fill();
+    if (p.turn) { const gl = g.createRadialGradient(W2 / 2, H2 / 2, 20, W2 / 2, H2 / 2, W2 / 2); gl.addColorStop(0, 'rgba(247,221,146,.22)'); gl.addColorStop(1, 'rgba(247,221,146,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, H2); }
+    g.lineJoin = 'miter'; g.lineCap = 'square';
+    // border: outer line, Greek-key band, inner line
+    const o = 14, band = 22, inn = o + band + 8;
+    g.strokeStyle = p.turn ? '#ffe7a6' : GOLD; g.lineWidth = 3; g.strokeRect(o, o, W2 - 2 * o, H2 - 2 * o);
+    g.lineWidth = 2; g.strokeRect(inn, inn, W2 - 2 * inn, H2 - 2 * inn);
+    const key1 = (x, y, u) => {   // one meander unit, u wide and u tall, starting at its bottom-left
+      g.moveTo(x, y + u); g.lineTo(x, y); g.lineTo(x + u * 0.8, y); g.lineTo(x + u * 0.8, y + u * 0.62); g.lineTo(x + u * 0.38, y + u * 0.62); g.lineTo(x + u * 0.38, y + u * 0.32);
+      g.moveTo(x, y + u); g.lineTo(x + u, y + u);
+    };
+    const runKeys = (len) => { const n = Math.floor(len / band), u = len / n; g.beginPath(); for (let i = 0; i < n; i++) key1(i * u, 0, u * 0.86); g.stroke(); };
+    g.strokeStyle = GOLD; g.lineWidth = 2.2;
+    const y0 = o + 5, corner = 30;
+    g.save(); g.translate(o + corner, y0); runKeys(W2 - 2 * (o + corner)); g.restore();
+    g.save(); g.translate(W2 - o - corner, H2 - y0); g.rotate(Math.PI); runKeys(W2 - 2 * (o + corner)); g.restore();
+    g.save(); g.translate(W2 - y0, o + corner); g.rotate(Math.PI / 2); runKeys(H2 - 2 * (o + corner)); g.restore();
+    g.save(); g.translate(y0, H2 - o - corner); g.rotate(-Math.PI / 2); runKeys(H2 - 2 * (o + corner)); g.restore();
+    // fretwork in each inner corner
+    const fret = (sx, sy) => {
+      g.save(); g.translate(sx, sy); g.scale(sx < W2 / 2 ? 1 : -1, sy < H2 / 2 ? 1 : -1); g.beginPath();
+      const L = [[0, 70], [0, 0], [70, 0], [70, 14], [14, 14], [14, 44], [34, 44], [34, 30], [50, 30], [50, 50], [0, 50]];
+      g.moveTo(L[0][0], L[0][1]); for (const [x, y] of L.slice(1)) g.lineTo(x, y);
+      g.moveTo(28, 64); g.lineTo(28, 58); g.moveTo(64, 28); g.lineTo(58, 28);
+      g.stroke(); g.restore();
+    };
+    g.lineWidth = 2.4; fret(inn + 10, inn + 10); fret(W2 - inn - 10, inn + 10); fret(inn + 10, H2 - inn - 10); fret(W2 - inn - 10, H2 - inn - 10);
+    // jade clouds either side of the coin
+    const cx = W2 / 2, cy = 92, r = 40;
+    const cloud = (dir) => {
+      g.save(); g.translate(cx + dir * (r + 8), cy + 6); g.scale(dir, 1);
+      g.beginPath(); g.moveTo(0, 14);
+      g.bezierCurveTo(10, -14, 40, -26, 60, -8); g.bezierCurveTo(70, -30, 110, -32, 122, -6); g.bezierCurveTo(140, -24, 176, -16, 178, 6);
+      g.bezierCurveTo(200, 2, 222, 10, 236, 14); g.lineTo(0, 14); g.closePath();
+      const jd = g.createLinearGradient(0, -30, 0, 14); jd.addColorStop(0, '#7fc0a4'); jd.addColorStop(1, '#2f7a5d');
+      g.fillStyle = jd; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2.4; g.stroke();
+      for (const [x, y, s2] of [[44, -2, 11], [100, -4, 13], [156, 0, 10]]) {   // curls
+        g.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.15) { const rad = s2 * (1 - a / (Math.PI * 3.6)); const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad; a ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+      }
+      g.beginPath(); g.moveTo(180, 24); g.bezierCurveTo(210, 22, 240, 26, 262, 20); g.stroke();   // trailing wisp
+      g.restore();
+    };
+    cloud(-1); cloud(1);
+    // the coin: live camera picture, or the initial
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.beginPath(); g.arc(cx, cy, r + 5, 0, Math.PI * 2); g.fillStyle = gold(cy - r, cy + r); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, r - 3, 0, Math.PI * 2); g.clip();
     if (src) { const iw = img.naturalWidth, ih = img.naturalHeight, s2 = Math.max((2 * r) / iw, (2 * r) / ih); g.drawImage(img, cx - (iw * s2) / 2, cy - (ih * s2) / 2, iw * s2, ih * s2); }
     else {
-      const mg = g.createRadialGradient(cx - 18, cy - 20, 6, cx, cy, r); mg.addColorStop(0, '#fff1bd'); mg.addColorStop(0.55, '#d8b76a'); mg.addColorStop(1, '#8c6422');
+      const mg = g.createRadialGradient(cx - 12, cy - 14, 4, cx, cy, r); mg.addColorStop(0, '#fbe7a8'); mg.addColorStop(0.6, '#d6b061'); mg.addColorStop(1, '#9a7230');
       g.fillStyle = mg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-      g.fillStyle = '#1a1205'; g.font = '64px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((p.name.trim()[0] || '?').toUpperCase(), cx, cy + 3);
+      g.strokeStyle = 'rgba(110,78,26,.7)'; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, r - 9, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#5b3f12'; g.font = '600 46px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((p.name.trim()[0] || '?').toUpperCase(), cx, cy + 2);
     }
     g.restore();
-    // name, with wind and score underneath
-    let fs = 64; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`;
-    while (g.measureText(p.name).width > W2 - 220 && fs > 34) { fs -= 2; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`; }
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#fbf0cf'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6; g.fillText(p.name, 186, 98);
-    g.shadowBlur = 0;
-    g.font = '600 26px Oswald, "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#e2c27a';
-    const sc = String(p.score).replace('-', '−');
-    g.fillText(sc + (Math.abs(p.score) === 1 ? ' POINT' : ' POINTS'), 188, 142);
+    // name
+    let fs = 96; const face = s => `600 ${s}px "Cormorant Garamond", "Marcellus", Georgia, serif`;
+    g.font = face(fs); while (g.measureText(p.name).width > W2 - 300 && fs > 50) { fs -= 2; g.font = face(fs); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = '#f4ead0'; g.fillText(p.name, cx, 214); g.shadowBlur = 0; g.shadowOffsetY = 0;
+    // points in a gold cartouche
+    const sc = String(p.score).replace('-', '−') + (Math.abs(p.score) === 1 ? ' POINT' : ' POINTS');
+    g.font = '600 30px "Cormorant Garamond", Georgia, serif'; if (g.letterSpacing !== undefined) g.letterSpacing = '3px';
+    const tw = g.measureText(sc).width, bw = tw + 70, bh = 46, bx = cx - bw / 2, by = 238;
+    const cart = (i) => { const n = 14 - i; g.beginPath(); g.moveTo(bx + n + i, by + i); g.lineTo(bx + bw - n - i, by + i); g.quadraticCurveTo(bx + bw - i - 2, by + bh / 2, bx + bw - n - i, by + bh - i); g.lineTo(bx + n + i, by + bh - i); g.quadraticCurveTo(bx + i + 2, by + bh / 2, bx + n + i, by + i); g.closePath(); };
+    cart(0); g.fillStyle = 'rgba(8,36,25,.55)'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2.4; g.stroke();
+    cart(6); g.lineWidth = 1.2; g.strokeStyle = 'rgba(212,179,106,.6)'; g.stroke();
+    g.fillStyle = '#e8cf8e'; g.textBaseline = 'middle'; g.fillText(sc, cx, by + bh / 2 + 2);
+    if (g.letterSpacing !== undefined) g.letterSpacing = '0px';
     pl.t.needsUpdate = true;
   }
   _hitPlate(e) {
