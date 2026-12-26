@@ -26,7 +26,7 @@ button:hover{background:rgba(246,241,228,.16)} button:disabled{opacity:.45;curso
 button.go{background:var(--jade);color:#06302a;border-color:transparent;font-weight:700} button.go:hover{background:#a6e0c8}
 button.hot{background:var(--coral);color:#2a0d04;border-color:transparent;font-weight:700}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-[hidden]{display:none!important}
+[hidden],#lastCard[hidden],#result[hidden],#chance[hidden],#rack[hidden],#rotate[hidden],#installCard[hidden],#updBar[hidden],#namePanel[hidden],#invite[hidden],#lobby[hidden],#intro[hidden],#avDock[hidden],#log[hidden],#menu[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -264,6 +264,18 @@ body.focusmode #who2{top:14px}
 body.rackon #avDock{bottom:calc(var(--rackB,60px) + var(--rackTop,0px) + 6px)}
 /* players' names now lie on the table; the floating tags stay in the page only to carry live camera pictures */
 .who{display:none!important}
+/* turn-your-phone screen */
+#rotate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,#155c42,#0a3527 55%,#041a13);color:#f6efd9;text-align:center}
+#rotate[hidden]{display:none}
+#rotate .rbox{max-width:320px;display:grid;justify-items:center;gap:12px}
+#rotate .rlogo{width:min(220px,60vw);margin-bottom:18px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+#rotate .rphone{width:120px;height:120px}
+#rotate .rp{transform-origin:60px 60px;animation:rot 2.6s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#rotate .rp{animation:none;transform:rotate(-90deg)}}
+#rotate h2{margin:4px 0 0;font:500 30px/1.15 "Cormorant Garamond",Georgia,serif;color:#f3d891}
+#rotate p{margin:0;font-size:15px;line-height:1.5;color:#d9cfb2}
+body.upright #rack,body.upright #avDock,body.upright #actions,body.upright #lastCard,body.upright #pip,body.upright #chance{visibility:hidden}
 /* name editor */
 #namePanel{position:fixed;z-index:33;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));--cut:14px}
 #namePanel .in{margin:2px;padding:14px 18px 18px;--c:13px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:linear-gradient(#0f3f31,#082a20);display:grid;gap:10px}
@@ -327,6 +339,15 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 <div id="callout" aria-live="polite"></div>
 <div id="actions"></div>
 <div id="avDock" hidden></div>
+<div id="rotate" role="alertdialog" aria-labelledby="rotT" aria-describedby="rotP" hidden>
+  <div class="rbox">
+    <img src="brand/logo_cut.png" alt="" class="rlogo">
+    <svg class="rphone" viewBox="0 0 120 120" aria-hidden="true"><g class="rp"><rect x="38" y="16" width="44" height="88" rx="9" fill="none" stroke="#e2c27a" stroke-width="4"/><rect x="44" y="26" width="32" height="64" rx="3" fill="rgba(226,194,122,.18)"/><circle cx="60" cy="97" r="2.6" fill="#e2c27a"/></g>
+</svg>
+    <h2 id="rotT">Turn your phone sideways</h2>
+    <p id="rotP">Mahjong at the Jade Table is played in landscape. Your hand is waiting.</p>
+  </div>
+</div>
 <div id="rack" hidden aria-label="Your hand, close up"><div class="rk" id="rackTiles"></div></div>
 <div id="pip" class="plq" role="status" aria-live="polite"><div class="in" id="pipIn"></div></div>
 <div id="toast" role="status" hidden></div>

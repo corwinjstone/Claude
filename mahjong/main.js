@@ -132,6 +132,7 @@ function render() {
   if (me >= 0) syncOrder(st.hands[me]); else myOrder = [];
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
   if (st.call && st.call.type === 'win' && st.call.n !== lastCall && st.phase === 'over') { tourUntil = performance.now() + 3000; setTimeout(render, 3050); }
+  syncRotate(st);
   avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderRack(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
@@ -152,7 +153,7 @@ function sortHand() { myOrder = []; render(); }
 
 // The discard card: the last discarded tile shown large. While you may claim it, it opens by itself
 // with the calls you can make; tap the tile on the table (or the middle of the table, or press L) to open it any time.
-let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0, cardManual = false;
+let cardOpen = false, cardAuto = -1, cardSig = '', cardTimer = 0, cardManual = false, cardShownAt = 0, cardClaimable = false;
 function openCard() {
   const st = table && table.state;
   if (!st || st.phase === 'lobby' || !st.last) { toast('Nothing has been discarded yet.'); return; }
@@ -174,11 +175,15 @@ function renderCard(st) {
   if (!st || !st.last || st.phase === 'lobby') { card.hidden = true; return; }
   const me = mySeat(st), o = me >= 0 ? G.claimOptions(st, me) : null;
   const answered = me >= 0 && st.claims && st.claims[me] && st.claims[me].n === st.n ? st.claims[me].type : null;
-  if (o && !answered && cardAuto !== st.n) { cardAuto = st.n; cardOpen = true; cardManual = false; }  // open by itself once per claimable discard
-  // once you've answered, the card that opened by itself goes away for good (only a card you opened yourself stays)
-  if (answered && cardOpen && !cardManual) { closeCard(); return; }
+  // The card has two uses, kept strictly apart:
+  //  1. your chance to claim: it opens by itself while the discard can be claimed and you haven't answered,
+  //     and it closes the moment you answer or the chance passes; it never shows a "waiting" state
+  //  2. a quick look you asked for (tap the last discard or the middle of the table): it closes by itself after 4 s
+  const claimable = !!o && !answered && st.phase === 'claim';
+  if (claimable && cardAuto !== st.n) { cardAuto = st.n; cardOpen = true; cardManual = false; }
+  if (!claimable && cardOpen && !cardManual) { closeCard(); return; }
   if (!cardOpen) { card.hidden = true; return; }
-  const sig = [st.n, st.phase, me, answered, !!o].join('|');
+  const sig = [st.n, st.phase, me, claimable, cardManual].join('|');
   if (sig === cardSig) return;
   cardSig = sig;
   const { tile, seat } = st.last, k = G.kindOf(tile);
@@ -188,9 +193,8 @@ function renderCard(st) {
     h('div', { className: 'nm', textContent: G.kindName(k) }),
     h('div', { className: 'by', textContent: 'Discarded by ' + nameOf(st, seat) + (taker != null ? ' · taken by ' + nameOf(st, taker) : '') })];
   clearTimeout(cardTimer);
-  if (o && !answered) {
-    // answering closes the card straight away; the result shows on the table (and in the call card if you won the tile)
-    const call = (type, tiles) => () => { patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } }); closeCard(); };
+  if (claimable) {
+    const call = (type, tiles) => () => { closeCard(); patch({ claims: { [me]: tiles ? { n: st.n, type, tiles } : { n: st.n, type } } }); };
     const row = h('div', { className: 'calls' });
     if (o.win) row.append(btn('Mahjong', 'hot', call('win')));
     if (o.kong) row.append(btn('Kong', 'go', call('kong')));
@@ -201,15 +205,21 @@ function renderCard(st) {
     }
     row.append(btn('Pass', '', call('pass')));
     kids.push(row, h('div', { className: 'by' }, 'Time to call: ', h('span', { className: 't', id: 'count2', textContent: '' })));
-  } else if (answered) {
-    kids.push(h('div', { className: 'by', textContent: answered === 'pass' ? 'You passed. Waiting for the other players.' : 'You called ' + answered + '. Waiting for the other players to answer.' }));
   } else {
-    if (me >= 0 && st.phase !== 'over') kids.push(h('div', { className: 'why', textContent: whyNot(st, me) }));
-    cardTimer = setTimeout(closeCard, 5000);
+    if (me >= 0 && st.phase !== 'over' && !answered) kids.push(h('div', { className: 'why', textContent: whyNot(st, me) }));
+    cardTimer = setTimeout(closeCard, 4000);
   }
   card.replaceChildren(...kids);
-  card.hidden = false;
+  card.hidden = false; cardShownAt = Date.now(); cardClaimable = claimable;
 }
+// watchdog: whatever happens, a card that isn't offering you a claim right now is gone within 5 seconds,
+// and a claim card goes the moment the claim is no longer yours to make
+setInterval(() => {
+  const card = $('lastCard'); if (card.hidden) return;
+  const st = table && table.state, me = st ? mySeat(st) : -1;
+  const still = !!(st && st.phase === 'claim' && me >= 0 && G.claimOptions(st, me) && !(st.claims && st.claims[me] && st.claims[me].n === st.n));
+  if ((cardClaimable && !still) || (!still && Date.now() - cardShownAt > 5000)) closeCard();
+}, 500);
 $('lastCard').addEventListener('click', e => { if (!e.target.closest('button')) { const st = table && table.state, me = st ? mySeat(st) : -1; if (!(st && me >= 0 && G.claimOptions(st, me))) closeCard(); } });
 
 // your own big moment: the tile you drew wins, or completes a kong. Shown large in the centre.
@@ -525,7 +535,7 @@ function drive() {
   if (st.phase === 'play') {
     const p = st.seats[st.turn];
     // if the host has gone quiet for 9 s, any seated player moves the bot instead
-    if (p && p.bot && ((host && el > 900 && performance.now() > tourUntil) || (me >= 0 && el > 9000))) {
+    if (p && p.bot && !document.body.classList.contains('upright') && ((host && el > 900 && performance.now() > tourUntil) || (me >= 0 && el > 9000))) {
       const n = st.n;
       commit(d => (d.n !== n || d.phase !== 'play' ? false : G.act(d, d.turn, G.botTurn(d, d.turn))));
     }
@@ -1205,3 +1215,17 @@ UPRIGHT.addEventListener('change', () => render());
   row.addEventListener('pointerup', end);
   row.addEventListener('pointercancel', () => { rackDrag = null; const c = document.querySelector('#rackTiles canvas.drag'); if (c) { c.classList.remove('drag'); c.style.transform = ''; } });
 })();
+
+// ---------- phones play sideways ----------
+// Once the hand is dealt, an upright phone shows a "turn your phone" screen over the table; play continues
+// as soon as it's turned. Where the browser allows it, the screen is also locked to landscape.
+const PHONE_UPRIGHT = matchMedia('(orientation:portrait) and (max-width:600px)');
+function syncRotate(st) {
+  const s = st || (table && table.state);
+  const show = !!s && matchMedia('(orientation:portrait) and (max-width:600px)').matches && ['play', 'claim', 'over'].includes(s.phase);
+  $('rotate').hidden = !show;
+  document.body.classList.toggle('upright', show);
+}
+PHONE_UPRIGHT.addEventListener('change', () => { syncRotate(); render(); });
+function tryLandscape() { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+for (const id of ['createBtn', 'newBtn', 'joinBtn', 'startBtn', 'nextBtn']) { const b = $(id); if (b) b.addEventListener('click', tryLandscape); }
