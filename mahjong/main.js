@@ -671,6 +671,9 @@ $('leaveBtn').addEventListener('click', () => {
   closeTable(); render();
 });
 $('startBtn').addEventListener('click', () => commit(d => (d.phase === 'lobby' ? G.startHand(d) : false)));
+// back from the lobby to the start screen (gives up your seat, same as Leave table)
+$('lobBack').addEventListener('click', () => $('leaveBtn').click());
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lobby').hidden && $('menu').hidden && $('invite').hidden && !document.querySelector('#tut:not([hidden]), #namePanel:not([hidden])')) $('leaveBtn').click(); });
 $('nextBtn').addEventListener('click', () => commit(d => (d.phase === 'over' ? G.startHand(d) : false)));
 $('rulesBtn').addEventListener('click', () => { $('rules').hidden = !$('rules').hidden; });
 {
