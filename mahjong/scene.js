@@ -363,13 +363,23 @@ export class Stage {
         const c = document.createElement('canvas'); c.width = 1400; c.height = 500;
         const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
-        const mesh = new T.Mesh(new T.PlaneGeometry(1.75, 1.75 * 500 / 1400), mat);
-        mesh.receiveShadow = true;
-        // your own plate reads upright from your seat; the others face the middle of the table so you can read them
-        const q = p.v === 0 ? qx(-Math.PI / 2) : qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
-        mesh.quaternion.copy(q);
-        mesh.position.copy(new T.Vector3(0, 0.012, 3.62).applyQuaternion(qY[p.v]));
-        mesh.userData.plateV = p.v;
+        // a desk-plate wedge, like the card in Corwin's picture: the face leans back toward its owner's rack
+        // so the other players can read it, on a dark lacquered block
+        const PW = 1.5, PD = PW * 500 / 1400, A = 22 * Math.PI / 180, cosA = Math.cos(A), sinA = Math.sin(A);
+        const face = new T.Mesh(new T.PlaneGeometry(PW, PD), mat);
+        face.receiveShadow = true;
+        face.quaternion.copy(qx(-A).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2)));
+        face.position.set(0, (PD / 2) * sinA + 0.004, 0);
+        const sh = new T.Shape(); sh.moveTo(-(PD / 2) * cosA - 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, PD * sinA); sh.closePath();
+        const bg = new T.ExtrudeGeometry(sh, { depth: PW + 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+        bg.rotateY(-Math.PI / 2); bg.translate((PW + 0.02) / 2, 0, 0);
+        const body = new T.Mesh(bg, new T.MeshStandardMaterial({ color: 0x123d2c, roughness: 0.42, metalness: 0.05 }));
+        body.castShadow = true; body.receiveShadow = true;
+        const mesh = new T.Group(); mesh.add(body); mesh.add(face);
+        mesh.quaternion.copy(qY[p.v]);
+        // a clear gap in front of the rack (hand tiles start at about z 3.95)
+        mesh.position.copy(new T.Vector3(0, 0, 3.55).applyQuaternion(qY[p.v]));
+        mesh.userData.plateV = p.v; face.userData.plateV = p.v;
         this.scene.add(mesh);
         pl = this.plates[p.v] = { mesh, c, t, key: '' };
       }
@@ -430,8 +440,8 @@ export class Stage {
     if (!this.plates) return null;
     this._ndc(e);
     const objs = this.plates.filter(pl => pl && pl.mesh.visible).map(pl => pl.mesh);
-    const hit = this.ray.intersectObjects(objs, false)[0];
-    return hit ? hit.object : null;
+    const hit = this.ray.intersectObjects(objs, true)[0];
+    return hit ? hit.object.parent : null;
   }
 
   // a soft golden halo on the felt under a set that was just laid down, with a fine gold rim
@@ -696,7 +706,7 @@ export class Stage {
           if (plate) {
             clearTimeout(this._centerTimer);
             const again = this.focused && plate.position.distanceTo(this.focusP) < 0.8;
-            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, plate.userData.plateV === 0 ? 0 : (plate.userData.plateV + 2) % 4);
+            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, (plate.userData.plateV + 2) % 4);
           } else if (dbl) {
             // double tap on or near tiles: lean in (closer each time). On bare felt: back to your hand.
             clearTimeout(this._centerTimer);
