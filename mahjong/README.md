@@ -15,7 +15,6 @@ Live version (Claude artifact): https://claude.ai/artifact/7GnL5oD3MgYifSUMsWGyY
 | `tiles.js` | Loads the tile face artwork |
 | `net-firebase.js` | Online tables on Firebase for the website version (anonymous sign-in, Firestore) |
 | `firebase-config.js` | The Firebase project's public web keys |
-| `pay.js`, `pay-config.js` | The “Get the game” screen and play keys. Switched off until `on: true`; the shop itself is in `../mahjong-store` |
 | `faces/` | 42 tile faces: colour (`NN.jpg`), height map (`NN_h.png`) and normal map (`NN_n.jpg`) |
 | `rooms/` | Room backdrops, table woods and the jade texture for tile backs |
 | `brand/` | Logo, wordmark, start-screen artwork and the animated logo layers |

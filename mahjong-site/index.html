@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mahjong at the Jade Table</title>
-<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors try a small finish-the-hand puzzle, look around the three rooms, see how a game works and buy it for $0.99. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page, store page.">
-<meta name="description" content="Classic Mahjong around one beautiful 3D table, with family and friends on their own phones and computers. $0.99, once.">
+<meta name="claude:search" content="Website for Mahjong at the Jade Table, a 3D Mahjong game for two to four players on phones and computers. Visitors try a small finish-the-hand puzzle, look around the three rooms, see how a game works and open the free game. Dark jade green and gold with photographs and ivory tiles. Also called: game landing page.">
+<meta name="description" content="Classic Mahjong around one beautiful 3D table, with family and friends on their own phones and computers. Free to play.">
 <meta property="og:title" content="Mahjong at the Jade Table">
-<meta property="og:description" content="Classic Mahjong around one 3D table, with everyone on their own phone or computer. $0.99, once.">
+<meta property="og:description" content="Classic Mahjong around one 3D table, with everyone on their own phone or computer. Free to play.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://cs-mahjong.web.app/">
-<meta property="og:image" content="https://cs-mahjong.web.app/img/share.jpg">
+<meta property="og:url" content="https://corwinjstone.github.io/Claude/jade-table/">
+<meta property="og:image" content="https://corwinjstone.github.io/Claude/jade-table/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#062a20">
 <link rel="icon" href="img/icon.png">
@@ -29,8 +29,8 @@ h2{font-size:clamp(32px,4.6vw,50px)} p{margin:0;max-width:62ch}
 a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .wrap{width:min(1180px,100% - 40px);margin-inline:auto}
-.buy{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:12px 30px;border:0;border-radius:4px;background:linear-gradient(#f7dc98,#d9ab52);color:var(--ink);font-weight:700;font-size:19px;box-shadow:inset 0 0 0 1.5px #fff0c2,inset 0 0 0 4px #d9ab52,inset 0 0 0 5px rgba(90,58,10,.45),0 10px 24px rgba(0,0,0,.4)}
-.buy:hover{filter:brightness(1.07)} .buy:disabled{filter:saturate(.5);cursor:default}
+.play{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:12px 30px;border:0;border-radius:4px;background:linear-gradient(#f7dc98,#d9ab52);color:var(--ink);font-weight:700;font-size:19px;text-decoration:none;box-shadow:inset 0 0 0 1.5px #fff0c2,inset 0 0 0 4px #d9ab52,inset 0 0 0 5px rgba(90,58,10,.45),0 10px 24px rgba(0,0,0,.4)}
+.play:hover{filter:brightness(1.07)}
 .say{min-height:1.6em;font-size:15px}
 .tile{display:block;width:var(--w,64px);aspect-ratio:4/5;border-radius:calc(var(--w,64px)*.09);background:#f4ead2 center/cover;box-shadow:0 2px 0 #e7dcc1,0 5px 0 #cfc2a2,0 6px 0 #2a8a62,0 10px 0 #145a40,0 16px 18px rgba(0,0,0,.45)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -46,20 +46,18 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 .hero img{width:min(430px,86%);height:auto;margin-left:-14px;filter:drop-shadow(0 16px 26px rgba(0,0,0,.55))}
 .hero h1{font-size:clamp(38px,5.2vw,60px);line-height:1.04}
 .hero .act{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
-.hero .say:empty{display:none}
 @media(max-width:760px){
  .hero{min-height:0;background:var(--deep)}
  .hero::before{inset:0 0 auto;height:330px;background:linear-gradient(rgba(4,30,23,.1) 40%,var(--deep)),url(img/table.webp) 50% 0/auto 330px}
  .hero .wrap{padding-block:20px 40px} .hero .txt{gap:16px;justify-items:center;text-align:center}
- .hero img{width:min(330px,88%);margin:52px 0 6px} .hero .act{flex-direction:column} .hero .buy{width:100%}
+ .hero img{width:min(330px,88%);margin:52px 0 6px} .hero .act{flex-direction:column} .hero .play{width:100%}
 }
 </style>
 <header class="hero"><div class="wrap"><div class="txt">
   <img src="img/logo.webp" width="900" height="543" alt="Mahjong at the Jade Table">
   <h1>Everyone back at the same table</h1>
   <p>Classic Mahjong in 3D for two to four players, each on their own phone or computer. See their faces, hear them call.</p>
-  <div class="act"><button class="buy" data-buy>Get the game, $0.99</button><a href="play/" data-play>I already have it</a></div>
-  <p class="say" role="status"></p>
+  <div class="act"><a class="play" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><span>Free, with no account to make</span></div>
 </div></div></header>
 
 <main>
@@ -113,7 +111,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 <section class="how"><div class="wrap">
   <h2>From a text message to the first deal</h2>
   <ol>
-    <li><span class="tile" style="background-image:url(img/t00.webp)"></span><h3>Start a table</h3><p>Type your name and tap Let’s play. No account to make.</p></li>
+    <li><span class="tile" style="background-image:url(img/t00.webp)"></span><h3>Start a table</h3><p>Type your name and tap Let’s play. You’re at the table.</p></li>
     <li><span class="tile" style="background-image:url(img/t01.webp)"></span><h3>Text the link</h3><p>It takes each friend straight to your table. Short a player? Seat a bot.</p></li>
     <li><span class="tile" style="background-image:url(img/t02.webp)"></span><h3>Deal</h3><p>You look across the table from your own seat. Turn your phone sideways and play.</p></li>
   </ol>
@@ -135,37 +133,23 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 .faq summary{padding:18px 0;min-height:44px;font:22px/1.25 var(--display);cursor:pointer} .faq details p{padding-bottom:20px}
 footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between} footer nav{display:flex;gap:22px}
 </style>
-<section class="get" id="buy"><div class="wrap">
+<section class="get" id="start"><div class="wrap">
   <div class="fan" aria-hidden="true"><span class="tile" style="background-image:url(img/t31.webp)"></span><span class="tile" style="background-image:url(img/t30.webp)"></span><span class="tile" style="background-image:url(img/t09.webp)"></span><span class="tile" style="background-image:url(img/t35.webp)"></span></div>
-  <h2>$0.99, and it’s yours</h2>
-  <p>One payment. No subscription, no ads, nothing else to buy.</p>
-  <button class="buy" data-buy>Get the game, $0.99</button>
-  <p class="say" role="status"></p>
+  <h2>Your seat is open</h2>
+  <p>Start a table and send the link, or warm up against the bots.</p>
+  <a class="play" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>
 </div></section>
 <section class="faq"><div class="wrap">
-  <details><summary>What do I need to play?</summary><p>A recent phone, tablet or computer with a web browser. After you pay, the game opens right away and shows you how to install it, so it sits on your Home Screen, Dock or desktop like any other app. There’s no app store involved.</p></details>
-  <details><summary>Do my friends need to buy it too?</summary><p>Yes, each player gets their own copy. When they open your invitation they can buy it there, and they come straight back to your table.</p></details>
-  <details><summary>Can I use it on more than one device?</summary><p>Yes, up to ten. Your receipt includes a play key. Enter it on another device to open the game there.</p></details>
-  <details><summary>How is payment handled?</summary><p>Stripe takes the payment on its own secure page. Your card details never reach us.</p></details>
+  <details><summary>What do I need to play?</summary><p>A recent phone, tablet or computer with a web browser. The game opens right there, with nothing to download.</p></details>
+  <details><summary>Can I add it to my Home Screen?</summary><p>Yes. The game shows you how, and then it opens full screen like any other app. On an iPhone, open it in Safari first.</p></details>
+  <details><summary>How do my friends join?</summary><p>Start a table and tap Invite a player to copy your link, then text it to them. It opens your table on their own phone or computer.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><span>Mahjong at the Jade Table</span><nav aria-label="More"><a href="play/" data-play>Open the game</a><a href="help.html">Help and privacy</a></nav></div></footer>
+<footer><div class="wrap"><span>Mahjong at the Jade Table</span><nav aria-label="More"><a href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a><a href="help.html">Help and privacy</a></nav></div></footer>
 
 <script>{
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
-
-// buying: the shop answers with a Stripe page to go to
-for (const b of $$('[data-buy]')) b.addEventListener('click', async () => {
-  const say = b.closest('.txt,.wrap').querySelector('.say');
-  $$('[data-buy]').forEach(x => { x.disabled = true; }); say.textContent = 'Opening secure checkout…';
-  try {
-    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const d = await r.json(); if (!r.ok || !d.url) throw 0;
-    location.href = d.url;
-  } catch (e) { $$('[data-buy]').forEach(x => { x.disabled = false; }); say.textContent = 'Checkout isn’t available right now. Please try again in a few minutes.'; }
-});
-addEventListener('pageshow', e => { if (e.persisted) { $$('[data-buy]').forEach(x => { x.disabled = false; }); $$('.txt .say,.get .say').forEach(x => { x.textContent = ''; }); } });
 
 // one tile from winning
 const NAMES = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 13: '5 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 31: 'dragon', 5: '6 of dots', 7: '8 of dots' };
