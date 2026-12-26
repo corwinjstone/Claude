@@ -133,6 +133,7 @@ function render() {
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
   if (st.call && st.call.type === 'win' && st.call.n !== lastCall && st.phase === 'over') { tourUntil = performance.now() + 3000; setTimeout(render, 3050); }
   syncRotate(st); maybeTut(st, me);
+  if (!$('log').hidden && logTab === 'scores') renderScores();
   avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderRack(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
@@ -256,7 +257,7 @@ function renderWho(st, view, me) {
     el.dataset.seat = s;
     el.className = 'who plq' + (st.phase === 'play' && st.turn === s ? ' turn' : '') + (whoOpen.has(s) ? '' : ' mini');
     el.title = whoOpen.has(s) ? '' : nameOf(st, s) + ' · tap for details';
-    if (s !== me) plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
+    plates.push({ v, seat: s, name: nameOf(st, s), wind: G.WINDS[G.windOf(st, s)], score: st.scores[s] || 0,
       turn: st.phase === 'play' && st.turn === s, av: avatarFor(s, false) });
     el.replaceChildren(
       avatarFor(s, s === me),
@@ -268,6 +269,17 @@ function renderWho(st, view, me) {
   }
   // the floating name tags are gone: names now sit on the table as flat plates (double-tap one to read it)
   if (stage) stage.setPlates(st.phase === 'lobby' ? [] : plates);
+  // the seat winds on the mat, one in front of every rack
+  if (stage && st.phase === 'lobby') stage.setWinds([]);
+  else if (stage) {
+    // all four winds are part of the board whatever the number of players: seated players show their own
+    // wind, and any empty sides take the winds left over, in turn order
+    const sideOf = s => { const k = (act.indexOf(s) - vi + len) % len; return len === 2 ? [0, 2][k] : len === 3 ? [0, 1, 3][k] : k; };
+    const winds = {}; for (const s of act) winds[sideOf(s)] = G.WINDS[G.windOf(st, s)];
+    const left = G.WINDS.filter(w => !Object.values(winds).includes(w));
+    for (let v = 0; v < 4; v++) if (!winds[v]) winds[v] = left.shift();
+    stage.setWinds([0, 1, 2, 3].map(v => ({ v, wind: winds[v] })));
+  }
 }
 
 function btn(label, cls, fn, disabled) {
@@ -836,8 +848,40 @@ function seedLog(st) {
     if (!logKeys.has(key)) logCall(st, word, s, x.tiles, x.type === 'ckong' ? 'Concealed, from their own hand' : x.from != null ? 'Called from ' + nameOf(st, x.from) + '’s discard' : 'Added to their Pung', false);
   }
 }
+// which side of the panel is showing: the calls, or the scorecard
+let logTab = store.get('logTab') === 'scores' ? 'scores' : 'calls';
+function setLogTab(t) {
+  logTab = t; store.set('logTab', t);
+  $('tabCalls').setAttribute('aria-selected', String(t === 'calls')); $('tabScores').setAttribute('aria-selected', String(t === 'scores'));
+  $('logList').hidden = t !== 'calls'; $('scoreList').hidden = t !== 'scores';
+  renderLog();
+}
+function renderScores() {
+  const st = table && table.state, box = $('scoreList');
+  if (!st || st.phase === 'lobby') { box.replaceChildren(h('div', { className: 'empty', textContent: 'Scores appear here once the first hand is dealt.' })); return; }
+  const me = mySeat(st), seats = st.active.slice().sort((a, b) => (st.scores[b] || 0) - (st.scores[a] || 0));
+  const top = st.scores[seats[0]] || 0, anyPts = seats.some(s => st.scores[s]);
+  const stand = h('table', { className: 'stand' }, h('tbody', {}, ...seats.map((s, i) => h('tr', { className: anyPts && (st.scores[s] || 0) === top ? 'lead' : '' },
+    h('td', { textContent: String(i + 1) }),
+    h('td', {}, h('span', { className: 'w', textContent: G.WINDS[G.windOf(st, s)][0] }), nameOf(st, s), ...(s === me ? [h('span', { className: 'you', textContent: 'YOU' })] : [])),
+    h('td', { textContent: String(st.scores[s] || 0).replace('-', '−') })))));
+  const hist = (st.history || []).slice().reverse();
+  const out = [h('div', { className: 'hn', textContent: 'Standings · hand ' + (st.handNo || 1) }), stand, h('div', { className: 'hn', textContent: 'Hand by hand' })];
+  if (!hist.length) out.push(h('div', { className: 'empty', textContent: 'No hands finished yet. Each win (or a hand nobody wins) is added here.' }));
+  for (const e of hist) {
+    if (e.draw) { out.push(h('div', { className: 'hand draw' }, h('span', { className: 'no', textContent: 'Hand ' + e.h }), h('span', { className: 'wn', textContent: 'Nobody won · the wall ran out' }), h('span', { className: 'pts', textContent: '' }))); continue; }
+    const gain = e.pay && e.pay[e.w] != null ? e.pay[e.w] : 0;
+    out.push(h('div', { className: 'hand' },
+      h('span', { className: 'no', textContent: 'Hand ' + e.h }),
+      h('span', { className: 'wn', textContent: nameOf(st, e.w) + ' won' }),
+      h('span', { className: 'pts', textContent: '+' + gain }),
+      h('span', { className: 'how', textContent: (e.self ? 'Drew the winning tile' : 'On ' + nameOf(st, e.from) + '’s discard') + ' · ' + e.fan + ' fan' + (e.items && e.items.length ? ' · ' + e.items.join(', ') : '') })));
+  }
+  box.replaceChildren(...out);
+}
 function renderLog() {
   const open = !$('log').hidden;
+  if (open && logTab === 'scores') renderScores();
   if (open) logSeen = callLog.length;
   const unseen = callLog.length - logSeen;
   $('logBadge').hidden = unseen <= 0; $('logBadge').textContent = unseen > 9 ? '9+' : String(unseen);
@@ -861,6 +905,8 @@ function renderLog() {
   const setOpen = open => { lg.hidden = !open; lb.setAttribute('aria-expanded', String(open)); if (open) { $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); } renderLog(); };
   lb.addEventListener('click', e => { e.stopPropagation(); setOpen(lg.hidden); });
   $('logClose').addEventListener('click', () => setOpen(false));
+  $('tabCalls').addEventListener('click', () => setLogTab('calls')); $('tabScores').addEventListener('click', () => setLogTab('scores'));
+  setLogTab(logTab);
   document.addEventListener('pointerdown', e => { if (!lg.hidden && !lg.contains(e.target) && !lb.contains(e.target)) setOpen(false); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lg.hidden) { setOpen(false); lb.focus(); } });
   renderLog();
@@ -1311,3 +1357,33 @@ async function shareInvite(noteEl) {
   copyLink(noteEl, true);
 }
 if (canNativeShare()) { $('copyCode').textContent = 'Share invite link'; $('invCopy').textContent = 'Share invite link'; }
+
+// ---------- players' names in bold ----------
+// Wherever a message names a player (waiting line, claim card, call card, calls list, scorecard, win card,
+// toasts), the name is set in bold so you can see who did what at a glance.
+function playerNames() {
+  const st = table && table.state, out = new Set();
+  if (st && st.seats) for (const i of [0, 1, 2, 3]) { const p = st.seats[i]; if (p && p.name) out.add(String(p.name)); }
+  return [...out].filter(n => n.length > 1).sort((a, b) => b.length - a.length);
+}
+function boldNames(root) {
+  if (!root) return;
+  const names = playerNames(); if (!names.length) return;
+  const re = new RegExp('(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), todo = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const p = n.parentElement;
+    if (!p || p.closest('b.pn, button, input, .tabs, canvas, svg, #scoreList .stand, .nm, .who2')) continue;
+    if (re.test(n.nodeValue)) todo.push(n);
+  }
+  for (const n of todo) {
+    const parts = n.nodeValue.split(re), frag = document.createDocumentFragment();
+    parts.forEach((t, i) => { if (!t) return; if (i % 2) { const b = document.createElement('b'); b.className = 'pn'; b.textContent = t; frag.append(b); } else frag.append(t); });
+    n.replaceWith(frag);
+  }
+}
+const boldObs = new MutationObserver(muts => {
+  for (const mu of muts) { const el = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement; if (el) boldNames(el); }
+});
+// only the panels that carry messages are watched
+for (const id of ['actions', 'lastCard', 'pip', 'log', 'result', 'toast', 'chance']) { const el = $(id); if (el) boldObs.observe(el, { childList: true, subtree: true, characterData: true }); }
