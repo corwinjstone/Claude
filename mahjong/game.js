@@ -49,6 +49,7 @@ function exhaust(st) {
   st.winner = -1;
   st.result = { draw: true };
   st.call = { seat: -1, type: 'draw', n: st.n };
+  st.history = [...(st.history || []), { h: st.handNo, w: -1, draw: true }].slice(-40);
 }
 
 export function startHand(st, rand = Math.random) {
@@ -275,6 +276,8 @@ function finish(st, s, self, from) {
   for (const o of st.active) st.scores[o] = (st.scores[o] || 0) + pay[o];
   st.phase = 'over'; st.winner = s; st.n++;
   st.result = { self, from, fan, pts, items, pay, dealer: st.dealer };
+  // the hand-by-hand scorecard everyone at the table sees
+  st.history = [...(st.history || []), { h: st.handNo, w: s, self, from: self ? -1 : from, fan, pts, pay: { ...pay }, items: items.map(i => i.label) }].slice(-40);
   st.call = { seat: s, type: 'win', n: st.n };
   if (s !== st.dealer) st.dealer = nextSeat(st, st.dealer);
 }

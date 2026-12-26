@@ -312,6 +312,44 @@ export class Stage {
   // slide the whole picture up by px (the close-up rack covers the bottom of an upright phone)
   setLift(px) { this.liftT = px; }
 
+  // ---------- seat winds printed into the felt ----------
+  // EAST / SOUTH / WEST / NORTH woven faintly into the mat in front of every rack, facing that seat like a
+  // real printed mat, in the same muted tone as the mat's border pattern. The seat whose turn it is warms
+  // slightly. list: [{ v, wind: 'East', turn }]
+  setWinds(list) {
+    if (!this.winds) this.winds = [];
+    const want = new Set(list.map(w => w.v));
+    for (let v = 0; v < 4; v++) if (this.winds[v] && !want.has(v)) this.winds[v].mesh.visible = false;
+    for (const w of list) {
+      let m = this.winds[w.v];
+      if (!m) {
+        const c = document.createElement('canvas'); c.width = 1024; c.height = 220;
+        const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        const mat = new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, metalness: 0, depthWrite: false });
+        const mesh = new T.Mesh(new T.PlaneGeometry(2.6, 2.6 * 220 / 1024), mat);
+        // flat on the felt, reading upright for the player in that seat
+        mesh.quaternion.copy(qY[w.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2)));   // reads from across the table
+        mesh.position.copy(new T.Vector3(0, 0.004, 3.0).applyQuaternion(qY[w.v]));
+        mesh.renderOrder = 1;
+        this.scene.add(mesh);
+        m = this.winds[w.v] = { mesh, c, t, key: '' };
+      }
+      m.mesh.visible = true;
+      const key = w.wind;
+      if (key === m.key) continue;
+      m.key = key;
+      const g = m.c.getContext('2d'), W2 = m.c.width, H2 = m.c.height, word = w.wind.toUpperCase();
+      g.clearRect(0, 0, W2, H2);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '500 150px "Cormorant Garamond", "Marcellus", Georgia, serif';
+      if ('letterSpacing' in g) g.letterSpacing = '18px';
+      // pressed into the felt: a darker shadow line under a soft light face, both low contrast
+      g.fillStyle = 'rgba(0,25,18,.45)'; g.fillText(word, W2 / 2 + 2, H2 / 2 + 4);
+      g.fillStyle = 'rgba(178,214,192,.36)'; g.fillText(word, W2 / 2, H2 / 2);   // the same for all four seats
+      m.t.needsUpdate = true;
+    }
+  }
+
   // ---------- name plates: a jade-and-gold place card lying flat in front of each other player's rack ----------
   // list: [{ v, seat, name, wind, score, turn, av }] (av: the element holding that player's live camera picture).
   // The card reads from the middle of the table, so the player across from you reads upright.
@@ -322,12 +360,13 @@ export class Stage {
     for (const p of list) {
       let pl = this.plates[p.v];
       if (!pl) {
-        const c = document.createElement('canvas'); c.width = 800; c.height = 184;
+        const c = document.createElement('canvas'); c.width = 1400; c.height = 500;
         const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0.1, emissive: new T.Color(0xffffff), emissiveMap: t, emissiveIntensity: 0.32 });
-        const mesh = new T.Mesh(new T.PlaneGeometry(1.95, 0.45), mat);
+        const mesh = new T.Mesh(new T.PlaneGeometry(1.75, 1.75 * 500 / 1400), mat);
         mesh.receiveShadow = true;
-        const q = qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
+        // your own plate reads upright from your seat; the others face the middle of the table so you can read them
+        const q = p.v === 0 ? qx(-Math.PI / 2) : qY[p.v].clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2));
         mesh.quaternion.copy(q);
         mesh.position.copy(new T.Vector3(0, 0.012, 3.62).applyQuaternion(qY[p.v]));
         mesh.userData.plateV = p.v;
@@ -339,38 +378,52 @@ export class Stage {
     }
   }
   _drawPlate(pl) {
+    // the card is Corwin's own design (nameplate.jpg, with its sample name, points and initial taken out);
+    // only the player's initial, name and points are written on top of it
+    if (!this._plateImg) {
+      this._plateImg = new Image();
+      this._plateImg.onload = () => { for (const q of this.plates || []) if (q) { q.key = ''; if (q.mesh.visible) this._drawPlate(q); } };
+      this._plateImg.src = 'nameplate.jpg';
+    }
+    const art = this._plateImg.complete && this._plateImg.naturalWidth ? this._plateImg : null;
     const p = pl.info, img = p.av && !p.av.hidden ? p.av.querySelector('img') : null, src = img && img.complete && img.naturalWidth ? img.src : '';
-    const key = [p.name, p.wind, p.score, p.turn, src.length, src.slice(-24)].join('|');
+    const key = [!!art, p.name, p.score, p.turn, src.length, src.slice(-24)].join('|');
     if (key === pl.key) return;
     pl.key = key;
-    const g = pl.c.getContext('2d'), W2 = pl.c.width, H2 = pl.c.height, cut = 22;
-    const oct = (i) => { g.beginPath(); g.moveTo(cut + i, i); g.lineTo(W2 - cut - i, i); g.lineTo(W2 - i, cut + i); g.lineTo(W2 - i, H2 - cut - i); g.lineTo(W2 - cut - i, H2 - i); g.lineTo(cut + i, H2 - i); g.lineTo(i, H2 - cut - i); g.lineTo(i, cut + i); g.closePath(); };
+    const g = pl.c.getContext('2d'), W2 = pl.c.width, H2 = pl.c.height, cx = 681 * W2 / 1400;
     g.clearRect(0, 0, W2, H2);
-    const bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#17634a'); bg.addColorStop(1, '#0a3527');
-    oct(0); g.fillStyle = '#c9a55a'; g.fill();
-    oct(5); g.fillStyle = bg; g.fill();
-    oct(13); g.lineWidth = 2; g.strokeStyle = p.turn ? 'rgba(255,236,170,.95)' : 'rgba(216,183,106,.6)'; g.stroke();
-    if (p.turn) { g.save(); oct(5); g.clip(); const gl = g.createRadialGradient(W2 / 2, H2 / 2, 10, W2 / 2, H2 / 2, W2 / 2); gl.addColorStop(0, 'rgba(247,221,146,.28)'); gl.addColorStop(1, 'rgba(247,221,146,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, H2); g.restore(); }
-    // medallion: live camera picture, or the seat wind
-    const cx = 94, cy = H2 / 2, r = 62;
-    g.save(); g.beginPath(); g.arc(cx, cy, r + 6, 0, Math.PI * 2); g.fillStyle = '#c9a55a'; g.fill(); g.restore();
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-    if (src) { const iw = img.naturalWidth, ih = img.naturalHeight, s2 = Math.max((2 * r) / iw, (2 * r) / ih); g.drawImage(img, cx - (iw * s2) / 2, cy - (ih * s2) / 2, iw * s2, ih * s2); }
-    else {
-      const mg = g.createRadialGradient(cx - 18, cy - 20, 6, cx, cy, r); mg.addColorStop(0, '#fff1bd'); mg.addColorStop(0.55, '#d8b76a'); mg.addColorStop(1, '#8c6422');
-      g.fillStyle = mg; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-      g.fillStyle = '#1a1205'; g.font = '64px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.wind[0], cx, cy + 3);
+    if (art) g.drawImage(art, 0, 0, W2, H2); else { g.fillStyle = '#1b4a39'; g.fillRect(0, 0, W2, H2); }
+    if (p.turn) {   // whose turn: a soft warm light across the card
+      const gl = g.createRadialGradient(W2 / 2, H2 / 2, 30, W2 / 2, H2 / 2, W2 * 0.55); gl.addColorStop(0, 'rgba(255,226,150,.20)'); gl.addColorStop(1, 'rgba(255,226,150,0)');
+      g.fillStyle = gl; g.fillRect(0, 0, W2, H2);
     }
-    g.restore();
-    // name, with wind and score underneath
-    let fs = 64; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`;
-    while (g.measureText(p.name).width > W2 - 220 && fs > 34) { fs -= 2; g.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`; }
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#fbf0cf'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6; g.fillText(p.name, 186, 98);
-    g.shadowBlur = 0;
-    g.font = '600 26px Oswald, "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#e2c27a';
-    const sc = String(p.score).replace('-', '−');
-    g.fillText((p.wind + ' wind').toUpperCase().split('').join(' ') + '   ·   ' + sc + ' PTS', 188, 142);
+    const emboss = (text, x, y, face, light) => {   // raised lettering like the card: shadow below, faint highlight above
+      g.fillStyle = 'rgba(0,18,10,.55)'; g.fillText(text, x + 2, y + 5);
+      g.fillStyle = 'rgba(255,250,230,.35)'; g.fillText(text, x - 1, y - 1.5);
+      g.fillStyle = face; g.fillText(text, x, y);
+    };
+    g.textAlign = 'center';
+    // the coin: live camera picture, or the initial
+    const ccx = cx, ccy = 121 * H2 / 500, r = 44;
+    if (src) {
+      g.save(); g.beginPath(); g.arc(ccx, ccy, r, 0, Math.PI * 2); g.clip();
+      const iw = img.naturalWidth, ih = img.naturalHeight, s2 = Math.max((2 * r) / iw, (2 * r) / ih);
+      g.drawImage(img, ccx - (iw * s2) / 2, ccy - (ih * s2) / 2, iw * s2, ih * s2); g.restore();
+    } else {
+      g.font = '84px Marcellus, "Cormorant Garamond", Georgia, serif'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(255,240,190,.7)'; g.fillText((p.name.trim()[0] || '?').toUpperCase(), ccx + 1.5, ccy + 5);
+      g.fillStyle = '#6a4a17'; g.fillText((p.name.trim()[0] || '?').toUpperCase(), ccx, ccy + 3);
+    }
+    // name
+    g.textBaseline = 'alphabetic';
+    let fs = 132; const face = s => `${s}px Marcellus, "Cormorant Garamond", Georgia, serif`;
+    g.font = face(fs); while (g.measureText(p.name).width > 980 && fs > 60) { fs -= 2; g.font = face(fs); }
+    emboss(p.name, cx, 322, '#efe6cb');
+    // points, inside the card's gold frame
+    const sc = String(p.score).replace('-', '−') + (Math.abs(p.score) === 1 ? ' POINT' : ' POINTS');
+    let ps = 46; g.font = `700 ${ps}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+    while (g.measureText(sc).width > 300 && ps > 24) { ps -= 2; g.font = `700 ${ps}px "DM Sans", "Helvetica Neue", Arial, sans-serif`; }
+    g.textBaseline = 'middle'; emboss(sc, cx, 397, '#ddc996');
     pl.t.needsUpdate = true;
   }
   _hitPlate(e) {
@@ -643,7 +696,7 @@ export class Stage {
           if (plate) {
             clearTimeout(this._centerTimer);
             const again = this.focused && plate.position.distanceTo(this.focusP) < 0.8;
-            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, (plate.userData.plateV + 2) % 4);
+            this.focusOn(plate.position.clone(), again ? this.focusDist * 0.72 : 2.1, plate.userData.plateV === 0 ? 0 : (plate.userData.plateV + 2) % 4);
           } else if (dbl) {
             // double tap on or near tiles: lean in (closer each time). On bare felt: back to your hand.
             clearTimeout(this._centerTimer);
