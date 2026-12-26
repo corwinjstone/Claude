@@ -242,13 +242,20 @@ export class Stage {
     this.pickable = new Set(pickable || []);
     for (const [id, to] of map) {
       const g = this.tile(id), u = g.userData;
+      // a tile crossing the band where the name plates stand (into a hand, or out of one) hops up and over it
+      if (u.placed && (Math.abs(u.tp.x - to.p.x) > 0.01 || Math.abs(u.tp.z - to.p.z) > 0.01)) {
+        const r = v => Math.max(Math.abs(v.x), Math.abs(v.z)), cur = u.lp || g.position, a = r(cur), b = r(to.p);
+        if ((a > 3.25) !== (b > 3.25) || (a > 3.25 && b > 3.25 && Math.hypot(cur.x - to.p.x, cur.z - to.p.z) > 1.2)) {
+          u.arcD0 = Math.max(0.05, Math.hypot(cur.x - to.p.x, cur.z - to.p.z)); u.arcH = 0.62;
+        } else u.arcH = 0;
+      }
       u.tp.copy(to.p); u.tq.copy(to.q); u.owner = to.owner;
       if (u.hidden !== to.hidden) {
         u.hidden = to.hidden;
         u.face.material = to.hidden ? this.ivoryMat : this.faceMat(kindOf(id));
         u.face.geometry = to.hidden ? this.flatGeo : this.faceGeo;
       }
-      if (!u.placed) { g.position.set(0, 0.5, 0); g.quaternion.copy(to.q); u.placed = true; g.visible = true; }
+      if (!u.placed) { g.position.set(0, 0.5, 0); if (u.lp) u.lp.copy(g.position); u.arcH = 0; g.quaternion.copy(to.q); u.placed = true; g.visible = true; }
     }
     for (const [id, g] of this.tiles) if (!map.has(id)) { g.visible = false; g.userData.placed = false; }
   }
@@ -369,11 +376,20 @@ export class Stage {
         const face = new T.Mesh(new T.PlaneGeometry(PW, PD), mat);
         face.receiveShadow = true;
         face.quaternion.copy(qx(-A).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI)).multiply(qx(-Math.PI / 2)));
-        face.position.set(0, (PD / 2) * sinA + 0.004, 0);
-        const sh = new T.Shape(); sh.moveTo(-(PD / 2) * cosA - 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, 0); sh.lineTo((PD / 2) * cosA + 0.01, PD * sinA); sh.closePath();
-        const bg = new T.ExtrudeGeometry(sh, { depth: PW + 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
-        bg.rotateY(-Math.PI / 2); bg.translate((PW + 0.02) / 2, 0, 0);
-        const body = new T.Mesh(bg, new T.MeshStandardMaterial({ color: 0x123d2c, roughness: 0.42, metalness: 0.05 }));
+        face.position.set(0, (PD / 2) * sinA, 0).addScaledVector(new T.Vector3(0, cosA, -sinA), 0.006);   // lifted just off the block along its own facing
+        mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+        // the block under the card, built point by point: flat on the felt, tall at the back (rack side, +z),
+        // its sloped top just under the card
+        const hw = PW / 2 + 0.01, c0 = (PD / 2) * cosA, ht = PD * sinA, V = [];   // same slope as the card, so it never pokes through
+        const P = { fl: [-hw, 0, -c0], fr: [hw, 0, -c0], bl: [-hw, 0, c0], br: [hw, 0, c0], tl: [-hw, ht, c0], tr: [hw, ht, c0] };
+        const tri = (...k) => k.forEach(n => V.push(...P[n]));
+        tri('fl', 'tl', 'tr', 'fl', 'tr', 'fr');   // sloped top
+        tri('bl', 'br', 'tr', 'bl', 'tr', 'tl');   // back
+        tri('fl', 'fr', 'br', 'fl', 'br', 'bl');   // bottom
+        tri('fl', 'bl', 'tl');                     // left end
+        tri('fr', 'tr', 'br');                     // right end
+        const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(V, 3)); bg.computeVertexNormals();
+        const body = new T.Mesh(bg, new T.MeshStandardMaterial({ color: 0x0d3324, roughness: 0.38, metalness: 0.05, side: T.DoubleSide }));
         body.castShadow = true; body.receiveShadow = true;
         const mesh = new T.Group(); mesh.add(body); mesh.add(face);
         mesh.quaternion.copy(qY[p.v]);
@@ -604,7 +620,17 @@ export class Stage {
     for (const g of this.tiles.values()) {
       if (!g.visible) continue;
       const dragging = g.userData.id === this.dragId;
-      g.position.lerp(dragging ? this.dragPos : g.userData.tp, dragging ? 1 - Math.exp(-dt * 30) : m); g.quaternion.slerp(g.userData.tq, m);
+      const u = g.userData, lp = u.lp || (u.lp = g.position.clone());
+      if (dragging) { g.position.lerp(this.dragPos, 1 - Math.exp(-dt * 30)); lp.copy(g.position); u.arcH = 0; }
+      else {
+        lp.lerp(u.tp, m); let lift = 0;
+        if (u.arcH) {
+          const d = Math.hypot(lp.x - u.tp.x, lp.z - u.tp.z);
+          if (d < 0.004) u.arcH = 0; else lift = u.arcH * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - d / u.arcD0)))));
+        }
+        g.position.copy(lp); g.position.y += lift;
+      }
+      g.quaternion.slerp(u.tq, m);
     }
     if (this.water) { this.water.offset.x = t * 0.000012; this.water.offset.y = t * 0.000008; }
     this.renderer.render(this.scene, this.cam);
