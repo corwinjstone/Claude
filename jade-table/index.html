@@ -187,7 +187,7 @@ footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:fl
 </div></section>
 <section class="faq"><div class="wrap">
   <details><summary>What do I need to play?</summary><p>A recent phone, tablet or computer with a web browser. The game opens right there, with nothing to download.</p></details>
-  <details><summary>Can I add it to my Home Screen?</summary><p>Yes, on any recent smartphone, in most browsers, including Chrome and Safari. In your browser’s Share or main menu, choose Add to Home Screen or Install. After that, it opens full screen like any other app.</p></details>
+  <details><summary>Can I add it to my Home Screen?</summary><p>Yes, on any recent smartphone, in most browsers, including Chrome and Safari. In your browser’s Share or main menu, choose Add to Home Screen or Install. After that, it opens full screen like any other app. On most computers and Android phones, Play now goes straight to it.</p></details>
   <details><summary>How do my friends join?</summary><p>Start a table and tap Invite a player to copy your link, then text it to them. It opens your table on their own phone or computer.</p></details>
   <details class="rules"><summary>Mahjong rules</summary>
     <h3>The goal</h3>
@@ -225,6 +225,8 @@ footer{background:#041e17;padding:30px 0;font-size:15px} footer .wrap{display:fl
 
 <script>{
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// Browsers hand a link to the installed game only when it would open a new tab. iPhones and iPads never do, so there it stays in this tab.
+const GAME = 'https://corwinjstone.github.io/Claude/mahjong/', apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const src = n => `url(img/t${String(n).padStart(2, '0')}.webp)`;
 
 // four hands to finish: [tab, title, explanation, sets (0 = the missing tile), [tile, answer] ...]; the right tile comes last
@@ -244,6 +246,7 @@ $('#track').innerHTML = HANDS.map(([, title, text, sets, picks], i) => `<article
   <div class="hand${sets.length > 1 ? '' : ' one'}">${sets.map(s => `<div class="set">${s.map(n => n ? `<span class="tile" role="img" aria-label="${NAMES[n]}" style="background-image:${src(n)}"></span>` : '<span class="gap" role="img" aria-label="Missing tile">?</span>').join('')}</div>`).join('')}</div>
   <div class="pick">${picks.map(([n], j) => `<button aria-label="${NAMES[n]}" style="--i:${j}"><span class="tile" style="background-image:${src(n)}"></span><span class="bk"></span></button>`).join('')}</div>
   <p class="say" role="status">Which one finishes it?</p><div class="pool">${HANDS[i + 1] ? `<button class="next off">Next: ${HANDS[i + 1][0]}</button>` : '<a class="next off" href="https://corwinjstone.github.io/Claude/mahjong/">Play now</a>'}</div></article>`).join('');
+if (!apple) for (const a of $$(`a[href="${GAME}"]`)) a.target = '_blank';
 const track = $('#track'), slides = $$('.slide'), tabs = $$('#tabs button');
 let at = 0, settle = 0, seen = false;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
