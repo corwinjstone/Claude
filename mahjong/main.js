@@ -400,7 +400,7 @@ function renderLobby(st) {
     r.append(h('span', { className: 'no', textContent: String(i + 1) }), who);
     const acts = h('span', { className: 'acts' });
     if (!p && canWrite && !seated) acts.append(btn('Sit here', 'go', () => sit(i)));
-    if (!p && seated) acts.append(btn('Invite a player', 'go', () => copyLink(null, true)));
+    if (!p && seated) acts.append(btn('Invite a player', 'go', () => shareInvite(null)));
     if (!p && host) acts.append(btn('Add bot', '', () => patch({ seats: { [i]: { uid: 'bot' + i, name: botName(st), bot: true } } })));
     if (p && p.bot && host) acts.append(btn('Remove', '', () => patch({ seats: { [i]: null } })));
     if (meHere) acts.append(btn('Stand up', '', () => patch({ seats: { [i]: null } })));
@@ -885,7 +885,7 @@ function syncPlayView() {
 }
 
 // copy the invite code (clipboard writes are allowed from a click)
-$('copyCode').addEventListener('click', () => copyLink($('lobbyNote')));
+$('copyCode').addEventListener('click', () => shareInvite($('lobbyNote')));
 
 // keep the name and its pencil centred in the plaque: the field is sized to the name it holds
 {
@@ -1127,7 +1127,7 @@ $('inviteBtn').addEventListener('click', () => openInvite());
 $('invBot').addEventListener('click', () => { if (invSeat >= 0) patch({ seats: { [invSeat]: { uid: 'bot' + invSeat, name: botName(table.state), bot: true } } }); $('invite').hidden = true; });
 $('invClose').addEventListener('click', () => { $('invite').hidden = true; });
 $('invShare').addEventListener('click', openShare); $('lobShare').addEventListener('click', openShare);
-$('invCopy').addEventListener('click', () => copyLink($('invNote')));
+$('invCopy').addEventListener('click', () => shareInvite($('invNote')));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('invite').hidden) $('invite').hidden = true; });
 setInterval(() => { $('inviteBtn').hidden = !curCode(); }, 800);
 
@@ -1294,3 +1294,20 @@ function maybeTut(st, me) {
   if (tutOpen || me < 0 || !st || st.phase !== 'play' || store.get('tourSeen')) return;
   openTut();
 }
+
+// ---------- inviting: the phone's own share sheet ----------
+// Where the browser offers it (phones, tablets, Safari and Edge on computers), Invite a player and the invite
+// button open the device's own share sheet: Messages, Mail, AirDrop, WhatsApp and so on. Elsewhere, or if the
+// share sheet isn't allowed (for example inside another app's frame), the link is copied instead.
+const canNativeShare = () => !!(navigator.share && (!navigator.canShare || navigator.canShare({ url: gameLink() })));
+async function shareInvite(noteEl) {
+  const url = gameLink(), code = curCode();
+  if (canNativeShare()) {
+    try {
+      await navigator.share({ title: 'Mahjong at the Jade Table', text: 'Come play Mahjong with me' + (code ? ' (table ' + code + ')' : '') + '.', url });
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }   // closed the share sheet: nothing more to do
+  }
+  copyLink(noteEl, true);
+}
+if (canNativeShare()) { $('copyCode').textContent = 'Share invite link'; $('invCopy').textContent = 'Share invite link'; }
