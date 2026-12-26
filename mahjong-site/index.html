@@ -84,10 +84,42 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 </div></section>
 
 <style>
+.sets{padding:80px 0 84px;background:linear-gradient(#073227,var(--deep))}
+.sets .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 30px}
+.sets .top p{margin-top:12px}
+.nav{display:flex;gap:10px}
+.nav button{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(6,42,32,.6);color:var(--gold);font-size:22px;display:grid;place-items:center}
+.nav button:disabled{opacity:.35;cursor:default}
+.track{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:34px 2px 8px;margin-top:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(560px,86%);scroll-snap-align:start;border:1.5px solid rgba(236,200,120,.55);border-radius:10px;padding:30px 28px 28px;background:radial-gradient(120% 90% at 50% 0,rgba(21,92,66,.9),rgba(8,50,38,.95));display:grid;gap:14px;align-content:start}
+.slide .tiles{display:flex;flex-wrap:wrap;gap:22px;min-height:calc(var(--w) * 1.25 + 16px);align-items:flex-end;--w:clamp(44px,8vw,66px);margin-bottom:12px}
+.slide .grp{display:flex;gap:4px}
+.slide h3{font-size:30px}
+.slide .aka{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.slide.win .tiles{--w:clamp(30px,4.6vw,44px);gap:12px}
+.dots{display:flex;justify-content:center;gap:10px;margin-top:22px}
+.dots button{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold);background:none;padding:0}
+.dots button[aria-current=true]{background:var(--gold)}
+</style>
+<section class="sets" id="sets" aria-roledescription="carousel" aria-label="The sets you make"><div class="wrap">
+  <div class="top"><div><h2>The sets, in plain words</h2><p>Every winning hand is built from the same few sets. Here they are.</p></div>
+    <div class="nav"><button id="setPrev" aria-label="Previous set">‹</button><button id="setNext" aria-label="Next set">›</button></div></div>
+  <div class="track" id="setTrack">
+    <article class="slide" aria-roledescription="slide" aria-label="1 of 5"><div class="tiles"><div class="grp" data-t="1,2,3"></div></div><span class="aka">Chow</span><h3>A run</h3><p>Three tiles in a row from the same suit, like 2, 3, 4 of dots. You can only call a run from the player just before you.</p></article>
+    <article class="slide" aria-roledescription="slide" aria-label="2 of 5"><div class="tiles"><div class="grp" data-t="13,13,13"></div></div><span class="aka">Pung</span><h3>Three of a kind</h3><p>Three matching tiles, like three 5 of bamboo. You can call it from anyone’s discard.</p></article>
+    <article class="slide" aria-roledescription="slide" aria-label="3 of 5"><div class="tiles"><div class="grp" data-t="31,31,31,31"></div></div><span class="aka">Kong</span><h3>Four of a kind</h3><p>All four of the same tile. It counts as one set, and you draw an extra tile to make up for it.</p></article>
+    <article class="slide" aria-roledescription="slide" aria-label="4 of 5"><div class="tiles"><div class="grp" data-t="30,30"></div></div><span class="aka">The pair</span><h3>Two of a kind</h3><p>Every winning hand needs exactly one pair, like two North winds.</p></article>
+    <article class="slide win" aria-roledescription="slide" aria-label="5 of 5"><div class="tiles"><div class="grp" data-t="1,2,3"></div><div class="grp" data-t="13,13,13"></div><div class="grp" data-t="24,25,26"></div><div class="grp" data-t="5,6,7"></div><div class="grp" data-t="31,31"></div></div><span class="aka">Mahjong</span><h3>A winning hand</h3><p>Four sets plus one pair. Make it first, call Mahjong, and the game does the scoring for you.</p></article>
+  </div>
+  <div class="dots" id="setDots"></div>
+</div></section>
+
+<style>
 .rooms{position:relative;min-height:620px;display:flex;align-items:flex-end;background:#0a1f18;isolation:isolate;overflow:hidden}
-.rooms img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.rooms img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 62%;opacity:0;transition:opacity .5s}
 .rooms img.on{opacity:1}
-.rooms::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,42,32,0) 35%,rgba(6,42,32,.94) 82%)}
+.rooms::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(6,42,32,0) 52%,rgba(6,42,32,.92) 88%)}
 .rooms .wrap{padding-block:40px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 40px;align-items:end}
 .rooms p{margin-top:10px}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
@@ -96,7 +128,7 @@ a{color:var(--gold);text-underline-offset:3px} button{font:inherit;color:inherit
 @media(max-width:760px){.rooms{min-height:540px}.rooms .wrap{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:8px 6px;font-size:16px}}
 </style>
 <section class="rooms" id="rooms">
-  <img class="on" src="img/cafe.webp" alt="A sunlit brick café with wooden tables"><img src="img/kitchen.webp" alt="A modern kitchen with walnut cabinets" loading="lazy"><img src="img/backyard.webp" alt="A green, tree-shaded backyard" loading="lazy">
+  <img class="on" src="img/cafe.webp" alt="The jade Mahjong mat on a wooden table in a sunlit brick café"><img src="img/kitchen.webp" alt="The jade Mahjong mat on a walnut kitchen table" loading="lazy"><img src="img/backyard.webp" alt="The jade Mahjong mat on a wooden table in a leafy backyard" loading="lazy">
   <div class="wrap"><div><h2>Pick where you play</h2><p id="roomSay">The corner café, mid-morning, with nobody waiting for your table.</p></div>
   <div class="seg" role="group" aria-label="Room"><button aria-pressed="true">Café</button><button aria-pressed="false">Kitchen</button><button aria-pressed="false">Backyard</button></div></div>
 </section>
@@ -161,6 +193,19 @@ $$('#pick button').forEach((b, i) => b.addEventListener('click', () => {
   const g = $('#gap'); g.textContent = ''; g.className = 'gap tile'; g.style.backgroundImage = src(6); g.setAttribute('aria-label', '7 of dots');
   $('#hand').classList.add('won'); $$('#pick button').forEach(x => { x.disabled = true; });
 }));
+
+// sets carousel
+const TN = { 1: '2 of dots', 2: '3 of dots', 3: '4 of dots', 5: '6 of dots', 6: '7 of dots', 7: '8 of dots', 13: '5 of bamboo', 24: '7 of characters', 25: '8 of characters', 26: '9 of characters', 30: 'North wind', 31: 'dragon' };
+$$('#setTrack .grp').forEach(g => { g.innerHTML = g.dataset.t.split(',').map(n => `<span class="tile" role="img" aria-label="${TN[n]}" style="background-image:${src(+n)}"></span>`).join(''); });
+const track = $('#setTrack'), slides = $$('#setTrack .slide');
+$('#setDots').innerHTML = slides.map((_, i) => `<button aria-label="Show set ${i + 1} of ${slides.length}"></button>`).join('');
+const dots = $$('#setDots button');
+const go = i => { const sl = slides[Math.max(0, Math.min(slides.length - 1, i))]; track.scrollTo({ left: sl.offsetLeft - track.offsetLeft, behavior: 'smooth' }); };
+const cur = () => { if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) return slides.length - 1; let best = 0, d = 1e9; slides.forEach((sl, i) => { const x = Math.abs(sl.offsetLeft - track.offsetLeft - track.scrollLeft); if (x < d) { d = x; best = i; } }); return best; };
+const sync = () => { const c = cur(); dots.forEach((d, i) => d.setAttribute('aria-current', String(i === c))); $('#setPrev').disabled = c === 0; $('#setNext').disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; };
+dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+$('#setPrev').addEventListener('click', () => go(cur() - 1)); $('#setNext').addEventListener('click', () => go(cur() + 1));
+track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true }); addEventListener('resize', sync); sync();
 
 // rooms
 const ROOMS = ['The corner café, mid-morning, with nobody waiting for your table.', 'The kitchen table, where most good games end up anyway.', 'The backyard, under the trees, for a long slow afternoon.'];

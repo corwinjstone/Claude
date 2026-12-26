@@ -168,6 +168,7 @@ body.focusmode #who2{top:14px}
   <button id="tiltBtn" aria-pressed="false" title="Move the view by tilting this device">Tilt view</button>
   <button id="soundBtn" aria-pressed="true">Sound</button>
   <hr>
+  <button id="tutBtn">Quick tour</button>
   <button id="nameBtn">Change my name</button>
   <button id="installBtn" hidden>Install the app</button>
   <button id="inviteBtn" hidden>Invite players</button>
@@ -268,6 +269,24 @@ body.focusmode #who2{top:14px}
 body.rackon #avDock{bottom:calc(var(--rackB,60px) + var(--rackTop,0px) + 6px)}
 /* players' names now lie on the table; the floating tags stay in the page only to carry live camera pictures */
 .who{display:none!important}
+/* quick tour */
+#tut{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:14px;background:rgba(2,16,12,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#tut .tb{width:min(460px,100%);--cut:16px}
+#tut .in{margin:2px;padding:20px 22px 18px;--c:15px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));background:radial-gradient(120% 80% at 50% 0,#17634a,#0a3527 70%);display:grid;gap:10px;justify-items:center;text-align:center}
+#tut .tk{font:600 11px var(--body);letter-spacing:.2em;text-transform:uppercase;color:#d8b76a}
+#tut .art{width:100%;height:132px;display:grid;place-items:center}
+#tut .art svg{height:100%;width:auto;max-width:100%}
+#tut h2{margin:0;font:500 26px/1.15 "Cormorant Garamond",var(--display);color:#f3d891}
+#tut p{margin:0;font-size:15px;line-height:1.5;color:#e6dcc0;max-width:38ch;min-height:4.5em}
+#tut .tdots{display:flex;gap:8px} #tut .tdots i{width:8px;height:8px;border-radius:50%;border:1px solid #e2c27a} #tut .tdots i.on{background:#e2c27a}
+#tut .ib{display:flex;gap:10px;width:100%;justify-content:flex-end;margin-top:4px}
+#tut .ib button{min-height:44px;padding:0 18px;border-radius:999px}
+#tut #tutSkip{margin-right:auto;background:none;border:0;color:#cbbf9f;text-decoration:underline;padding:0 6px}
+#tut #tutBack{background:transparent;border:1px solid rgba(216,183,106,.5);color:#f3d891}
+#tut #tutNext{font-weight:700;min-width:108px}
+@media (max-height:500px){#tut .tb{width:min(640px,100%)} #tut .in{grid-template-columns:200px 1fr;grid-template-areas:"art tk" "art h" "art p" "art d" "ib ib";justify-items:start;text-align:left;column-gap:20px;row-gap:6px;padding:14px 18px}
+ #tut .art{grid-area:art;height:150px} #tut .tk{grid-area:tk} #tut h2{grid-area:h;font-size:22px} #tut p{grid-area:p;font-size:14px;min-height:0} #tut .tdots{grid-area:d} #tut .ib{grid-area:ib}}
+#tut[hidden]{display:none!important}
 /* turn-your-phone screen */
 #rotate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,#155c42,#0a3527 55%,#041a13);color:#f6efd9;text-align:center}
 #rotate[hidden]{display:none}
@@ -343,6 +362,16 @@ button.deco.pass::before{background:linear-gradient(#173f35,#0c2a23)} button.dec
 <div id="callout" aria-live="polite"></div>
 <div id="actions"></div>
 <div id="avDock" hidden></div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tutT" hidden>
+  <div class="tb plq"><div class="in">
+    <div class="tk">Quick tour · <span id="tutN">1</span> of 4</div>
+    <div class="art" id="tutArt" aria-hidden="true"></div>
+    <h2 id="tutT"></h2>
+    <p id="tutP"></p>
+    <div class="tdots" id="tutDots"></div>
+    <div class="ib"><button id="tutSkip">Skip</button><button id="tutBack">Back</button><button class="go" id="tutNext">Next</button></div>
+  </div></div>
+</div>
 <div id="rotate" role="alertdialog" aria-labelledby="rotT" aria-describedby="rotP" hidden>
   <div class="rbox">
     <img src="brand/logo_cut.png" alt="" class="rlogo">
