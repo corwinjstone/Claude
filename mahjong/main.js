@@ -132,7 +132,7 @@ function render() {
   if (me >= 0) syncOrder(st.hands[me]); else myOrder = [];
   if (stage) stage.show(sc.layoutState(st, view, sel, me < 0, myOrder), me >= 0 ? st.hands[me] : []);
   if (st.call && st.call.type === 'win' && st.call.n !== lastCall && st.phase === 'over') { tourUntil = performance.now() + 3000; setTimeout(render, 3050); }
-  syncRotate(st);
+  syncRotate(st); maybeTut(st, me);
   avSync(st, me); renderWho(st, view, me); renderDock(me); renderActions(st, me); renderRack(st, me); renderResult(st, me); renderChance(st, me);
   if (cardOpen && cardSig && !cardSig.startsWith(st.n + '|') && !(me >= 0 && G.claimOptions(st, me))) closeCard();
   renderCard(st);
@@ -535,7 +535,7 @@ function drive() {
   if (st.phase === 'play') {
     const p = st.seats[st.turn];
     // if the host has gone quiet for 9 s, any seated player moves the bot instead
-    if (p && p.bot && !document.body.classList.contains('upright') && ((host && el > 900 && performance.now() > tourUntil) || (me >= 0 && el > 9000))) {
+    if (p && p.bot && !document.body.classList.contains('upright') && !document.body.classList.contains('touring') && ((host && el > 900 && performance.now() > tourUntil) || (me >= 0 && el > 9000))) {
       const n = st.n;
       commit(d => (d.n !== n || d.phase !== 'play' ? false : G.act(d, d.turn, G.botTurn(d, d.turn))));
     }
@@ -1229,3 +1229,41 @@ function syncRotate(st) {
 PHONE_UPRIGHT.addEventListener('change', () => { syncRotate(); render(); });
 function tryLandscape() { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 for (const id of ['createBtn', 'newBtn', 'joinBtn', 'startBtn', 'nextBtn']) { const b = $(id); if (b) b.addEventListener('click', tryLandscape); }
+
+// ---------- quick tour ----------
+// Shown once on each device when the first hand is dealt (bots wait until it's closed), and any time from the menu.
+const G1 = '#e2c27a', G2 = '#9fe1cb', IV = '#f6efd9';
+const tileSvg = (x, y, w, lift = 0, glow = false, label = '') => `<g transform="translate(${x},${y - lift})">${glow ? `<rect x="-4" y="-4" width="${w + 8}" height="${w * 1.3 + 8}" rx="9" fill="none" stroke="${G1}" stroke-width="2.5"/>` : ''}<rect width="${w}" height="${w * 1.3}" rx="6" fill="${IV}"/><rect y="${w * 1.3 - 6}" width="${w}" height="8" rx="3" fill="#2a8a62"/>${label ? `<text x="${w / 2}" y="${w * 0.82}" text-anchor="middle" font-size="${w * 0.55}" font-family="Georgia,serif" fill="#8b1d1d">${label}</text>` : ''}</g>`;
+const finger = (x, y) => `<g transform="translate(${x},${y})"><circle r="15" fill="rgba(159,225,203,.18)" stroke="${G2}" stroke-width="2"><animate attributeName="r" values="12;18;12" dur="1.4s" repeatCount="indefinite"/></circle><circle r="5" fill="${G2}"/></g>`;
+const TUT = [
+  { t: 'Choose, then discard', p: 'Tap a tile to lift it. Tap it again to discard it. Drag a tile sideways to move it around your hand.',
+    a: `<svg viewBox="0 0 260 130">${[0, 1, 2, 3, 4].map(i => tileSvg(20 + i * 46, 46, 40, i === 2 ? 16 : 0, i === 2, ['一', '二', '三', '四', '五'][i])).join('')}${finger(132, 92)}</svg>` },
+  { t: '15 seconds to call', p: 'When someone throws a tile you can use, a card offers Pung, Chow, Kong or Mahjong. You have 15 seconds to tap one, or tap Pass.',
+    a: `<svg viewBox="0 0 260 130"><circle cx="60" cy="65" r="44" fill="none" stroke="rgba(226,194,122,.25)" stroke-width="8"/><circle cx="60" cy="65" r="44" fill="none" stroke="${G1}" stroke-width="8" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="70" transform="rotate(-90 60 65)"/><text x="60" y="76" text-anchor="middle" font-size="32" font-family="Georgia,serif" fill="${G1}">15</text><rect x="128" y="30" width="112" height="34" rx="17" fill="#1f7a56" stroke="${G1}"/><text x="184" y="53" text-anchor="middle" font-size="15" font-weight="700" font-family="sans-serif" fill="${IV}">PUNG</text><rect x="128" y="74" width="112" height="34" rx="17" fill="none" stroke="rgba(226,194,122,.6)"/><text x="184" y="97" text-anchor="middle" font-size="15" font-family="sans-serif" fill="${G1}">PASS</text></svg>` },
+  { t: 'Look around the table', p: 'Double-tap any tiles to lean in, and again to go closer. Double-tap the bare felt to come back to your hand. Pinch to zoom.',
+    a: `<svg viewBox="0 0 260 130"><path d="M30 110 L70 30 L190 30 L230 110 Z" fill="#0f5a41" stroke="${G1}" stroke-width="2"/>${[0, 1, 2].map(i => tileSvg(104 + i * 18, 60, 16)).join('')}<circle cx="130" cy="70" r="34" fill="none" stroke="${G2}" stroke-width="2.5" stroke-dasharray="5 5"><animate attributeName="r" values="26;38;26" dur="2s" repeatCount="indefinite"/></circle>${finger(200, 98)}${finger(60, 98)}</svg>` },
+  { t: 'Who’s at the table', p: 'Each player’s name sits on the table in front of their rack, and glows on their turn. Double-tap a name to read it. Your camera and mic buttons are at the lower left.',
+    a: `<svg viewBox="0 0 260 130"><g transform="translate(40,38)"><path d="M14 0 H166 L180 14 V40 L166 54 H14 L0 40 V14 Z" fill="#0f5a41" stroke="${G1}" stroke-width="2.5"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.6s" repeatCount="indefinite"/></path><circle cx="30" cy="27" r="16" fill="${G1}"/><text x="30" y="34" text-anchor="middle" font-size="18" font-family="Georgia,serif" fill="#1a1205">E</text><text x="56" y="26" font-size="20" font-family="Georgia,serif" fill="${IV}">Mochi*</text><text x="57" y="44" font-size="10" letter-spacing="2" font-family="sans-serif" fill="${G1}">EAST · 12 PTS</text></g></svg>` },
+];
+let tutI = 0, tutOpen = false;
+function showTut(i) {
+  tutI = Math.max(0, Math.min(TUT.length - 1, i));
+  const s = TUT[tutI];
+  $('tutN').textContent = tutI + 1; $('tutT').textContent = s.t; $('tutP').textContent = s.p; $('tutArt').innerHTML = s.a;
+  $('tutDots').replaceChildren(...TUT.map((_, j) => h('i', { className: j === tutI ? 'on' : '' })));
+  $('tutBack').hidden = tutI === 0; $('tutNext').textContent = tutI === TUT.length - 1 ? 'Let’s play' : 'Next';
+}
+function openTut() {
+  tutOpen = true; document.body.classList.add('touring'); $('tut').hidden = false; showTut(0);
+  $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); $('tutNext').focus();
+}
+function closeTut() { tutOpen = false; document.body.classList.remove('touring'); $('tut').hidden = true; store.set('tourSeen', '1'); }
+$('tutNext').addEventListener('click', () => { if (tutI === TUT.length - 1) closeTut(); else { showTut(tutI + 1); $('tutNext').focus(); } });
+$('tutBack').addEventListener('click', () => { showTut(tutI - 1); $('tutNext').focus(); });
+$('tutSkip').addEventListener('click', closeTut);
+$('tutBtn').addEventListener('click', openTut);
+document.addEventListener('keydown', e => { if (!tutOpen) return; if (e.key === 'Escape') closeTut(); else if (e.key === 'ArrowRight') showTut(tutI + 1); else if (e.key === 'ArrowLeft') showTut(tutI - 1); });
+function maybeTut(st, me) {
+  if (tutOpen || me < 0 || !st || st.phase !== 'play' || store.get('tourSeen')) return;
+  openTut();
+}
